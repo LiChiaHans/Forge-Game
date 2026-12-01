@@ -32,9 +32,31 @@ function resetRunState(mode,opt){
   clearPrediction();$("ov").style.display="none";newDay();
 }
 $("orders").onclick=e=>{
-  const c=e.target.closest(".od");if(!c||c.classList.contains("odg")||busy||day===0)return;
-  const k=+c.dataset.k;
-  confirmBox("取消這位客人的訂單？",guestPreferenceText(orders[k],false)+" 取消訂單會扣 1 點生命（目前 "+lives+" 條）。","取消訂單",()=>cancelOrder(k));
+  const c=e.target.closest(".od");if(!c||c.classList.contains("odg")||busy||forgeSettlementPending())return;
+  const k=+c.dataset.k,o=orders[k];if(!o)return;
+  let chosen=null;
+  if(forgeDeliverPick){
+    const w=forgeDeliverPick.kind==='w'?g[forgeDeliverPick.i]:hand;
+    const clr=forgeDeliverPick.kind==='w'?()=>{g[forgeDeliverPick.i]=null}:()=>{hand=null};
+    if(forgeWeaponMatchesOrder(w,o))chosen={w,clr};
+  }
+  if(!chosen){
+    const candidates=[];
+    g.forEach((w,idx)=>{if(forgeWeaponMatchesOrder(w,o))candidates.push({w,clr:()=>{g[idx]=null}});});
+    if(forgeWeaponMatchesOrder(hand,o))candidates.push({w:hand,clr:()=>{hand=null}});
+    if(candidates.length===1||(candidates.length>1&&c.classList.contains("is-match"))){
+      candidates.sort((a,b)=>salePrice(b.w,o)-salePrice(a.w,o));
+      chosen=candidates[0];
+    }
+  }
+  if(chosen&&sellW(chosen.w,k,chosen.clr)){
+    forgeDeliverPick=null;
+    if(typeof hapticPulse==='function')hapticPulse(20);
+    settle();return;
+  }
+  if(forgeDeliverPick){say("這把武器不符合該客人需求");return;}
+  if(day===0)return;
+  confirmBox("取消這位客人的訂單？",guestPreferenceText(o,false)+" 取消訂單會扣 1 點生命（目前 "+lives+" 條）。","取消訂單",()=>cancelOrder(k));
 };
 function toggleMute(){
   muted=!muted;

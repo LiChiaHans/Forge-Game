@@ -1,5 +1,7 @@
 
 const GEMINI_TOWN_ART=["assets/town/0.a20b5ac9ee46.jpg","assets/town/1.ada009ad48ab.jpg","assets/town/2.5cd7840d6b3e.jpg","assets/town/3.5c7363e81561.jpg","assets/town/4.fbb597b8d879.jpg","assets/town/5.3d4a1bbfd1fe.jpg","assets/town/6.71b68468ba4f.jpg","assets/town/7.c957c51c346a.jpg"];
+const GEMINI_SANDBOX_TOWN_ART=["assets/town/0.d4efcad5bae4.jpg","assets/town/1.3290692d2270.jpg","assets/town/2.bcbd5d536dde.jpg","assets/town/3.c1e4a0dd122f.jpg","assets/town/4.63ed25ace9a8.jpg","assets/town/5.c46d938ab654.jpg","assets/town/6.cb13c4f13e6a.jpg","assets/town/7.d6991c6e048a.jpg"];
+function activeTownArtList(){return sandboxSession?GEMINI_SANDBOX_TOWN_ART:GEMINI_TOWN_ART;}
 const TOWN_BUILDING_ART={"expedition_0":"assets/town/b_expedition_0.0506bf97d57f.png","expedition_1":"assets/town/b_expedition_1.1d76412b13af.png","expedition_2":"assets/town/b_expedition_2.619f50daa4a4.png","expedition_3":"assets/town/b_expedition_3.833260a81b16.png","archive_0":"assets/town/b_archive_0.ced4022f3724.png","archive_1":"assets/town/b_archive_1.f004bf8faca1.png","archive_2":"assets/town/b_archive_2.e56de9a4ddd8.png","archive_3":"assets/town/b_archive_3.bb2941135828.png","kitchen_0":"assets/town/b_kitchen_0.efae53c5535b.png","kitchen_1":"assets/town/b_kitchen_1.a048ca744953.png","kitchen_2":"assets/town/b_kitchen_2.1a3bb640f7fc.png","kitchen_3":"assets/town/b_kitchen_3.7a4593f6f93b.png","greenhouse_0":"assets/town/b_greenhouse_0.d71ef7739fc4.png","greenhouse_1":"assets/town/b_greenhouse_1.a6ccdd27c41e.png","greenhouse_2":"assets/town/b_greenhouse_2.4a0b5cdf802a.png","greenhouse_3":"assets/town/b_greenhouse_3.4e8b3aa5c536.png","forge_0":"assets/town/b_forge_0.17c93ade9991.png","forge_1":"assets/town/b_forge_1.51dbc438b671.png","forge_2":"assets/town/b_forge_2.28077a8ef05c.png","forge_3":"assets/town/b_forge_3.2bd2399c49ab.png","decor_0":"assets/town/b_decor_0.ebe59411ec00.png","decor_1":"assets/town/b_decor_1.52b36564d6b8.png","decor_2":"assets/town/b_decor_2.ee1f9262d133.png","decor_3":"assets/town/b_decor_3.c83e66da4d68.png","training_0":"assets/town/b_training_0.2fe7302370ca.png","training_1":"assets/town/b_training_1.0be1ae0010fb.png","training_2":"assets/town/b_training_2.271911a3e6e4.png","training_3":"assets/town/b_training_3.99c236c2a24b.png","fountain_0":"assets/town/b_fountain_0.e421f94af38d.png","fountain_1":"assets/town/b_fountain_1.a5d7f2dc4044.png","fountain_2":"assets/town/b_fountain_2.cab35cd29645.png","fountain_3":"assets/town/b_fountain_3.e299c7e0b49a.png"};
 const GEMINI_TOWN_BUILDINGS=[
  {id:'townExpedition',kind:'expedition',name:'遠征城堡',label:'遠征城堡，挑戰怪物',box:[.005,.02,.455,.238],sign:[.13,.66,.70,.17],angle:-2},
@@ -42,8 +44,8 @@ function geminiTownEffects(){
 }
 function renderGeminiTown(){
  if(!expandedGameEnabled())return;const si=townVisualSeason(),night=isSandboxNight(),p=$('townP'),image=$('geminiTownImage');p.dataset.geminiTown='true';
- const mapIdx=si+(night?4:0),key=String(mapIdx);
- if(image.dataset.art!==key){image.src=GEMINI_TOWN_ART[mapIdx]||GEMINI_TOWN_ART[si];image.dataset.art=key;image.alt=SEASONS[si].name+(night?'夜晚':'白天')+'鍛造小鎮';}
+ const mapIdx=si+(night?4:0),key=(sandboxSession?'sb_':'')+mapIdx,artList=activeTownArtList();
+ if(image.dataset.art!==key){image.src=artList[mapIdx]||artList[si];image.dataset.art=key;image.alt=SEASONS[si].name+(night?'夜晚':'白天')+'鍛造小鎮';}
  $('geminiTownScene').dataset.season=SEASONS[si].id;$('geminiTownScene').dataset.time=night?'night':'day';
  const rear=$('townDecorBack');if(rear.dataset.geminiMask){rear.style.maskImage='';rear.dataset.geminiMask='';}
  if(!$('geminiTownEffects').dataset.built){$('geminiTownEffects').innerHTML=geminiTownEffects();$('geminiTownEffects').dataset.built='1';}
@@ -70,8 +72,8 @@ function geminiTownGuestPoint(i,night){
 function geminiTownGuestRoute(i,night){const line=Array.from({length:Math.max(8,i+1)},(_,j)=>geminiTownGuestPoint(j,night));return [[177,650],[177,500],...(night?[[177,362],[218,335],[235,313]]:[]),...line.slice(i).reverse()];}
 function townBackgroundFountainBlocked(x,y){return expandedGameEnabled()&&((x-180)/44)**2+((y-293)/36)**2<=1;}
 function geminiTownSnapshot(items,si,savedHeight){
- const rect=$('townMap').getBoundingClientRect(),H=Number.isFinite(savedHeight)&&savedHeight>=360&&savedHeight<=1000?savedHeight:rect.width>100&&rect.height>200?Math.max(360,Math.min(1000,360*rect.height/rect.width)):620,night=isSandboxNight(),mapIdx=si+(night?4:0);
- let out='<image href="'+(geminiSnapshotAssets.get('map_'+mapIdx)||GEMINI_TOWN_ART[mapIdx]||GEMINI_TOWN_ART[si])+'" width="360" height="'+H+'" preserveAspectRatio="none"/>';
+ const rect=$('townMap').getBoundingClientRect(),H=Number.isFinite(savedHeight)&&savedHeight>=360&&savedHeight<=1000?savedHeight:rect.width>100&&rect.height>200?Math.max(360,Math.min(1000,360*rect.height/rect.width)):620,night=isSandboxNight(),mapIdx=si+(night?4:0),artList=activeTownArtList();
+ let out='<image href="'+(geminiSnapshotAssets.get('map_'+mapIdx)||artList[mapIdx]||artList[si])+'" width="360" height="'+H+'" preserveAspectRatio="none"/>';
  const decor=z=>items.filter(i=>i.z===z).slice().sort((a,b)=>a.y-b.y).map((i,k)=>{const d=DECOR_BY_ID.get(i.id);return !d?'':'<g transform="translate('+i.x*3.6+' '+i.y*H/100+') rotate('+i.r+') scale('+(i.fx?-i.s:i.s)+' '+(i.fy?-i.s:i.s)+')">'+snapshotNestedSVG(kitchenSnapshotDecorSVG(decorSVG(i.id,si,'gemini-snapshot-'+z+'-'+k),d),-d.w/2,-d.h,d.w,d.h)+'</g>';}).join('');
  out+='<g>'+decor(0)+'</g>';
  const fTier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier('fountain'):0;

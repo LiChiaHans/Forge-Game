@@ -149,7 +149,7 @@ const FISH_BAITS=[
  {id:'magnet',icon:'🧲',name:'磁力誘餌',cost:45,desc:'軌道出現🎁漂流寶箱區'}
 ];
 let townZone='center',townWingModalMode=null,museumTab='fish',tavernTab='today',lastFishBanner=null,fishBait='worm',digTool='pick';
-let fishGame={active:false,pos:50,dir:1,raf:0,lastTs:0,chestPos:74,speed:0.135};
+let fishGame={active:false,phase:'idle',biteReady:false,biteTimer:0,missTimer:0,holding:false,barPos:35,barVel:0,barSize:28,fishPos:50,fishVel:22,fishDir:1,fishTimer:0,dashLeft:0,progress:28,inZoneMs:0,totalMs:0,chestActive:false,chestPos:72,chestTimer:2200,chestHoldMs:0,targetFish:null,raf:0,lastTs:0};
 const newMuseumFish=new Set();
 
 let relicPuzzle={active:false,id:null,tiles:[],selected:-1,moves:0};
@@ -246,13 +246,20 @@ function createDailyDigBoard(){
  return pool.map(t=>({t,open:false,v:null}));
 }
 
+function rollDockMarket(){
+ const opts=[1.25,1,0.8];
+ return {local:opts[rnd(3)],harbor:opts[rnd(3)],imperial:opts[rnd(3)]};
+}
 function ensureTownWings(){
  const m=ensureWorkshopMomentum();
  if(!m.wings)m.wings=freshTownWings();
  const w=m.wings;
  if(day>0&&w.westDay!==day){w.westDay=day;w.westDigs=0;w.westFished=0;w.fishStreak=0;w.crossUsed=false;w.digBoard=createDailyDigBoard();}
  if(!Array.isArray(w.digBoard)||w.digBoard.length!==9)w.digBoard=createDailyDigBoard();
- if(day>0&&w.eastDay!==day){w.eastDay=day;w.eastBought=[];w.barterDone=false;w.haggleDone=false;w.haggleDisc=0;}
+ if(day>0&&w.eastDay!==day){w.eastDay=day;w.eastBought=[];w.barterDone=false;w.haggleDone=false;w.haggleDisc=0;w.haggleRound=0;w.hagglePatience=100;w.reqDone=false;w.dockMarket=rollDockMarket();}
+ if(!w.dockMarket)w.dockMarket=rollDockMarket();
+ if(w.haggleRound===undefined)w.haggleRound=w.haggleDone?3:0;
+ if(w.hagglePatience===undefined)w.hagglePatience=w.haggleDone?0:100;
  if(day>0&&w.regularDay!==day){
   w.regularDay=day;w.regularGifted=[];w.regularQuestDone=[];
   if((w.regulars?.bard||0)>=3){addWorkshopFever('forge',15);addWorkshopFever('kitchen',15);}
@@ -411,7 +418,9 @@ function renderTownWing(){
 
 function stopFishGame(){
  if(fishGame.raf&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(fishGame.raf);
- fishGame.active=false;fishGame.raf=0;
+ if(fishGame.biteTimer)clearTimeout(fishGame.biteTimer);
+ if(fishGame.missTimer)clearTimeout(fishGame.missTimer);
+ fishGame.active=false;fishGame.phase='idle';fishGame.biteReady=false;fishGame.holding=false;fishGame.raf=0;fishGame.biteTimer=0;fishGame.missTimer=0;
 }
 
 function resetTownWingSession(){
@@ -441,85 +450,222 @@ function closeTownWingModal(){
 function setFishBait(id){fishBait=id;renderTownWingModal();}
 function setDigTool(id){digTool=id;renderTownWingModal();}
 
+function pickFishingCandidate(quickOnly=false){
+ const w=ensureTownWings(),lm=landmarkBonuses(),rFx=relicPassiveBonuses(),pb=typeof petBonuses==='function'?petBonuses():{fishRare:0};
+ const si=townVisualSeason(),night=isSandboxNight();
+ const isEternalWinter=typeof activeRunMode==='function'&&activeRunMode()==='eternal_winter';
+ const anyTime=isEternalWinter||(typeof activeRunScope==='function'&&activeRunScope()!=='both');
+ const pool=FISH_CATALOG.filter(f=>(isEternalWinter||f.season===si)&&(anyTime||f.night===night));
+ if(quickOnly){
+  const commons=pool.filter(f=>f.rarity===0);
+  const list=commons.length?commons:pool;
+  return list[rnd(list.length)]||FISH_CATALOG[0];
+ }
+ const baitBonus=fishBait==='star'?.28:0;
+ const roll=Math.random()+lm.westRareBonus*.35+baitBonus+(w.fishStreak||0)*.04+(rFx.rare||0)+(pb.fishRare||0);
+ const targetR=roll>.92?2:roll>.56?1:0;
+ const cands=pool.filter(f=>f.rarity===targetR);
+ const list=cands.length?cands:pool;
+ return list[rnd(list.length)]||FISH_CATALOG[0];
+}
+
+function setFishHolding(holding){
+ if(!fishGame.active||fishGame.phase!=='reel')return;
+ fishGame.holding=!!holding;
+ const btn=document.querySelector('#townWingBody .fish-hold-btn');
+ if(btn)btn.classList.toggle('is-holding',fishGame.holding);
+}
+
+function stepFishingFrame(dtMs){
+ if(!fishGame.active||fishGame.phase!=='reel')return 'idle';
+ const dt=Math.max(1,Math.min(50,dtMs))/1000;
+ const r=fishGame.targetFish?.rarity||0;
+ fishGame.barVel+=(fishGame.holding?260:-115)*dt;
+ fishGame.barVel=Math.max(-95,Math.min(115,fishGame.barVel));
+ fishGame.barPos+=fishGame.barVel*dt;
+ const maxBar=100-fishGame.barSize;
+ if(fishGame.barPos<=0){fishGame.barPos=0;if(fishGame.barVel<0)fishGame.barVel=0;}
+ if(fishGame.barPos>=maxBar){fishGame.barPos=maxBar;if(fishGame.barVel>0)fishGame.barVel=0;}
+ fishGame.fishTimer-=dtMs;
+ if(fishGame.fishTimer<=0){
+  fishGame.fishDir=Math.random()<.5?-1:1;
+  fishGame.fishTimer=r===0?1900+rnd(600):r===1?1400+rnd(600):1100+rnd(700);
+  if(r>=2&&Math.random()<.55)fishGame.dashLeft=450;
+ }
+ let spd=r===0?18:r===1?33:48;
+ if(fishGame.dashLeft>0){fishGame.dashLeft=Math.max(0,fishGame.dashLeft-dtMs);spd*=1.7;}
+ fishGame.fishPos+=fishGame.fishDir*spd*dt;
+ if(fishGame.fishPos<=4){fishGame.fishPos=4;fishGame.fishDir=1;}
+ if(fishGame.fishPos>=96){fishGame.fishPos=96;fishGame.fishDir=-1;}
+ const inZone=fishGame.fishPos>=fishGame.barPos&&fishGame.fishPos<=fishGame.barPos+fishGame.barSize;
+ fishGame.totalMs+=dtMs;
+ if(inZone){fishGame.inZoneMs+=dtMs;fishGame.progress=Math.min(100,fishGame.progress+24*dt);}
+ else{fishGame.progress=Math.max(0,fishGame.progress-18*dt);}
+ if(fishGame.chestActive){
+  fishGame.chestTimer-=dtMs;
+  if(fishGame.chestPos>=fishGame.barPos&&fishGame.chestPos<=fishGame.barPos+fishGame.barSize)fishGame.chestHoldMs+=dtMs;
+  if(fishGame.chestTimer<=0)fishGame.chestActive=false;
+ }
+ const barEl=document.querySelector('#townWingBody .fish-reel-zone'),fishEl=document.querySelector('#townWingBody .fish-reel-fish'),progEl=document.querySelector('#townWingBody .fish-progress-fill'),chestEl=document.querySelector('#townWingBody .fish-reel-chest'),chestFill=document.querySelector('#townWingBody .fish-chest-fill');
+ if(barEl){barEl.style.left=fishGame.barPos.toFixed(1)+'%';barEl.style.width=fishGame.barSize.toFixed(1)+'%';barEl.classList.toggle('is-catching',inZone);}
+ if(fishEl){fishEl.style.left=fishGame.fishPos.toFixed(1)+'%';fishEl.classList.toggle('is-dashing',fishGame.dashLeft>0);}
+ if(progEl){progEl.style.width=fishGame.progress.toFixed(1)+'%';progEl.classList.toggle('is-low',fishGame.progress<25);}
+ if(chestEl)chestEl.classList.toggle('is-gone',!fishGame.chestActive&&fishGame.chestHoldMs<900);
+ if(chestFill)chestFill.style.width=Math.min(100,Math.round(fishGame.chestHoldMs/900*100))+'%';
+ if(fishGame.progress>=100){
+  const cov=fishGame.totalMs>0?fishGame.inZoneMs/fishGame.totalMs:0;
+  const quality=cov>=.82?'perfect':cov>=.55?'good':'normal';
+  const hitChest=fishGame.chestHoldMs>=900;
+  const caughtFish=fishGame.targetFish;
+  const impact=fishGame.fishPos;
+  stopFishGame();
+  doWestFish(quality,hitChest,impact,false,caughtFish);
+  return 'caught';
+ }
+ if(fishGame.progress<=0){
+  stopFishGame();
+  const w=ensureTownWings(),bait=FISH_BAITS.find(b=>b.id===fishBait)||FISH_BAITS[0];
+  if(!sandboxSession){if(bait.cost>0&&coins>=bait.cost)coins-=bait.cost;w.westFished=(w.westFished||0)+1;w.fishStreak=0;}
+  toast('💥 魚線斷了！魚兒逃走了…');
+  renderTownWingModal();renderTownWing();render();saveNow();
+  return 'snapped';
+ }
+ return 'reeling';
+}
+
+function startFishingPhaseB(){
+ if(!fishGame.active)return;
+ if(fishGame.biteTimer)clearTimeout(fishGame.biteTimer);
+ if(fishGame.missTimer)clearTimeout(fishGame.missTimer);
+ fishGame.biteTimer=0;fishGame.missTimer=0;fishGame.biteReady=false;
+ fishGame.phase='reel';
+ const r=fishGame.targetFish?.rarity||0;
+ fishGame.barSize=(r===0?28:r===1?22:17)+(fishBait==='star'?4:0);
+ fishGame.barPos=Math.max(0,Math.min(100-fishGame.barSize,50-fishGame.barSize/2));
+ fishGame.barVel=0;fishGame.fishPos=50;fishGame.fishDir=Math.random()<.5?-1:1;fishGame.fishTimer=900;fishGame.dashLeft=0;
+ fishGame.progress=28;fishGame.inZoneMs=0;fishGame.totalMs=0;
+ fishGame.chestActive=fishBait==='magnet'||Math.random()<.25;
+ fishGame.chestPos=18+rnd(64);fishGame.chestTimer=2200;fishGame.chestHoldMs=0;
+ fishGame.lastTs=0;
+ renderTownWingModal();
+ if(typeof requestAnimationFrame==='function'){
+  const step=ts=>{
+   if(!fishGame.active||fishGame.phase!=='reel')return;
+   const dt=fishGame.lastTs?Math.min(48,ts-fishGame.lastTs):16;
+   fishGame.lastTs=ts;
+   const res=stepFishingFrame(dt);
+   if(res==='reeling')fishGame.raf=requestAnimationFrame(step);
+  };
+  fishGame.raf=requestAnimationFrame(step);
+ }
+}
+
 function startFishingCast(){
  const w=ensureTownWings();
  if(!sandboxSession&&w.westFished>=westFishingLimit()){toast('今日釣魚次數已用完。');return;}
  const bait=FISH_BAITS.find(b=>b.id===fishBait)||FISH_BAITS[0];
  if(!sandboxSession&&bait.cost>0&&coins<bait.cost){toast('金幣不足 '+bait.cost+'，無法使用「'+bait.name+'」。');return;}
  stopFishGame();
- fishGame.active=true;fishGame.pos=10;fishGame.dir=1;fishGame.lastTs=0;
- fishGame.chestPos=Math.random()<.5?24:76;
- fishGame.speed=0.125+Math.min(0.045,(w.fishStreak||0)*0.008);
- renderTownWingModal();
- if(typeof requestAnimationFrame==='function'){
-  const step=ts=>{
-   if(!fishGame.active)return;
-   const dt=fishGame.lastTs?Math.min(48,ts-fishGame.lastTs):16;
-   fishGame.lastTs=ts;
-   fishGame.pos+=fishGame.dir*dt*fishGame.speed;
-   if(fishGame.pos>=96){fishGame.pos=96;fishGame.dir=-1;}
-   if(fishGame.pos<=4){fishGame.pos=4;fishGame.dir=1;}
-   const bob=document.querySelector('#townWingBody .fish-bobber');
-   if(bob)bob.style.left=fishGame.pos.toFixed(1)+'%';
+ if(!sandboxSession){
+  fishGame.active=true;fishGame.phase='classic';fishGame.pos=10;fishGame.dir=1;fishGame.lastTs=0;
+  fishGame.chestPos=Math.random()<.5?24:76;
+  fishGame.speed=0.125+Math.min(0.045,(w.fishStreak||0)*0.008);
+  renderTownWingModal();
+  if(typeof requestAnimationFrame==='function'){
+   const step=ts=>{
+    if(!fishGame.active||fishGame.phase!=='classic')return;
+    const dt=fishGame.lastTs?Math.min(48,ts-fishGame.lastTs):16;
+    fishGame.lastTs=ts;
+    fishGame.pos+=fishGame.dir*dt*fishGame.speed;
+    if(fishGame.pos>=96){fishGame.pos=96;fishGame.dir=-1;}
+    if(fishGame.pos<=4){fishGame.pos=4;fishGame.dir=1;}
+    const bob=document.querySelector('#townWingBody .fish-bobber');
+    if(bob)bob.style.left=fishGame.pos.toFixed(1)+'%';
+    fishGame.raf=requestAnimationFrame(step);
+   };
    fishGame.raf=requestAnimationFrame(step);
-  };
-  fishGame.raf=requestAnimationFrame(step);
+  }
+  return;
  }
+ fishGame.active=true;fishGame.phase='bite';fishGame.biteReady=false;
+ fishGame.targetFish=pickFishingCandidate(false);
+ renderTownWingModal();
+ const waitMs=1100+rnd(1300);
+ fishGame.biteTimer=setTimeout(()=>{
+  if(!fishGame.active||fishGame.phase!=='bite')return;
+  fishGame.biteReady=true;
+  if(typeof hapticPulse==='function')hapticPulse([25,30,25]);
+  workshopToolSound('clean');
+  renderTownWingModal();
+  fishGame.missTimer=setTimeout(()=>{
+   if(!fishGame.active||fishGame.phase!=='bite')return;
+   stopFishGame();
+   toast('🐟 錯過咬鉤時機，魚兒脫鉤了！（未消耗魚餌與次數）');
+   renderTownWingModal();
+  },1100);
+ },waitMs);
 }
 
 function pullFishingLine(){
  if(!fishGame.active)return;
- const p=fishGame.pos,chestPos=fishGame.chestPos;
- stopFishGame();
- const perfW=fishBait==='star'?12:8.5,goodW=fishBait==='star'?27:22;
- const hitChest=fishBait==='magnet'&&Math.abs(p-chestPos)<=9;
- const quality=Math.abs(p-50)<=perfW?'perfect':Math.abs(p-50)<=goodW?'good':'normal';
- doWestFish(quality,hitChest,p);
+ if(fishGame.phase==='classic'){
+  const p=fishGame.pos,chestPos=fishGame.chestPos;
+  stopFishGame();
+  const perfW=fishBait==='star'?12:8.5,goodW=fishBait==='star'?27:22;
+  const hitChest=fishBait==='magnet'&&Math.abs(p-chestPos)<=9;
+  const quality=Math.abs(p-50)<=perfW?'perfect':Math.abs(p-50)<=goodW?'good':'normal';
+  doWestFish(quality,hitChest,p,false);
+  return;
+ }
+ if(fishGame.phase!=='bite')return;
+ if(!fishGame.biteReady){
+  stopFishGame();
+  toast('😅 太早拉竿了，魚還沒咬鉤！（未消耗魚餌與次數）');
+  renderTownWingModal();
+  return;
+ }
+ startFishingPhaseB();
 }
 
-function doWestFish(quality='normal',hitChest=false,impact=50){
+function doQuickFish(){
+ doWestFish('normal',false,50,true);
+}
+
+function doWestFish(quality='normal',hitChest=false,impact=50,quickOnly=false,forcedFish=null){
  const w=ensureTownWings(),lm=landmarkBonuses();
  if(!sandboxSession&&w.westFished>=westFishingLimit(lm)){toast('今日釣魚次數已用完。');return;}
  const bait=FISH_BAITS.find(b=>b.id===fishBait)||FISH_BAITS[0];
- if(!sandboxSession&&bait.cost>0){
+ if(!quickOnly&&!sandboxSession&&bait.cost>0){
   if(coins<bait.cost){toast('金幣不足 '+bait.cost+'，已改用免費蚯蚓。');fishBait='worm';}
   else coins-=bait.cost;
  }
  w.westFished=(w.westFished||0)+1;
- if(quality==='perfect'||quality==='good')w.fishStreak=Math.min(5,(w.fishStreak||0)+1);
- else w.fishStreak=0;
- const streakMult=1+(w.fishStreak||0)*0.1;
- const si=townVisualSeason(),night=isSandboxNight();
- const isEternalWinter=typeof activeRunMode==='function'&&activeRunMode()==='eternal_winter';
- const anyTime=isEternalWinter||(typeof activeRunScope==='function'&&activeRunScope()!=='both');
- const pool=FISH_CATALOG.filter(f=>(isEternalWinter||f.season===si)&&(anyTime||f.night===night||Math.random()<.28));
- const baitBonus=fishBait==='star'?.28:0;
- const qBonus=quality==='perfect'?.35:quality==='good'?.12:0;
- const qMult=quality==='perfect'?1.4:quality==='good'?1.15:1;
+ if(!quickOnly&&(quality==='perfect'||quality==='good'))w.fishStreak=Math.min(5,(w.fishStreak||0)+1);
+ else if(!quickOnly)w.fishStreak=0;
+ const streakMult=quickOnly?1:1+(w.fishStreak||0)*0.1;
  const rFx=relicPassiveBonuses();
- const roll=Math.random()+lm.westRareBonus*.35+qBonus+baitBonus+(w.fishStreak||0)*.04+(rFx.rare||0);
- const targetR=roll>.92?2:roll>.56?1:0;
- const cands=pool.filter(f=>f.rarity===targetR);
- const fish=(cands.length?cands:pool)[rnd((cands.length?cands:pool).length)]||FISH_CATALOG[0];
+ const fish=forcedFish||pickFishingCandidate(quickOnly);
  const baseCm=22+fish.rarity*28;
  const cm=Math.round(baseCm+rnd(26)+(quality==='perfect'?18:quality==='good'?8:0));
+ const qMult=quickOnly?1:quality==='perfect'?1.4:quality==='good'?1.15:1;
  const reward=Math.round(fish.gold*lm.westRewardMult*(1+(rFx.westGold||0))*qMult*streakMult);
  coins+=reward;
  const reg=registerMuseumItem('fish',fish.id,cm);
  let extra='';
  const forgeOn=typeof isForgeEnabled!=='function'||isForgeEnabled();
  const kitchenOn=typeof isKitchenEnabled!=='function'||isKitchenEnabled();
- if(hitChest){
+ if(!quickOnly&&hitChest){
   const cg=110+rnd(60);coins+=cg;
   if(forgeOn){bag.push({k:'u'});extra='🎁 磁力撈獲漂流寶箱（💰'+cg+'＋礦石升級）';}
   else{if(!kitchen)kitchen=freshKitchen();kitchen.bag.push({k:'u'});extra='🎁 磁力撈獲漂流寶箱（💰'+cg+'＋精選食材券）';}
- }else if(quality==='perfect'||fish.rarity>=2||Math.random()<.22){
+ }else if(!quickOnly&&(quality==='perfect'||fish.rarity>=2||Math.random()<.22)){
   if(forgeOn&&(!kitchenOn||Math.random()<.5)){const e=ELEMENT_IDS[rnd(ELEMENT_IDS.length)];seedStock[e]=(seedStock[e]||0)+1;extra='＋1 顆'+ELEMENTS[e].name+'花種';}
   else if(kitchenOn){if(!kitchen)kitchen=freshKitchen();kitchen.bag.push({k:'o',t:Math.min(3,1+fish.rarity)});extra='＋高階鮮魚食材入廚房';}
  }
- const qTag=quality==='perfect'?'🌟 完美起竿！':quality==='good'?'✨ 漂亮起竿！':'🎣 成功起竿！';
+ const qTag=quickOnly?'⚡ 快速起竿：':quality==='perfect'?'🌟 完美起竿！':quality==='good'?'✨ 漂亮起竿！':'🎣 成功起竿！';
  lastFishBanner={id:fish.id,icon:fish.icon,name:fish.name,cm,qTag,reward,isNew:reg.isNew,isRecord:reg.isRecord,extra,rarity:fish.rarity,streak:w.fishStreak||0};
  workshopToolSound('upgrade');
+ if(typeof hapticPulse==='function')hapticPulse(quality==='perfect'?[18,35,24]:20);
  toast(qTag+'「'+fish.name+'」'+cm+'cm · 💰'+reward+(reg.isNew?'（✨ 博物館新登錄！）':reg.isRecord?'（👑 刷新最長紀錄！）':'')+(extra?' · '+extra:''));
  renderTownWingModal({perfectCatch:quality==='perfect'?impact:null,newCatch:reg.isNew});renderTownWing();render();if($('townP').style.display==='flex')renderTown();saveNow();
 }
@@ -617,19 +763,75 @@ function doWestExcavate(){
  toast('今日 3×3 遺跡已全數發掘完畢，明天會發現全新遺跡！');
 }
 
-function doCaravanHaggle(){
+function doCaravanHaggle(action='mild'){
  const w=ensureTownWings();
- if(!sandboxSession&&w.haggleDone){toast('今日已經和旅商議價過了！');return;}
- w.haggleDone=true;
- if(Math.random()<.68){
-  w.haggleDisc=.15;
+ if(!sandboxSession){
+  if(w.haggleDone){toast('今日已經和旅商議價過了！');return false;}
+  w.haggleDone=true;
+  if(Math.random()<.68){
+   w.haggleDisc=.15;
+   workshopToolSound('upgrade');
+   toast('🤝 殺價成功！旅商爽快給予今日全場額外 -15% 折扣！');
+  }else{
+   w.haggleDisc=0;
+   toast('😅 旅商笑著搖頭：「這已經是成本價啦！」（明天再試試手氣）');
+  }
+  renderTownWingModal();saveNow();return true;
+ }
+ if(action==='lock'){
+  w.haggleDone=true;
+  workshopToolSound('clean');
+  toast('🤝 見好就收！鎖定今日全場額外 -'+Math.round((w.haggleDisc||0)*100)+'% 折扣！');
+  renderTownWingModal();saveNow();return true;
+ }
+ w.haggleRound=(w.haggleRound||0)+1;
+ const bold=action==='bold',chance=bold?.55:.90,gain=bold?.14:.06,pOk=bold?40:20,pFail=bold?55:30;
+ if(Math.random()<chance){
+  w.haggleDisc=Math.min(.30,Math.round(((w.haggleDisc||0)+gain)*100)/100);
+  w.hagglePatience=Math.max(0,(w.hagglePatience??100)-pOk);
   workshopToolSound('upgrade');
-  toast('🤝 殺價成功！旅商爽快給予今日全場額外 -15% 折扣！');
+  if(typeof hapticPulse==='function')hapticPulse(15);
+  toast('🤝 議價成功！目前折扣 -'+Math.round(w.haggleDisc*100)+'%');
  }else{
-  w.haggleDisc=0;
-  toast('😅 旅商笑著搖頭：「這已經是成本價啦！」（明天再試試手氣）');
+  w.hagglePatience=Math.max(0,(w.hagglePatience??100)-pFail);
+  toast('😅 旅商皺起眉頭，耐心下降了！');
+ }
+ if(w.hagglePatience<=0){
+  w.haggleDisc=0;w.haggleDone=true;
+  toast('💢 旅商失去耐心，今日議價破局（折扣歸零）！');
+ }else if(w.haggleRound>=3||w.haggleDisc>=.30){
+  w.haggleDone=true;
+  toast('✨ 三輪議價完成！今日全場額外 -'+Math.round(w.haggleDisc*100)+'% 折扣生效中！');
  }
  renderTownWingModal();saveNow();
+ return true;
+}
+
+function dailyCaravanRequisition(){
+ const forgeOn=typeof isForgeEnabled!=='function'||isForgeEnabled();
+ const kitchenOn=typeof isKitchenEnabled!=='function'||isKitchenEnabled();
+ const opts=[];
+ const seedKey=ELEMENT_IDS[(Math.max(1,day)-1)%ELEMENT_IDS.length];
+ if(forgeOn)opts.push({id:'seed',label:'🌱 1 顆'+ELEMENTS[seedKey].name+'花種',desc:'換取 💰180＋元素精華',check:()=>(seedStock[seedKey]||0)>=1,consume:()=>{seedStock[seedKey]--;},reward:()=>{coins+=180;const e=ELEMENT_IDS[rnd(ELEMENT_IDS.length)];bag.push({k:'ess',element:e});return '💰180＋'+ELEMENTS[e].name+'精華';}});
+ if(forgeOn)opts.push({id:'forge_bag',label:'⚒ 1 件冶煉道具箱物資',desc:'換取 💰190＋雙工坊狂熱 +35%',check:()=>bag.length>=1,consume:()=>{bag.pop();},reward:()=>{coins+=190;addWorkshopFever('forge',35);if(kitchenOn)addWorkshopFever('kitchen',35);return '💰190＋雙狂熱 +35%';}});
+ if(kitchenOn)opts.push({id:'kitchen_bag',label:'🍲 1 件廚房道具箱物資',desc:'換取 💰200＋雙工坊狂熱 +35%',check:()=>!!(kitchen&&kitchen.bag.length>=1),consume:()=>{kitchen.bag.pop();},reward:()=>{coins+=200;if(forgeOn)addWorkshopFever('forge',35);addWorkshopFever('kitchen',35);return '💰200＋雙狂熱 +35%';}});
+ if(!opts.length)opts.push({id:'gold_order',label:'📜 商隊急件委託（免費登記）',desc:'換取 💰160',check:()=>true,consume:()=>{},reward:()=>{coins+=160;return '💰160';}});
+ return opts[(Math.max(1,day)-1)%opts.length];
+}
+
+function fulfillCaravanRequisition(){
+ const w=ensureTownWings();
+ if(w.reqDone){toast('今日急需徵購單已完成！');return false;}
+ const req=dailyCaravanRequisition();
+ if(!req.check()){toast('目前尚未持有「'+req.label+'」。');return false;}
+ req.consume();
+ w.reqDone=true;
+ const rewardTxt=req.reward();
+ workshopToolSound('upgrade');
+ if(typeof hapticPulse==='function')hapticPulse(20);
+ toast('📜 完成旅商急需徵購！獲得 '+rewardTxt+'！');
+ renderTownWingModal();render();if($('townP').style.display==='flex')renderTown();saveNow();
+ return true;
 }
 
 function activeCaravanTheme(){
@@ -737,23 +939,31 @@ function claimRegularQuest(regId){
  renderTownWingModal();render();if($('townP').style.display==='flex')renderTown();saveNow();
 }
 
-function dispatchTradeShipment(routeId){
+let dockStrategy='steady';
+function setDockStrategy(s){if(['steady','escort','venture'].includes(s)){dockStrategy=s;renderTownWingModal();}}
+function dispatchTradeShipment(routeId,strategy=dockStrategy){
  const w=ensureTownWings(),eastLv=buildingLandmarkTier('east_post'),rt=TRADE_ROUTES.find(x=>x.id===routeId);
- if(!rt||w.shipment)return;
- if(eastLv<rt.minLv){toast('需要東側「皇家旅商驛站」達 Lv '+rt.minLv+' 才能開啟此航線。');return;}
- if(!sandboxSession&&coins<rt.cost){toast('金幣不足 '+rt.cost+'。');return;}
- if(!sandboxSession)coins-=rt.cost;
- w.shipment={id:rt.id,cost:rt.cost,returnDay:day+rt.days};
+ if(!rt||w.shipment)return false;
+ if(eastLv<rt.minLv){toast('需要東側「皇家旅商驛站」達 Lv '+rt.minLv+' 才能開啟此航線。');return false;}
+ const activeStrat=sandboxSession?strategy:'steady';
+ const costMult=activeStrat==='escort'?1.2:1,actualCost=Math.round(rt.cost*costMult);
+ if(!sandboxSession&&coins<actualCost){toast('金幣不足 '+actualCost+'。');return false;}
+ if(!sandboxSession)coins-=actualCost;
+ const marketMult=sandboxSession&&w.dockMarket&&w.dockMarket[rt.id]?w.dockMarket[rt.id]:1;
+ w.shipment={id:rt.id,baseCost:rt.cost,cost:actualCost,returnDay:day+rt.days,strategy:activeStrat,marketMult,pendingEvent:null,eventResolved:false};
  workshopToolSound('upgrade');
  toast(rt.icon+' 已派遣「'+rt.name+'」出發！第 '+w.shipment.returnDay+' 天可回東側驛站領取暴利回報！');
  renderTownWingModal();renderTownWing();render();if($('townP').style.display==='flex')renderTown();saveNow();
+ return true;
 }
 
-function claimTradeShipment(){
- const w=ensureTownWings(),lm=landmarkBonuses(),rFx=relicPassiveBonuses();
- if(!w.shipment||day<w.shipment.returnDay)return;
+function finishTradePayout(extraMult=1,extraCoins=0,extraNote=''){
+ const w=ensureTownWings(),lm=landmarkBonuses(),rFx=relicPassiveBonuses(),pb=typeof petBonuses==='function'?petBonuses():{trade:0};
  const rt=TRADE_ROUTES.find(x=>x.id===w.shipment.id)||TRADE_ROUTES[0];
- const payout=Math.round(w.shipment.cost*rt.baseMult*(lm.eastTradeMult||1)*(1+(rFx.trade||0)));
+ const stratMult=w.shipment.strategy==='escort'?1.20:w.shipment.strategy==='venture'?1.35:1;
+ const marketMult=w.shipment.marketMult||1;
+ const baseInput=w.shipment.baseCost||w.shipment.cost;
+ const payout=Math.round(baseInput*rt.baseMult*stratMult*marketMult*extraMult*(lm.eastTradeMult||1)*(1+(rFx.trade||0)+(pb.trade||0)))+extraCoins;
  coins+=payout;
  let bonusTxt='';
  if(rt.id==='local'){bag.push({k:'u'});bonusTxt='＋礦石升級道具';}
@@ -761,8 +971,48 @@ function claimTradeShipment(){
  else{bag.push({k:'ess',element:ELEMENT_IDS[rnd(ELEMENT_IDS.length)]});pendingChests++;bonusTxt='＋元素精華＋營業寶箱 ×1';}
  w.shipment=null;
  workshopToolSound('upgrade');
- toast('🎉 跨城商隊滿載而歸！獲得 💰'+payout+bonusTxt+'！');
+ if(typeof hapticPulse==='function')hapticPulse(20);
+ toast('🎉 跨城商隊滿載而歸！獲得 💰'+payout+bonusTxt+(extraNote?'（'+extraNote+'）':'')+'！');
  renderTownWingModal();renderTownWing();render();if($('townP').style.display==='flex')renderTown();saveNow();
+ return payout;
+}
+
+function resolveShipmentEvent(choice){
+ const w=ensureTownWings();
+ if(!w.shipment||!w.shipment.pendingEvent)return false;
+ const ev=w.shipment.pendingEvent;
+ w.shipment.pendingEvent=null;w.shipment.eventResolved=true;
+ if(ev==='tailwind'){
+  if(choice===0)return finishTradePayout(1.15,0,'海風順行 +15%');
+  const e=ELEMENT_IDS[rnd(ELEMENT_IDS.length)];seedStock[e]=(seedStock[e]||0)+1;
+  return finishTradePayout(1,0,'順風帶回 '+ELEMENTS[e].name+'花種');
+ }
+ if(ev==='pirate'){
+  if(choice===0)return finishTradePayout(0.80,0,'繳交過路費保底 80%');
+  if(Math.random()<0.55){pendingChests++;return finishTradePayout(1,0,'突圍成功＋營業寶箱 ×1');}
+  return finishTradePayout(0.65,0,'突圍受損 -35% 貨款');
+ }
+ if(choice===0){
+  const rel=RELIC_CATALOG[rnd(RELIC_CATALOG.length)];const gain=1+rnd(2);registerRelicShard(rel.id,gain);
+  return finishTradePayout(1,0,'打撈 '+rel.name+' 碎片 +'+gain);
+ }
+ return finishTradePayout(1,120,'轉賣漂流古物 +💰120');
+}
+
+function claimTradeShipment(){
+ const w=ensureTownWings();
+ if(!w.shipment||day<w.shipment.returnDay)return false;
+ if(w.shipment.pendingEvent){renderTownWingModal();return false;}
+ if(w.shipment.strategy==='escort'&&!w.shipment.eventResolved){
+  w.shipment.eventResolved=true;
+  if(Math.random()<0.25)return finishTradePayout(1,80,'護衛擊退海盜 +💰80');
+ }
+ if(w.shipment.strategy==='venture'&&!w.shipment.eventResolved&&Math.random()<0.45){
+  w.shipment.pendingEvent=['tailwind','pirate','relic'][rnd(3)];
+  renderTownWingModal();saveNow();
+  return true;
+ }
+ return finishTradePayout(1,0,'');
 }
 
 function closeMuseumInspect(){
@@ -902,17 +1152,46 @@ function renderTownWingModal({perfectCatch=null,newCatch=false,digReveal=[],cros
   const caught=lastFishBanner;
   const exhibitLink=caught&&newMuseumFish.has(caught.id)?`<button type="button" class="tw-link-btn" onclick="openMuseumInspect('fish','${caught.id}')">查看新入藏</button>`:'';
   const banner=caught?`<div class="tw-catch-banner${newCatch?' is-new-catch':''}"><div class="tw-px-badge">${pixelFishArt(caught.id)}</div><div><b>${caught.qTag} ${caught.name} (${caught.cm}cm) ${'★'.repeat(caught.rarity+1)}</b><small>獲得 💰${caught.reward}${caught.isNew?' · ✨ 博物館新登錄！':caught.isRecord?' · 👑 刷新最長紀錄！':''}${caught.extra?' · '+caught.extra:''}</small>${exhibitLink}</div></div>`:'';
-  const perfCls=fishBait==='star'?' is-wide':'';
-  const chestEl=fishBait==='magnet'?'<span class="fish-zone-chest" style="left:'+(fishGame.active?fishGame.chestPos:74)+'%">🎁</span>':'';
-  const bobLeft=fishGame.active?fishGame.pos:50;
-  const splash=perfectCatch!==null?`<span class="fish-perfect-effect" style="left:${perfectCatch.toFixed(1)}%" aria-hidden="true">${'<i></i>'.repeat(6)}</span>`:'';
-  const meterHint=fishGame.active
-   ?'瞄準 <b>金色中心</b> · 金幣 ×1.4'+(fishBait==='magnet'?' · 或瞄準寶箱':'')
-   :'瞄準 <b>金色中心</b>，拿高倍率獎勵！';
-  const meterBtns=fishGame.active
-   ?'<button type="button" class="tw-big-btn is-gold" onclick="pullFishingLine()">⚡ 立即拉竿起魚！</button>'
-   :'<div class="tw-btn-row"><button type="button" class="tw-big-btn" onclick="startFishingCast()" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>🎣 精準拋竿（開始）</button><button type="button" class="tw-big-btn is-gold" onclick="doWestFish(\'normal\')" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>⚡ 快速拋竿（用 1 次）</button></div>';
-  const miniGame='<div class="fish-meter-box'+(fishGame.active?' is-live':' is-idle')+'"><p class="fish-hint">'+meterHint+'</p><div class="fish-track'+(splash?' has-perfect-catch':'')+'"><span class="fish-zone-good'+perfCls+'"></span><span class="fish-zone-perfect'+perfCls+'"></span>'+chestEl+'<span class="fish-bobber" style="left:'+bobLeft+'%">🎣</span>'+splash+'</div>'+meterBtns+'</div>';
+  let miniGame='';
+  if(!sandboxSession){
+   const perfCls=fishBait==='star'?' is-wide':'';
+   const chestEl=fishBait==='magnet'?'<span class="fish-zone-chest" style="left:'+(fishGame.active?fishGame.chestPos:74)+'%">🎁</span>':'';
+   const bobLeft=fishGame.active?fishGame.pos:50;
+   const splash=perfectCatch!==null?`<span class="fish-perfect-effect" style="left:${perfectCatch.toFixed(1)}%" aria-hidden="true">${'<i></i>'.repeat(6)}</span>`:'';
+   const meterHint=fishGame.active
+    ?'瞄準 <b>金色中心</b> · 金幣 ×1.4'+(fishBait==='magnet'?' · 或瞄準寶箱':'')
+    :'瞄準 <b>金色中心</b>，拿高倍率獎勵！';
+   const meterBtns=fishGame.active
+    ?'<button type="button" class="tw-big-btn is-gold" onclick="pullFishingLine()">⚡ 立即拉竿起魚！</button>'
+    :'<div class="tw-btn-row"><button type="button" class="tw-big-btn" onclick="startFishingCast()" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>🎣 精準拋竿（開始）</button><button type="button" class="tw-big-btn is-gold" onclick="doWestFish(\'normal\')" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>⚡ 快速拋竿（用 1 次）</button></div>';
+   miniGame='<div class="fish-meter-box'+(fishGame.active?' is-live':' is-idle')+'"><p class="fish-hint">'+meterHint+'</p><div class="fish-track'+(splash?' has-perfect-catch':'')+'"><span class="fish-zone-good'+perfCls+'"></span><span class="fish-zone-perfect'+perfCls+'"></span>'+chestEl+'<span class="fish-bobber" style="left:'+bobLeft+'%">🎣</span>'+splash+'</div>'+meterBtns+'</div>';
+  }else if(fishGame.active&&fishGame.phase==='bite'){
+   miniGame='<div class="fish-meter-box is-live">'
+    +(fishGame.biteReady
+     ?'<div class="fish-bite-alert">❗ 魚兒咬鉤了！快拉竿！</div><button type="button" class="tw-big-btn is-gold" onclick="pullFishingLine()">⚡ 立即拉竿進入收線！</button>'
+     :'<p class="fish-hint">浮標晃動中…等待咬鉤閃光再拉竿！</p><button type="button" class="tw-big-btn" onclick="pullFishingLine()">🎣 準備中…（提早拉會脫鉤）</button>')
+    +'</div>';
+  }else if(fishGame.active&&fishGame.phase==='reel'){
+   const chestLeft=fishGame.chestPos.toFixed(1),chestPct=Math.min(100,Math.round(fishGame.chestHoldMs/900*100));
+   const chestTrack=fishGame.chestActive||fishGame.chestHoldMs>0?'<div class="fish-chest-track"><div class="fish-chest-fill" style="width:'+chestPct+'%"></div></div><small class="fish-hint">🎁 漂流寶箱鎖定進度 '+chestPct+'%</small>':'';
+   miniGame='<div class="fish-meter-box is-live">'
+    +'<p class="fish-hint">長按下方按鈕讓<b>綠區追住魚影</b>！綠區越準越稀有！</p>'
+    +'<div class="fish-reel-stage">'
+    +'<span class="fish-reel-zone" style="left:'+fishGame.barPos.toFixed(1)+'%;width:'+fishGame.barSize.toFixed(1)+'%"></span>'
+    +(fishGame.chestActive?'<span class="fish-reel-chest" style="left:'+chestLeft+'%">🎁</span>':'')
+    +'<span class="fish-reel-fish" style="left:'+fishGame.fishPos.toFixed(1)+'%">🐟</span>'
+    +'</div>'
+    +'<div class="fish-progress-track"><div class="fish-progress-fill" style="width:'+fishGame.progress.toFixed(1)+'%"></div></div>'
+    +chestTrack
+    +'<button type="button" class="fish-hold-btn" onpointerdown="setFishHolding(true)" onpointerup="setFishHolding(false)" onpointercancel="setFishHolding(false)" onpointerleave="setFishHolding(false)">🎣 長按收線（放開下降）</button>'
+    +'</div>';
+  }else{
+   miniGame='<div class="fish-meter-box is-idle"><p class="fish-hint">技巧拋竿：咬鉤反應＋長按收線可釣稀有魚與漂流寶箱！</p>'
+    +'<div class="fish-cast-actions">'
+    +'<button type="button" class="fish-cast-btn tw-big-btn" onclick="startFishingCast()" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>🎣 技巧拋竿（咬鉤＋收線）</button>'
+    +'<button type="button" class="fish-quick-btn tw-big-btn is-gold" onclick="doQuickFish()" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>⚡ 快速拋竿（保底普通魚）</button>'
+    +'</div></div>';
+  }
   body.innerHTML=sceneHdr
    +'<p class="tc-intro">今日剩餘釣魚 <b>'+(sandboxSession?'∞':fishRemaining+' / '+fishMax)+'</b> 次 · '+SEASONS[si].icon+' '+SEASONS[si].name+(night?' 🌙夜晚':' ☀白天')+' · 💰'+(sandboxSession?'∞':coins)+streakBadge+'</p>'
    +baitBar+banner+miniGame
@@ -967,12 +1246,32 @@ function renderTownWingModal({perfectCatch=null,newCatch=false,digReveal=[],cros
    +tabs+content;
  }else if(townWingModalMode==='caravan'){
   const theme=activeCaravanTheme(),items=caravanVisibleItems(theme,lm.eastExtraSlots||0);
-  const totalDisc=Math.min(.45,(lm.eastDiscount||0)+(w.haggleDisc||0)),disc=Math.round(totalDisc*100);
+  const totalDisc=Math.min(.50,(lm.eastDiscount||0)+(w.haggleDisc||0)+(relicPassiveBonuses().disc||0)),disc=Math.round(totalDisc*100);
   const barterCount=bag.length+(kitchen?kitchen.bag.length:0)+ELEMENT_IDS.reduce((s,e)=>s+(seedStock[e]||0),0);
+  let topCaravan='';
+  if(sandboxSession){
+   const hRound=w.haggleRound||0,hPat=w.hagglePatience??100,hDisc=Math.round((w.haggleDisc||0)*100);
+   const roundPills=[1,2,3].map(r=>'<span class="caravan-round-pill'+(hRound>=r?' is-active':'')+'">第'+r+'輪</span>').join('');
+   const haggleCard='<div class="caravan-haggle-card">'
+    +'<div class="caravan-round-pills"><b>🎲 三輪策略議價</b><div>'+roundPills+'</div></div>'
+    +'<div class="caravan-patience-wrap"><small>商人耐心 '+hPat+'% · 目前議價折扣 -'+hDisc+'%</small><div class="caravan-patience-bar"><div class="caravan-patience-fill" style="width:'+hPat+'%"></div></div></div>'
+    +(w.haggleDone&&!sandboxSession?'<small>今日議價已鎖定（- '+hDisc+'% 折扣生效中）</small>'
+     :'<div class="caravan-tactics">'
+      +'<button type="button" class="tw-act" onclick="doCaravanHaggle(\'mild\')">溫和試探<small>90% +6%</small></button>'
+      +'<button type="button" class="tw-act" onclick="doCaravanHaggle(\'bold\')">大膽砍價<small>55% +14%</small></button>'
+      +'<button type="button" class="tw-act" onclick="doCaravanHaggle(\'lock\')" '+(hRound===0?'disabled':'')+'>見好就收<small>鎖定 -'+hDisc+'%</small></button>'
+      +'</div>')
+    +'</div>';
+   const req=dailyCaravanRequisition();
+   const reqCard='<div class="caravan-urgent-card"><div><b>📜 今日急需徵購單</b><small>需求：'+req.label+' → 獎勵：'+req.desc+'</small></div><button type="button" class="tw-act" onclick="fulfillCaravanRequisition()" '+(w.reqDone&&!sandboxSession||!req.check()?'disabled':'')+'>'+(w.reqDone&&!sandboxSession?'已完成':'立即繳交')+'</button></div>';
+   topCaravan=haggleCard+reqCard;
+  }else{
+   topCaravan='<div class="tw-barter-box" style="margin-bottom:8px"><div><b>🎲 旅商殺價交涉（每日 1 次）</b><small>'+(w.haggleDone?(w.haggleDisc>0?'✨ 今日殺價成功！全場額外 -15% 折扣生效中！':'今日已交涉過，明天再試手氣。'):'試著與商隊掌櫃議價，68% 機率獲得今日全場額外 -15% 折扣！')+'</small></div><button type="button" class="tw-act" onclick="doCaravanHaggle()" '+(w.haggleDone?'disabled':'')+'>'+(w.haggleDone?(w.haggleDisc>0?'已折 15%':'已交涉'):'🎲 試著殺價')+'</button></div>';
+  }
   title.textContent=theme.icon+' '+theme.name;
   body.innerHTML=sceneHdr
    +'<p class="tc-intro">'+theme.desc+(disc?' · 🏷 總折扣 -'+disc+'%':'')+' · 持有 💰'+(sandboxSession?'∞':coins)+'</p>'
-   +'<div class="tw-barter-box" style="margin-bottom:8px"><div><b>🎲 旅商殺價交涉（每日 1 次）</b><small>'+(w.haggleDone?(w.haggleDisc>0?'✨ 今日殺價成功！全場額外 -15% 折扣生效中！':'今日已交涉過，明天再試手氣。'):'試著與商隊掌櫃議價，68% 機率獲得今日全場額外 -15% 折扣！')+'</small></div><button type="button" class="tw-act" onclick="doCaravanHaggle()" '+(w.haggleDone&&!sandboxSession?'disabled':'')+'>'+(w.haggleDone&&!sandboxSession?(w.haggleDisc>0?'已折 15%':'已交涉'):'🎲 試著殺價')+'</button></div>'
+   +topCaravan
    +'<div class="tw-list">'
    +items.map(it=>{const sold=w.eastBought.includes(it.id),price=Math.max(10,Math.round(it.cost*(1-totalDisc)));return '<div class="tw-row"><div class="tw-px-badge is-sm">'+pixelWingItemArt(it.id==='royal_chest'?'royal_chest_item':it.id)+'</div><div class="tw-info"><b>'+it.name+(it.rare?' ✦':'')+'</b><small>'+it.desc+'</small></div><button type="button" class="tw-act" onclick="buyCaravanItem(\''+it.id+'\')" '+(sold||(!sandboxSession&&coins<price)?'disabled':'')+'>'+(sold?'已售出':'💰'+price)+'</button></div>';}).join('')
    +'</div>'
@@ -1001,17 +1300,41 @@ function renderTownWingModal({perfectCatch=null,newCatch=false,digReveal=[],cros
    }).join('')
    +'</div>';
  }else if(townWingModalMode==='depot'){
-  const eastLv=buildingLandmarkTier('east_post');
+  const eastLv=buildingLandmarkTier('east_post'),mkt=w.dockMarket||rollDockMarket();
   title.textContent='📦 跨城貿易商隊站';
   if(w.shipment){
    const rt=TRADE_ROUTES.find(x=>x.id===w.shipment.id)||TRADE_ROUTES[0],ready=day>=w.shipment.returnDay;
+   if(w.shipment.pendingEvent){
+    const ev=w.shipment.pendingEvent;
+    const evInfo=ev==='tailwind'?{t:'🌊 海風順行',d:'海況極佳，商隊提前靠岸並載回額外收穫！',a:'💰 貨款 +15%',b:'🌱 帶回 1 顆元素花種'}
+     :ev==='pirate'?{t:'🏴‍☠️ 海盜攔截',d:'滿載船隻在海峽遭遇海盜，請決定應對方式：',a:'🤝 交 20% 過路費保底',b:'⚔ 強行突圍（55% 拿全額+寶箱 / 45% 損 35%）'}
+     :{t:'🏺 漂流古物',d:'水手在返航途中打撈到一只發光的古舊木箱！',a:'🧩 收入博物古物碎片 (+1~2)',b:'💰 當場轉賣 +120 金幣'};
+    body.innerHTML=sceneHdr
+     +'<div class="dock-event-card"><b>'+evInfo.t+'</b><p>'+evInfo.d+'</p>'
+     +'<div class="dock-event-choices"><button type="button" class="tw-act" onclick="resolveShipmentEvent(0)">'+evInfo.a+'</button><button type="button" class="tw-act" onclick="resolveShipmentEvent(1)">'+evInfo.b+'</button></div></div>';
+   }else{
+    body.innerHTML=sceneHdr
+     +'<div class="lm-summary"><div class="lm-summary-top"><span>'+rt.icon+' '+rt.name+'（投入 💰'+w.shipment.cost+'）</span><span class="lm-wallet">'+(ready?'✨ 已返航':'第 '+w.shipment.returnDay+' 天返航')+'</span></div><small>'+(ready?'商隊已滿載珍寶與收益回到東側驛站，快來領取！':'商隊正在跨國貿易途中，隔日即可回來領取高倍數回報！')+'</small></div>'
+     +'<button type="button" class="tw-big-btn is-gold" onclick="claimTradeShipment()" '+(ready?'':'disabled')+'>'+(ready?'🎉 領取商隊收益與物資':'⏳ 航行中（還剩 '+(w.shipment.returnDay-day)+' 天）')+'</button>';
+   }
+  }else if(sandboxSession){
+   const forecastHtml='<div class="dock-forecast-grid">'+TRADE_ROUTES.map(rt=>{
+    const m=mkt[rt.id]||1,cls=m>1?'trend-up':m<1?'trend-down':'trend-flat',lbl=m>1?'📈 暢銷 ×1.25':m<1?'📉 滯銷 ×0.8':'➖ 平穩 ×1.0';
+    return '<div class="dock-forecast-pill '+cls+'"><b>'+rt.icon+' '+rt.name+'</b><span>'+lbl+'</span></div>';
+   }).join('')+'</div>';
+   const stratHtml='<div class="dock-strategy-grid">'
+    +[{id:'steady',n:'🛡 穩健護航',d:'成本+0% · ×1.0 · 無風險'},{id:'escort',n:'⚔ 武裝護衛',d:'成本+20% · ×1.20 · 擊退海盜+80'},{id:'venture',n:'⛵ 滿載冒險',d:'成本+0% · ×1.35 · 45%航海事件'}]
+     .map(s=>'<button type="button" class="dock-strategy-btn'+(dockStrategy===s.id?' is-selected':'')+'" aria-pressed="'+(dockStrategy===s.id)+'" onclick="setDockStrategy(\''+s.id+'\')"><b>'+s.n+'</b><small>'+s.d+'</small></button>').join('')
+    +'</div>';
    body.innerHTML=sceneHdr
-    +'<div class="lm-summary"><div class="lm-summary-top"><span>'+rt.icon+' '+rt.name+'（投入 💰'+w.shipment.cost+'）</span><span class="lm-wallet">'+(ready?'✨ 已返航':'第 '+w.shipment.returnDay+' 天返航')+'</span></div><small>'+(ready?'商隊已滿載珍寶與收益回到東側驛站，快來領取！':'商隊正在跨國貿易途中，隔日即可回來領取高倍數回報！')+'</small></div>'
-    +'<button type="button" class="tw-big-btn is-gold" onclick="claimTradeShipment()" '+(ready?'':'disabled')+'>'+(ready?'🎉 領取商隊收益與物資':'⏳ 航行中（還剩 '+(w.shipment.returnDay-day)+' 天）')+'</button>';
+    +'<p class="tc-intro">查看今日航線行情並選擇出航策略！持有 💰'+(sandboxSession?'∞':coins)+'</p>'
+    +forecastHtml+stratHtml+'<div class="tw-list">'
+    +TRADE_ROUTES.map(rt=>{const locked=eastLv<rt.minLv,cost=Math.round(rt.cost*(dockStrategy==='escort'?1.2:1));return '<div class="tw-row"><div class="tw-px-badge is-sm">'+pixelWingItemArt(rt.id)+'</div><div class="tw-info"><b>'+rt.name+'</b><small>'+rt.desc+(locked?'（需驛站 Lv '+rt.minLv+'）':'')+'</small></div><button type="button" class="tw-act" onclick="dispatchTradeShipment(\''+rt.id+'\')" '+(locked||(!sandboxSession&&coins<cost)?'disabled':'')+'>'+(locked?'🔒 Lv'+rt.minLv:'派遣 💰'+cost)+'</button></div>';}).join('')
+    +'</div>';
   }else{
    body.innerHTML=sceneHdr
-    +'<p class="tc-intro">投資跨城貿易航線，隔天獲得高倍率金幣與稀有工坊物資！持有 💰'+(sandboxSession?'∞':coins)+'</p><div class="tw-list">'
-    +TRADE_ROUTES.map(rt=>{const locked=eastLv<rt.minLv;return '<div class="tw-row"><div class="tw-px-badge is-sm">'+pixelWingItemArt(rt.id)+'</div><div class="tw-info"><b>'+rt.name+'</b><small>'+rt.desc+(locked?'（需驛站 Lv '+rt.minLv+'）':'')+'</small></div><button type="button" class="tw-act" onclick="dispatchTradeShipment(\''+rt.id+'\')" '+(locked||(!sandboxSession&&coins<rt.cost)?'disabled':'')+'>'+(locked?'🔒 Lv'+rt.minLv:'派遣 💰'+rt.cost)+'</button></div>';}).join('')
+    +'<p class="tc-intro">投資跨城貿易航線，隔天獲得高倍率金幣與稀有工坊物資！持有 💰'+coins+'</p><div class="tw-list">'
+    +TRADE_ROUTES.map(rt=>{const locked=eastLv<rt.minLv;return '<div class="tw-row"><div class="tw-px-badge is-sm">'+pixelWingItemArt(rt.id)+'</div><div class="tw-info"><b>'+rt.name+'</b><small>'+rt.desc+(locked?'（需驛站 Lv '+rt.minLv+'）':'')+'</small></div><button type="button" class="tw-act" onclick="dispatchTradeShipment(\''+rt.id+'\')" '+(locked||coins<rt.cost?'disabled':'')+'>'+(locked?'🔒 Lv'+rt.minLv:'派遣 💰'+rt.cost)+'</button></div>';}).join('')
     +'</div>';
   }
  }

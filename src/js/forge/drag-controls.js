@@ -1,17 +1,28 @@
 
 
 /* 拖曳預覽：只讀取棋盤，不消耗材料 */
-let drag=null;
+let drag=null,forgeDeliverPick=null;
 const at=(x,y,sel)=>{
   const el=document.elementFromPoint(x,y);
   return el&&el.closest(sel);
 };
+function forgeWeaponMatchesOrder(w,o){
+  return !!(w&&o&&w.k==='w'&&!w.protected&&(o.c===null||o.c===w.c)&&w.t>=o.t);
+}
+function forgeWeaponMatchesAnyOrder(w){
+  return !!(w&&orders.some(o=>forgeWeaponMatchesOrder(w,o)));
+}
 function clearPrediction(){
-  document.querySelectorAll(".pv-use,.pv-forge,.pv-target,.pv-bad,.pv-sale").forEach(el=>{
-    el.classList.remove("pv-use","pv-forge","pv-target","pv-bad","pv-sale");
+  document.querySelectorAll(".pv-use,.pv-forge,.pv-target,.pv-bad,.pv-sale,.pv-crosshair,.pv-can-place,.pv-combo-5,.pv-chain-multi").forEach(el=>{
+    el.classList.remove("pv-use","pv-forge","pv-target","pv-bad","pv-sale","pv-crosshair","pv-can-place","pv-combo-5","pv-chain-multi");
   });
-  document.querySelectorAll(".forge-preview-label").forEach(el=>el.remove());
+  document.querySelectorAll(".forge-preview-label,.board-float-tag").forEach(el=>el.remove());
   $("prediction").hidden=true;
+}
+function highlightValidMoldCells(){
+  for(let idx=0;idx<30;idx++){
+    if(!isOff(idx)&&!cellBlock(idx)&&!g[idx]&&!(heat[idx]>0)&&moldMaterials(idx))markPrediction(idx,"pv-can-place");
+  }
 }
 function showPrediction(title,detail,bad=false){
   const box=$("prediction");
@@ -59,16 +70,17 @@ function predictMold(i,s){
 function mv(e){
   if(!drag)return;
   drag.distance=Math.max(drag.distance||0,Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY));
+  const px=e.clientX,py=e.clientY-(drag.offsetY||0);
   drag.gh.style.left=e.clientX+"px";
   drag.gh.style.top=e.clientY+"px";
   document.querySelectorAll(".hl,.hl2").forEach(o=>o.classList.remove("hl","hl2"));
   clearPrediction();
   const k=drag.kind;
-  if(k==="hand"&&hand?.k==="bp"){blueprintDragPreview(e);return;}
+  if(k==="hand"&&hand?.k==="bp"){blueprintDragPreview({clientX:px,clientY:py});return;}
 
   if(k==="w"||k==="p"||(k==="hand"&&hand&&hand.k==='w')){
     const w=k==="w"?g[drag.i]:k==="p"?pack[drag.i]:hand;
-    const od=at(e.clientX,e.clientY,".od");
+    const od=at(px,py,".od");
     if(od&&w){
       const o=orders[+od.dataset.k];
       const why=w.protected?'這把武器已受保護':o.c!==null&&o.c!==w.c
@@ -82,23 +94,26 @@ function mv(e){
       );
       return;
     }
-    if(at(e.clientX,e.clientY,'#pack')){
+    if(at(px,py,'#pack')){
       const full=!pack.slice(0,packCap()).some(x=>!x),locked=!packCap();
       showPrediction(locked?'武器箱尚未解鎖':full?'武器箱已滿':'放開收進武器箱',locked?'升級武器箱技能即可解鎖':full?'請先取出箱內武器':'點擊箱子可取到手持欄，再放回棋盤',locked||full);
     }else if(k==='hand'){
-      const cell=at(e.clientX,e.clientY,'.c');
-      if(cell){const i=+cell.dataset.i,why=isOff(i)?'這格尚未開放':cellBlock(i)|| (g[i]?'這格已有物件':heat[i]>0?'這格仍在過熱':'');markPrediction(i,why?'pv-bad':'pv-target');showPrediction(why?'無法放置':'放開放回棋盤',why||'保留武器的品質、鑽石與魔法加成',!!why);}
+      const cell=at(px,py,'.c');
+      if(cell){const i=+cell.dataset.i,why=isOff(i)?'這格尚未開放':cellBlock(i)|| (g[i]?'這格已有物件':heat[i]>0?'這格仍在過熱':'');if(drag.isTouch)markPrediction(i,'pv-crosshair');markPrediction(i,why?'pv-bad':'pv-target');showPrediction(why?'無法放置':'放開放回棋盤',why||'保留武器的品質、鑽石與魔法加成',!!why);}
       else showPrediction('拖到棋盤、客人或武器箱','空格可放置；客人可出售；箱子可收納');
     }else showPrediction('拖到客人或武器箱','客人可出售；箱子可收納');
     return;
   }
 
-  const d=at(e.clientX,e.clientY,".c");
+  const h=k==="hand"?hand:null;
+  if(k==="mold"||h?.k==='m')highlightValidMoldCells();
+  const d=at(px,py,".c");
   if(!d){
     showPrediction("拖到棋盤查看放置結果","金框＝消耗材料；紫框＝參與鍛造；綠框＝放置位置");
     return;
   }
-  const i=+d.dataset.i,h=k==="hand"?hand:null;
+  const i=+d.dataset.i;
+  if(drag.isTouch)markPrediction(i,"pv-crosshair");
   let why=isOff(i)?"這格尚未在教學中開放":cellBlock(i);
   if(h&&h.k==='ess'){const blocked=isOff(i)||frozen.has(i)||leaves.has(i)||elementTiles.get(i)===h.element;markPrediction(i,blocked?'pv-bad':'pv-target');showPrediction(blocked?'無法附魔':'放開設置'+elementName(h.element)+'屬性附魔格',blocked?'冰凍、落葉與同屬性格不能使用；精華會保留。':'當天有效，藍圖不會蓋掉效果，武器在此生成時取得屬性。',blocked);return;}
   if(h&&h.k==='l'){
@@ -153,6 +168,10 @@ function mv(e){
       +"礦 → "+NM[r.mat.t]+(s===3?"鑽石":TY[s]+"胚");
     if(r.weapons.length){
       markForgeOutputs(r.weapons);
+      if(r.weapons.length>=2){
+        const el=$("grid").children[i];
+        if(el){el.classList.add("pv-chain-multi");const tag=document.createElement("span");tag.className="board-float-tag";tag.textContent="連鎖×"+r.weapons.length;el.appendChild(tag);}
+      }
       const names=r.weapons.map(w=>NM[w.t]+"級"+WN[w.c]+"（"+materialNote(w)+"）"
         +(w.b?"（鑽石 +"+Math.round(w.b*100)+"%）":"")
         +(w.m?"（魔法 +"+w.m+"）":"")).join("、");
@@ -179,9 +198,10 @@ function mv(e){
   );
 }
 function startDrag(e,kind,i,html,src){
+  const isTouch=e.pointerType==="touch",offsetY=isTouch?46:0;
   const gh=document.createElement("div");
-  gh.className="drag";gh.innerHTML=html;document.body.appendChild(gh);
-  drag={kind,i,gh,startX:e.clientX,startY:e.clientY,distance:0};src.style.opacity=.35;mv(e);
+  gh.className="drag"+(isTouch?" is-touch-drag":"");gh.innerHTML=html;document.body.appendChild(gh);
+  drag={kind,i,gh,startX:e.clientX,startY:e.clientY,distance:0,isTouch,offsetY};src.style.opacity=.35;mv(e);
   document.addEventListener("pointermove",mv);
   document.addEventListener("pointerup",up);
   document.addEventListener("pointercancel",up);
@@ -229,30 +249,45 @@ function dropOn(kind,x,y){
 }
 function up(e){
   if(!drag)return;
-  const {kind,i,gh,distance}=drag;drag=null;gh.remove();clearPrediction();
+  const {kind,i,gh,distance,offsetY}=drag;drag=null;gh.remove();clearPrediction();
   document.querySelectorAll(".hl,.hl2").forEach(o=>o.classList.remove("hl","hl2"));
   document.removeEventListener("pointermove",mv);
   document.removeEventListener("pointerup",up);
   document.removeEventListener("pointercancel",up);
   if(e.type!=="pointerup"){render();return}
-  const x=e.clientX,y=e.clientY;
+  const x=e.clientX,y=e.clientY-(offsetY||0);
   if(kind==="w"||kind==="p"||(kind==="hand"&&hand&&hand.k==='w')){
     const w=kind==="w"?g[i]:kind==="p"?pack[i]:hand;
     if(!w){render();return}
-    if(kind==="w"&&(distance||0)<=8){const cell=at(x,y,".c");if(cell&&+cell.dataset.i===i){render();openCraftedWeapon(w,"棋盤上的武器");return;}}
+    if(kind==="w"&&(distance||0)<=8){
+      const cell=at(e.clientX,e.clientY,".c");
+      if(cell&&+cell.dataset.i===i){
+        if(forgeWeaponMatchesAnyOrder(w)&&!(forgeDeliverPick?.kind==='w'&&forgeDeliverPick.i===i)){
+          forgeDeliverPick={kind:'w',i};render();say("已選取 "+itemName(w)+"：點擊上方亮起訂單即可快速成交（再點一次武器看詳情）");return;
+        }
+        forgeDeliverPick=null;render();openCraftedWeapon(w,"棋盤上的武器");return;
+      }
+    }
+    if(kind==="hand"&&(distance||0)<=8&&forgeWeaponMatchesAnyOrder(w)){
+      forgeDeliverPick=forgeDeliverPick?.kind==='hand'?null:{kind:'hand'};
+      render();if(forgeDeliverPick)say("已選取手持武器：點擊上方亮起訂單即可快速成交");return;
+    }
+    forgeDeliverPick=null;
     const clr=kind==="w"?()=>{g[i]=null}:kind==="p"?()=>{pack[i]=null}:()=>{hand=null};
     const bpCell=at(x,y,".c");if(bpCell&&blueprintSlotAt(+bpCell.dataset.i)){fillBlueprint(+bpCell.dataset.i,w,clr);return;}
     const od=at(x,y,".od");
     if(od){
-      if(sellW(w,+od.dataset.k,clr))settle();else render();
+      if(sellW(w,+od.dataset.k,clr)){if(typeof hapticPulse==='function')hapticPulse(20);settle();}else render();
       return;
     }
     if(kind!=='p'&&at(x,y,'#pack')){storeWeapon(w,clr);return;}
     if(kind==='hand'){dropOn(kind,x,y);return;}
     render();return;
   }
+  forgeDeliverPick=null;
   dropOn(kind,x,y);
 }
+$("prediction").onclick=()=>clearPrediction();
 
 $("grid").addEventListener("pointerdown",e=>{
   if(busy||e.button>0)return;

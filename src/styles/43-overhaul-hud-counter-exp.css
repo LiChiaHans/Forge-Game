@@ -627,3 +627,366 @@
  color:#8bf0ff!important;text-shadow:0 2px 6px #072233,0 0 10px #4cd3ff!important;
  font-size:17px!important
 }
+
+/* ==========================================================================
+   10. Mobile-First Portrait Polish, Safe-Area, Touch Targets & Juice FX
+   ========================================================================== */
+
+/* 10.1 Unified Safe-Area Clearances (Fix overrides & bottom Home Indicator) */
+#townP .town-header{
+ padding:max(8px,calc(env(safe-area-inset-top) + 4px)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left))!important
+}
+#app,#kitchenP.kitchen-screen{
+ padding-top:max(6px,calc(env(safe-area-inset-top) + 4px))!important;
+ padding-bottom:max(6px,calc(env(safe-area-inset-bottom) + 2px))!important
+}
+@media(max-width:600px){
+ #app,#kitchenP.kitchen-screen{
+  padding-left:max(5px,env(safe-area-inset-left))!important;
+  padding-right:max(5px,env(safe-area-inset-right))!important
+ }
+}
+
+/* 10.2 Unify Pixel Town Icon on Forge Top Bar (Remove legacy emoji ::before) */
+#app>.bar:first-child{
+ grid-template-columns:max-content minmax(0,1fr) max-content 40px!important;
+ min-height:36px!important;height:auto!important
+}
+#app>.bar:first-child>span,#app>.bar:first-child>#srv{
+ height:36px!important;min-height:36px!important
+}
+#app>.bar:first-child>button:last-child::before{content:none!important}
+#app>.bar:first-child>button:last-child{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:40px!important;min-width:40px!important;height:36px!important;min-height:36px!important;
+ padding:0!important;font-size:0!important;border-radius:9px!important
+}
+#app>.bar:first-child>button:last-child .px-ico{
+ width:18px!important;height:18px!important;margin:0!important
+}
+
+/* 10.3 Touch Targets >= 40-42px & Tactile Button Feedback */
+.modal-x{
+ min-width:42px!important;min-height:42px!important;width:42px!important;height:42px!important;
+ font-size:20px!important;border-radius:10px!important
+}
+#app>.bar.bar2>button{
+ min-height:36px!important;border-radius:9px!important;
+ border-bottom:2.5px solid #2b1f18!important;
+ box-shadow:inset 0 1px 0 #ffffff2a,0 2px 4px #07090d99!important;
+ transition:transform .08s ease,filter .12s ease
+}
+#app>.bar.bar2>button:active:not(:disabled),
+#kitchenP nav>button:active:not(:disabled),
+#kitchenP header>button:active:not(:disabled){
+ transform:translateY(1.5px)!important;filter:brightness(1.08)
+}
+#app>.bar.bar2:has(#questBtn:not([hidden])){gap:4px!important}
+#app>.bar.bar2:has(#questBtn:not([hidden]))>button{font-size:12px!important;padding:0 2px!important}
+
+#townP #townFriends{
+ width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important
+}
+#townP .town-header-actions>button{
+ height:38px!important;min-height:38px!important
+}
+#townP #townArchitectBtn,#townP #townMute,#townP #townAmbient,#townP .town-header-actions>button:last-child{
+ width:36px!important;min-width:36px!important
+}
+#kitchenP.kitchen-screen header{
+ grid-template-columns:minmax(0,1fr) auto 40px 40px!important;
+ min-height:38px!important
+}
+#kitchenP.kitchen-screen header>b,#kitchenP.kitchen-screen header>span,
+#kitchenP.kitchen-screen header>button{
+ height:38px!important;min-height:38px!important
+}
+#kitchenP.kitchen-screen nav>button{min-height:40px!important}
+
+/* 10.4 Background Depth Vignette & High-Contrast Board Badges */
+#app[data-workshop="forge"]{
+ background-image:
+  radial-gradient(ellipse at 50% 58%,#ff7a2824 0%,transparent 56%),
+  radial-gradient(ellipse at 50% 45%,transparent 38%,#0a0c12c8 100%),
+  linear-gradient(180deg,#161316b8 0%,#100d1088 55%,#0c0b0ed4 100%),
+  var(--workshop-wall)!important
+}
+#kitchenP[data-workshop="kitchen"]{
+ background-image:
+  radial-gradient(ellipse at 50% 55%,#ffd27820 0%,transparent 58%),
+  radial-gradient(ellipse at 50% 45%,transparent 38%,#100905c8 100%),
+  linear-gradient(180deg,#241810b0 0%,#18100a80 55%,#120b07d0 100%),
+  var(--workshop-wall)!important
+}
+#app[data-workshop="forge"] .c .ht,
+#kitchenP[data-workshop="kitchen"] .kc .kitchen-heat,
+#kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh{
+ box-shadow:0 1px 3px #000000cc,0 0 0 1px #00000088!important
+}
+
+/* 10.5 Typography Readability Floor (>= 10.5px) */
+.workshop-order .wt,#app[data-workshop="forge"] .workshop-order .wt{
+ font-size:clamp(10.5px,2.9vw,12px)!important;padding:2px 5px!important
+}
+.workshop-order .guest-like22{font-size:10.5px!important;padding:2px 4px!important}
+.workshop-order-recipe small{font-size:clamp(10.5px,2.8vw,11.5px)!important}
+#townP #townStats,#townP #townSeason{font-size:11.5px!important}
+#weaponAlbumP .dish-album-section .album-card b,
+#weaponAlbumP .dish-album-section .album-card small{font-size:10.5px!important}
+
+/* 10.6 Small & Short Screen Responsive Compaction (360x640 - 375x667) */
+@media(max-height:680px){
+ #app #orders,#kitchenP #kitchenOrders{--workshop-orders-height:142px}
+ #app #side,#app[data-compact="true"] #side,
+ #app #side #tools,#app #side #handSlot,
+ #app[data-compact="true"] #side #tools,#app[data-compact="true"] #side #handSlot{
+  height:82px!important
+ }
+ #app #side #pack{height:82px!important}
+ #app #side #tools .dm,#app #side #handSlot .dm{width:52px!important;height:52px!important}
+ #app #side #tools .dm .mo.f,#app #side #handSlot .dm .q,#app #side #handSlot .dm .mo.f{width:46px!important;height:46px!important}
+ #kitchenP.kitchen-screen footer{min-height:74px!important}
+ #kitchenP #kitchenProcesses svg{max-height:46px!important}
+}
+@media(max-width:380px){
+ #app #orders,#kitchenP #kitchenOrders{gap:4px!important;padding:4px 4px 6px!important}
+ #app #play{gap:4px!important}
+ #app #play>#q{width:54px!important;padding:24px 3px 8px!important;gap:8px!important}
+ #app #side #tools,#app #side #handSlot{padding-left:22px!important;gap:4px!important}
+}
+
+/* 10.7 Gameplay Upgrade Styles (5-Match/Chain Glow, Micro-Tags, Touch Offset, Freshness, Milestones) */
+@keyframes pvGoldPulse{
+ 0%,100%{box-shadow:inset 0 0 0 2.5px #ffe169,0 0 10px #ffb83388}
+ 50%{box-shadow:inset 0 0 0 3px #fff4a8,0 0 18px #ffd24dcc}
+}
+#app[data-workshop="forge"] .c.pv-combo-5,
+#kitchenP[data-workshop="kitchen"] .kc.pv-combo-5,
+#app[data-workshop="forge"] .c.pv-chain-multi,
+#kitchenP[data-workshop="kitchen"] .kc.pv-chain-multi,
+#app[data-workshop="forge"] .c.pv-match5,
+#kitchenP[data-workshop="kitchen"] .kc.pv-match5,
+#app[data-workshop="forge"] .c.pv-chain2,
+#kitchenP[data-workshop="kitchen"] .kc.pv-chain2{
+ animation:pvGoldPulse .9s ease-in-out infinite!important;
+ border-color:#ffe47a!important
+}
+#app[data-workshop="forge"] .c.pv-can-place,
+#kitchenP[data-workshop="kitchen"] .kc.pv-can-place{
+ box-shadow:inset 0 0 0 2px #78e09e,0 0 8px #5cd68855!important;
+ border-color:#8df0b0!important
+}
+
+.board-float-tag{
+ position:absolute;top:2px;left:50%;transform:translateX(-50%);z-index:18;
+ padding:1px 5px;border-radius:999px;border:1px solid #ffd866;
+ background:#1b150ee8;color:#fff0a8;font-size:10.5px;font-weight:900;line-height:1.2;
+ white-space:nowrap;pointer-events:none;
+ box-shadow:0 2px 6px #000000bb;
+ animation:boardFloatPop .2s ease-out both
+}
+@keyframes boardFloatPop{
+ 0%{opacity:0;transform:translate(-50%,4px) scale(.85)}
+ 100%{opacity:1;transform:translate(-50%,0) scale(1)}
+}
+
+/* Two-Way Deliverable Order Highlight */
+@keyframes deliverReadyPulse{
+ 0%,100%{box-shadow:0 0 0 2px #7effb2,0 0 10px #52e08d66}
+ 50%{box-shadow:0 0 0 3px #d2ffe4,0 0 18px #7effb2aa}
+}
+.workshop-order.is-deliver-ready,
+.workshop-order.is-deliver-target{
+ border-color:#7effb2!important;cursor:pointer!important;
+ animation:deliverReadyPulse 1.3s ease-in-out infinite
+}
+.c.is-deliver-ready,.kc.is-deliver-ready,
+#handSlot .dm.is-deliver-ready,#kitchenHand .kitchen-held-item.is-deliver-ready{
+ box-shadow:inset 0 0 0 2px #7effb2,0 0 10px #52e08d77!important
+}
+.c.is-deliver-selected,.kc.is-deliver-selected,
+#handSlot .dm.is-deliver-selected,#kitchenHand .kitchen-held-item.is-deliver-selected,
+.workshop-order.is-deliver-selected{
+ box-shadow:inset 0 0 0 2.5px #fff099,0 0 14px #ffd44daa!important;
+ transform:scale(1.03)
+}
+
+/* Touch Drag Ghost Offset & Drop Target Reticle */
+.drag.is-touch,.drag.is-touch-drag,
+.kitchen-drag-ghost.is-touch,.kitchen-drag-ghost.is-touch-drag{
+ transform:translate(-50%,calc(-50% - 46px)) scale(1.12)!important
+}
+.c.is-touch-target,.kc.is-touch-target,.c.pv-crosshair,.kc.pv-crosshair,.touch-drop-reticle{
+ box-shadow:inset 0 0 0 2.5px #fff3a1,0 0 12px #ffd24d88!important
+}
+
+/* Kitchen Freshness Escalation (<=10 warn, <=5 critical) */
+@keyframes freshWarnPulse{
+ 0%,100%{box-shadow:0 0 0 1px #ffd45488,0 1px 3px #000c}
+ 50%{box-shadow:0 0 0 2px #ffe680,0 0 8px #ffb83388}
+}
+@keyframes freshCriticalPulse{
+ 0%,100%{transform:scale(1);box-shadow:0 0 0 1.5px #ff7b70,0 1px 3px #000c}
+ 50%{transform:scale(1.1);box-shadow:0 0 0 2.5px #ffb0a6,0 0 10px #ff4d3d99}
+}
+#kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh.warn,
+#kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh.is-warn{
+ border-color:#ffd454!important;background:#5c410ff0!important;color:#fff5c4!important;
+ animation:freshWarnPulse 1.4s ease-in-out infinite
+}
+#kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh.critical,
+#kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh.is-critical{
+ border-color:#ff8e82!important;background:#8f1e1af5!important;color:#fff2ec!important;
+ animation:freshCriticalPulse .75s ease-in-out infinite
+}
+
+/* Non-Blocking Milestone Micro-Banner */
+#workshopMicroBanner,.ws-micro-banner,.milestone-micro-banner{
+ position:fixed;left:50%;top:max(48px,calc(env(safe-area-inset-top) + 44px));
+ transform:translateX(-50%);z-index:92;pointer-events:none;
+ display:inline-flex;align-items:center;gap:6px;
+ max-width:min(360px,calc(100vw - 24px));
+ padding:6px 13px;border-radius:999px;
+ border:1.5px solid #f0c966;
+ background:linear-gradient(180deg,#2a3b30f2,#18241cf5);
+ color:#fff3c8;font-size:12.5px;font-weight:800;line-height:1.3;
+ box-shadow:0 6px 18px #050a07cc,inset 0 1px 0 #fff1b833;
+ animation:milestoneBannerIn .25s ease-out both
+}
+#workshopMicroBanner[hidden],.ws-micro-banner[hidden]{display:none!important}
+@keyframes milestoneBannerIn{
+ 0%{opacity:0;transform:translate(-50%,-10px) scale(.94)}
+ 100%{opacity:1;transform:translate(-50%,0) scale(1)}
+}
+/* 10.8 QA #14 & #15 Fixes: Non-Obscuring Prediction, Contract/Avatar Touch, Expedition Fold */
+#prediction{
+ top:max(6px,calc(env(safe-area-inset-top) + 4px))!important
+}
+#tut{
+ height:auto!important;min-height:46px!important;padding:5px 8px!important
+}
+#tut button{min-height:36px!important;padding:5px 10px!important}
+
+#townP #townDailyBtn{min-height:38px!important;padding:5px 10px!important}
+#townReviewSave22{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important}
+.ws-momentum-bar{height:34px!important;min-height:34px!important;max-height:34px!important}
+.ws-contract-chip{height:28px!important;min-height:28px!important;padding:0 9px!important;font-size:11.5px!important}
+.ws-fever-btn.is-ready{height:28px!important;min-height:28px!important;padding:0 10px!important}
+.avatar-swatch{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important}
+@media(max-width:380px){
+ .avatar-swatch{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important}
+}
+
+@media(max-width:600px),(max-height:880px){
+ #expeditionP .hp.exp-panel{padding:12px 12px 14px!important}
+ #expeditionP .exp-header{margin-bottom:4px!important}
+ #expeditionP #expeditionAttempts{margin:2px 0 6px!important;font-size:12.5px!important}
+ #expeditionP #expeditionStages{margin:6px 0 8px!important;padding:6px!important;gap:4px!important}
+ #expeditionP #expeditionStages button{padding:5px 2px!important;min-height:32px!important}
+ #expeditionP #expeditionMonster{padding:8px 10px!important;gap:10px!important}
+ #expeditionP .exp-monster-art{width:68px!important;height:68px!important}
+ #expeditionP #expeditionMonster h3{margin:3px 0 4px!important;font-size:17px!important}
+ #expeditionP #expeditionBossRule{margin:6px 0!important;padding:6px 8px!important;font-size:12px!important}
+ #expeditionP #expeditionReward{margin:0 0 8px!important;padding:6px 9px!important;font-size:12.5px!important}
+ #expeditionP #expeditionSetup>h3{margin:8px 0 5px!important;font-size:14.5px!important}
+ #expeditionP #expeditionWeapons{max-height:148px!important;padding:6px!important;gap:6px!important}
+ #expeditionP #expeditionFight{min-height:44px!important;margin-top:8px!important}
+}
+
+/* 10.9 Pet House Sanctuary (#petHouseP) & Town Pet Bubbles */
+#petHouseP{
+ position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;
+ padding:max(12px,calc(env(safe-area-inset-top) + 8px)) max(10px,env(safe-area-inset-right)) max(12px,calc(env(safe-area-inset-bottom) + 8px)) max(10px,env(safe-area-inset-left));
+ background:#060b09e4;backdrop-filter:blur(4px)
+}
+#petHouseP .hp{
+ position:relative;max-width:420px;width:100%;overflow-y:auto;
+ padding:16px 14px;border:2px solid #dfB45b;border-radius:12px;
+ background:linear-gradient(180deg,#253328 0%,#17221a 65%,#101813 100%);
+ box-shadow:inset 0 0 0 4px #121c15,0 24px 52px #020504ee;color:#f4ebd2
+}
+#petHouseP h2{
+ margin:0 42px 10px;padding-bottom:8px;text-align:center;
+ font-family:'Noto Serif TC',serif;font-size:clamp(16px,4.5vw,19px);font-weight:900;
+ color:#ffe8a4;border-bottom:1px solid #cfa55748;white-space:nowrap
+}
+.pet-card-grid{display:grid;gap:9px;margin:10px 0}
+.pet-card{
+ display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:center;
+ padding:10px;border:1.5px solid #597264;border-radius:10px;
+ background:linear-gradient(180deg,#1f3026,#15221a);
+ box-shadow:inset 0 1px 0 #ffffff18,0 3px 8px #050a0788
+}
+.pet-card.is-active{
+ border-color:#ffd866;background:linear-gradient(180deg,#333822,#1e2416);
+ box-shadow:0 0 12px #ffd24d33
+}
+.pet-card.is-locked{opacity:.78;border-style:dashed;border-color:#68786d}
+.pet-avatar-box{
+ width:58px;height:58px;border-radius:10px;border:1.5px solid #967c4b;
+ background:radial-gradient(circle at 50% 45%,#3c5243,#17241d);
+ display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden
+}
+.pet-avatar-box svg,.pet-avatar-box img{width:84%;height:84%;object-fit:contain;image-rendering:pixelated}
+.pet-meta{min-width:0}
+.pet-title-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px}
+.pet-title-row b{font-size:14px;color:#fff2c6}
+.pet-lv-pill{
+ padding:1px 7px;border-radius:999px;border:1px solid #d6aa54;
+ background:#2b2314;color:#ffe699;font-size:11px;font-weight:900;white-space:nowrap
+}
+.pet-bonus-tag{
+ display:inline-block;margin:2px 0 5px;padding:2px 7px;border-radius:6px;
+ border:1px solid #6b9478;background:#16291e;color:#bff2cc;font-size:11px;font-weight:800
+}
+.pet-xp-bar{
+ height:7px;border-radius:999px;border:1px solid #486152;
+ background:#0d1711;overflow:hidden;margin-bottom:7px
+}
+.pet-xp-bar>i{display:block;height:100%;background:linear-gradient(90deg,#62c488,#ffe074);transition:width .2s ease}
+.pet-actions{display:flex;flex-wrap:wrap;gap:6px}
+.pet-actions button{
+ flex:1 1 auto;min-width:max-content;min-height:38px!important;padding:5px 10px!important;
+ border-radius:8px!important;font-size:12px!important;font-weight:900!important;
+ white-space:nowrap
+}
+.town-pet{position:relative}
+.town-pet-bubble{
+ position:absolute;left:50%;bottom:102%;transform:translateX(-50%);z-index:12;
+ padding:3px 8px;border-radius:999px;border:1.5px solid #ffd866;
+ background:#1e160ef2;color:#fff4c8;font-size:11px;font-weight:900;
+ white-space:nowrap;pointer-events:none;
+ box-shadow:0 3px 10px #000000aa;
+ animation:petBubbleFloat 1.5s ease-out both
+}
+@keyframes petBubbleFloat{
+ 0%{opacity:0;transform:translate(-50%,6px) scale(.85)}
+ 18%{opacity:1;transform:translate(-50%,0) scale(1)}
+ 80%{opacity:1;transform:translate(-50%,-4px)}
+ 100%{opacity:0;transform:translate(-50%,-10px)}
+}
+.town-pet.has-gift::after{
+ content:'🎁';position:absolute;right:-4px;top:-6px;font-size:13px;line-height:1;
+ filter:drop-shadow(0 1px 3px #000);pointer-events:none;
+ animation:petGiftBob 1.2s ease-in-out infinite alternate
+}
+@keyframes petGiftBob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+
+@media(prefers-reduced-motion:reduce){
+ .c.pv-combo-5,.kc.pv-combo-5,.c.pv-chain-multi,.kc.pv-chain-multi,
+ .c.pv-match5,.kc.pv-match5,.c.pv-chain2,.kc.pv-chain2,
+ .workshop-order.is-deliver-ready,.workshop-order.is-deliver-target,
+ #kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh.warn,
+ #kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh.critical,
+ #kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh.is-warn,
+ #kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh.is-critical{animation:none!important}
+}
+.low-effects .c.pv-combo-5,.low-effects .kc.pv-combo-5,
+.low-effects .c.pv-chain-multi,.low-effects .kc.pv-chain-multi,
+.low-effects .c.pv-match5,.low-effects .kc.pv-match5,
+.low-effects .c.pv-chain2,.low-effects .kc.pv-chain2,
+.low-effects .workshop-order.is-deliver-ready,.low-effects .workshop-order.is-deliver-target,
+.low-effects #kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh.warn,
+.low-effects #kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh.critical,
+.low-effects #kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh.is-warn,
+.low-effects #kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh.is-critical{animation:none!important}

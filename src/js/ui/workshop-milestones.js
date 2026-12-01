@@ -1,5 +1,12 @@
-let workshopFinishTimer=null;const kitchenLevelUps=new WeakSet();
+let workshopFinishTimer=null,workshopMicroTimer=null;const kitchenLevelUps=new WeakSet();
 function clearWorkshopMilestone(){if(workshopFinishTimer!==null)clearTimeout(workshopFinishTimer);workshopFinishTimer=null;$('workshopFinish').hidden=true;$('workshopFinish').innerHTML='';}
+function showMicroMilestoneBanner(text){
+ const box=$('workshopMicroBanner');if(!box||!text)return;
+ if(workshopMicroTimer!==null)clearTimeout(workshopMicroTimer);
+ box.textContent=text;box.hidden=false;
+ if(!lowEffects)box.animate?.([{opacity:0,transform:'translate(-50%,-8px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:180,easing:'ease-out'});
+ workshopMicroTimer=gameTimeout(()=>{box.hidden=true;box.textContent='';workshopMicroTimer=null;},1500);
+}
 function showWorkshopMilestone(kind,w,count=1,leveled=false){
  if(kind==='kitchen'?$('kitchenP').hidden:$('title').style.display!=='none'||$('townP').style.display==='flex')return;
  clearWorkshopMilestone();const box=$('workshopFinish'),food=kind==='kitchen',values=food?kitchenDishStats(w):weaponStats(w),price=food?kitchenPrice(w):wp(w)+(w.m||0),name=food?kitchenItemName(w):itemName(w);

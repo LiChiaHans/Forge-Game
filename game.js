@@ -635,9 +635,20 @@ function syncAmbientSound(){
  }
 }
 document.addEventListener('pointerdown',()=>setTimeout(syncAmbientSound,40));
-document.addEventListener('visibilitychange',syncAmbientSound);function workshopSoundProfile(kind,phase){
- if(kind==='kitchen')return phase==='gather'?[{type:'sine',hz:240,end:130,delay:0,time:.07,volume:.04},{type:'triangle',hz:320,end:190,delay:.055,time:.055,volume:.025}]:[{type:'triangle',hz:330,end:250,delay:0,time:.09,volume:.035},{type:'sine',hz:720,end:920,delay:.04,time:.16,volume:.025},{type:'sine',hz:1080,end:1080,delay:.07,time:.12,volume:.012}];
- return phase==='gather'?[{type:'triangle',hz:1050,end:820,delay:0,time:.09,volume:.027},{type:'sine',hz:1480,end:1220,delay:.045,time:.1,volume:.02}]:[{type:'sine',hz:155,end:62,delay:0,time:.09,volume:.055},{type:'triangle',hz:1850,end:1720,delay:.015,time:.2,volume:.027},{type:'sine',hz:2620,end:2490,delay:.025,time:.17,volume:.013}];
+document.addEventListener('visibilitychange',syncAmbientSound);let workshopMergeSoundStep=0;
+const WORKSHOP_SCALE_RATIOS=[1,1.12246,1.25992,1.33484,1.49831,1.68179,1.88775,2];
+function setWorkshopMergeSoundStep(step=0){workshopMergeSoundStep=Math.max(0,Math.min(7,step|0));}
+function hapticPulse(pattern){
+ if(muted||typeof navigator==='undefined'||typeof navigator.vibrate!=='function')return;
+ try{navigator.vibrate(pattern);}catch{}
+}
+function workshopSoundProfile(kind,phase,step=workshopMergeSoundStep){
+ const base=kind==='kitchen'
+  ?(phase==='gather'?[{type:'sine',hz:240,end:130,delay:0,time:.07,volume:.04},{type:'triangle',hz:320,end:190,delay:.055,time:.055,volume:.025}]:[{type:'triangle',hz:330,end:250,delay:0,time:.09,volume:.035},{type:'sine',hz:720,end:920,delay:.04,time:.16,volume:.025},{type:'sine',hz:1080,end:1080,delay:.07,time:.12,volume:.012}])
+  :(phase==='gather'?[{type:'triangle',hz:1050,end:820,delay:0,time:.09,volume:.027},{type:'sine',hz:1480,end:1220,delay:.045,time:.1,volume:.02}]:[{type:'sine',hz:155,end:62,delay:0,time:.09,volume:.055},{type:'triangle',hz:1850,end:1720,delay:.015,time:.2,volume:.027},{type:'sine',hz:2620,end:2490,delay:.025,time:.17,volume:.013}]);
+ const mult=WORKSHOP_SCALE_RATIOS[Math.max(0,Math.min(7,step|0))]||1;
+ if(mult===1)return base;
+ return base.map(v=>({...v,hz:Math.round(v.hz*mult),end:Math.round(v.end*mult)}));
 }
 function workshopMergeSound(kind,phase='complete'){
  if(muted)return;const a=actx();if(!a||a.state!=='running')return;
@@ -775,17 +786,18 @@ function startWorkshopMerge(kind,events,delay=0,onLand=null){
  const job={kind,mask:touched,nodes:new Set(),animations:new Set(),waits:new Set(),cancelled:false,promise:null};workshopMergeJobs.add(job);grid.dataset.merging='true';grid.dataset.mergeCount=String(events.length);syncWorkshopMergeMasks(kind);
  const previews=new Map(),results=new Map(),lastUse=new Map(),firstOutput=new Map();events.forEach((e,k)=>{e.to.forEach(i=>{if(!firstOutput.has(i))firstOutput.set(i,k)});e.from.forEach(f=>lastUse.set(f.i+'|'+(f.key||''),k));});
  events.forEach((e,k)=>e.from.forEach(f=>{if(!previews.has(f.i)&&(!firstOutput.has(f.i)||k<=firstOutput.get(f.i))){previews.set(f.i,workshopAnimationNode(f.h,rects.get(f.i),job,'merge-preview'));}}));
- const cleanup=()=>{for(const wait of job.waits){clearTimeout(wait.timer);wait.resolve();}job.waits.clear();for(const a of [...job.animations])a.cancel();job.animations.clear();for(const n of job.nodes)n.remove();job.nodes.clear();workshopMergeJobs.delete(job);syncWorkshopMergeMasks(kind);if(![...workshopMergeJobs].some(j=>j.kind===kind)){delete grid.dataset.merging;delete grid.dataset.mergeStep;delete grid.dataset.mergePhase;}};
+ const cleanup=()=>{if(typeof setWorkshopMergeSoundStep==='function')setWorkshopMergeSoundStep(0);for(const wait of job.waits){clearTimeout(wait.timer);wait.resolve();}job.waits.clear();for(const a of [...job.animations])a.cancel();job.animations.clear();for(const n of job.nodes)n.remove();job.nodes.clear();workshopMergeJobs.delete(job);syncWorkshopMergeMasks(kind);if(![...workshopMergeJobs].some(j=>j.kind===kind)){delete grid.dataset.merging;delete grid.dataset.mergeStep;delete grid.dataset.mergePhase;}};
  job.cancel=()=>{job.cancelled=true;cleanup();};
  job.promise=(async()=>{try{
   if(delay)await workshopAnimationWait(delay,job);
   for(let k=0;k<events.length&&!job.cancelled;k++){
-   const e=events[k],center=rects.get(e.tg),cx=center.left+center.width/2,cy=center.top+center.height/2;grid.dataset.mergeStep=String(k+1);grid.dataset.mergePhase='gather';workshopMergeSound(kind,'gather');
+   const pace=Math.max(.55,Math.pow(.82,k)),gatherMs=Math.round(WORKSHOP_MERGE_TIME.gather*pace),dropMs=Math.round(WORKSHOP_MERGE_TIME.drop*pace),pauseMs=Math.round(WORKSHOP_MERGE_TIME.pause*pace);
+   const e=events[k],center=rects.get(e.tg),cx=center.left+center.width/2,cy=center.top+center.height/2;grid.dataset.mergeStep=String(k+1);grid.dataset.mergePhase='gather';if(typeof setWorkshopMergeSoundStep==='function')setWorkshopMergeSoundStep(k);workshopMergeSound(kind,'gather');
    const inputs=e.from.map(f=>{const old=results.get(f.i);if(old&&f.key&&old.key===f.key){old.node.remove();results.delete(f.i);if(!previews.has(f.i))previews.set(f.i,workshopAnimationNode(f.h,rects.get(f.i),job,'merge-preview'));}const rect=rects.get(f.i),node=workshopAnimationNode(f.h,rect,job,'merge-input');return {node,dx:cx-rect.left-rect.width/2,dy:cy-rect.top-rect.height/2};});
-   await Promise.all(inputs.map(({node,dx,dy})=>workshopAnimate(node,[{transform:'translate(0,0) scale(1)',opacity:.38},{transform:'translate(0,-14px) scale(1.06)',opacity:.9,offset:.32},{transform:'translate('+dx+'px,'+(dy-12)+'px) scale(.8)',opacity:.9,offset:.82},{transform:'translate('+dx+'px,'+(dy-8)+'px) scale(.18)',opacity:0}],WORKSHOP_MERGE_TIME.gather,job)));inputs.forEach(({node})=>node.remove());
+   await Promise.all(inputs.map(({node,dx,dy})=>workshopAnimate(node,[{transform:'translate(0,0) scale(1)',opacity:.38},{transform:'translate(0,-14px) scale(1.06)',opacity:.9,offset:.32},{transform:'translate('+dx+'px,'+(dy-12)+'px) scale(.8)',opacity:.9,offset:.82},{transform:'translate('+dx+'px,'+(dy-8)+'px) scale(.18)',opacity:0}],gatherMs,job)));inputs.forEach(({node})=>node.remove());
    if(job.cancelled)break;e.from.forEach(f=>{if(lastUse.get(f.i+'|'+(f.key||''))===k){previews.get(f.i)?.remove();previews.delete(f.i);}});grid.dataset.mergePhase='drop';
-   await Promise.all(e.to.filter(i=>e.res[i]).map(i=>{results.get(i)?.node.remove();const node=workshopAnimationNode(e.res[i],rects.get(i),job,'merge-result');results.set(i,{node,key:e.keys?.[i]});return workshopAnimate(node,[{transform:'translateY(-12px) scale(.22)',opacity:0,filter:'brightness(1.8)'},{transform:'translateY(-15px) scale(1.1)',opacity:1,filter:'brightness(1.18)',offset:.5},{transform:'translateY(0) scale(1)',opacity:1,filter:'brightness(1)'}],WORKSHOP_MERGE_TIME.drop,job);}));
-   if(job.cancelled)break;workshopMergeSound(kind,'complete');onLand?.(e);await workshopAnimationWait(WORKSHOP_MERGE_TIME.pause,job);
+   await Promise.all(e.to.filter(i=>e.res[i]).map(i=>{results.get(i)?.node.remove();const node=workshopAnimationNode(e.res[i],rects.get(i),job,'merge-result');results.set(i,{node,key:e.keys?.[i]});return workshopAnimate(node,[{transform:'translateY(-12px) scale(.22)',opacity:0,filter:'brightness(1.8)'},{transform:'translateY(-15px) scale(1.1)',opacity:1,filter:'brightness(1.18)',offset:.5},{transform:'translateY(0) scale(1)',opacity:1,filter:'brightness(1)'}],dropMs,job);}));
+   if(job.cancelled)break;if(typeof setWorkshopMergeSoundStep==='function')setWorkshopMergeSoundStep(k);workshopMergeSound(kind,'complete');if(typeof hapticPulse==='function')hapticPulse(events.length>=2||e.from.length>=4?[18,35,24]:20);onLand?.(e);await workshopAnimationWait(pauseMs,job);
   }
  }finally{cleanup();}})();return job;
 }
@@ -871,8 +883,15 @@ function playWorkshopToolFX(boardId,kind,opts={}){
  document.body.appendChild(layer);
  setTimeout(()=>layer.remove(),dur);
 }
-let workshopFinishTimer=null;const kitchenLevelUps=new WeakSet();
+let workshopFinishTimer=null,workshopMicroTimer=null;const kitchenLevelUps=new WeakSet();
 function clearWorkshopMilestone(){if(workshopFinishTimer!==null)clearTimeout(workshopFinishTimer);workshopFinishTimer=null;$('workshopFinish').hidden=true;$('workshopFinish').innerHTML='';}
+function showMicroMilestoneBanner(text){
+ const box=$('workshopMicroBanner');if(!box||!text)return;
+ if(workshopMicroTimer!==null)clearTimeout(workshopMicroTimer);
+ box.textContent=text;box.hidden=false;
+ if(!lowEffects)box.animate?.([{opacity:0,transform:'translate(-50%,-8px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:180,easing:'ease-out'});
+ workshopMicroTimer=gameTimeout(()=>{box.hidden=true;box.textContent='';workshopMicroTimer=null;},1500);
+}
 function showWorkshopMilestone(kind,w,count=1,leveled=false){
  if(kind==='kitchen'?$('kitchenP').hidden:$('title').style.display!=='none'||$('townP').style.display==='flex')return;
  clearWorkshopMilestone();const box=$('workshopFinish'),food=kind==='kitchen',values=food?kitchenDishStats(w):weaponStats(w),price=food?kitchenPrice(w):wp(w)+(w.m||0),name=food?kitchenItemName(w):itemName(w);
@@ -1045,7 +1064,7 @@ function kitchenUseHand(i){
 function kitchenClick(i){
  if(!expandedGameEnabled()||!kitchen||kitchenMergeJobs.size||Date.now()<kitchenSuppressClick)return;if(kitchen.done){if(kitchen.g[i]?.k==='w')inspectKitchenDish(kitchen.g[i]);else if(kitchen.g[i]?.k==='waste')kitchenWastePrompt(i);else if(!kitchen.g[i]&&kitchen.hand?.k==='w'){kitchen.g[i]=kitchen.hand;kitchen.hand=null;kitchen.useHeld=false;renderKitchen();}return;}
  clearKitchenMerges();if(kitchen.g[i]?.k==='waste'){kitchenWastePrompt(i);return;}const usingHand=!!(kitchen.useHeld&&kitchen.hand),launch=kitchenIngredientLaunch(i),organizing=usingHand&&kitchen.hand.k==='w';let used=false;
- if(usingHand)used=kitchenUseHand(i);else if(kitchen.mode==='prep')used=kitchenPrepare(i,'queue');else if(kitchen.g[i]?.k==='w'){inspectKitchenDish(kitchen.g[i]);return;}else if(kitchen.g[i]?.k==='p')used=kitchenCraft(i);else if(kitchen.g[i]?.k==='o'){used=kitchenAuto(i);if(!used)kitchen.message=kitchenLevel('merge')?'相連同階食材達三包可合成，五包可在落點升兩階。':'到訓練所學習「料理大師」後，就能合成食材升階。';}else if(kitchen.heat[i]>0)kitchen.message='餘熱還有 '+kitchen.heat[i]+' 步。';else{kitchen.g[i]=kitchenFood(kitchen.q.shift());kitchen.q.push(kitchenRollFood());kitchenAuto(i);used=true;}
+ if(usingHand)used=kitchenUseHand(i);else if(kitchen.mode==='prep')used=kitchenPrepare(i,'queue');else if(kitchen.g[i]?.k==='w'){inspectKitchenDish(kitchen.g[i]);return;}else if(kitchen.g[i]?.k==='p')used=kitchenCraft(i);else if(kitchen.g[i]?.k==='o'){used=kitchenAuto(i);if(!used)kitchen.message=kitchenLevel('merge')?'相連同階食材達三包可合成，五包可在落點升兩階。':'到訓練所學習「料理大師」後，就能合成食材升階。';}else if(kitchen.heat[i]>0)kitchen.message='餘熱還有 '+kitchen.heat[i]+' 步。';else{kitchen.g[i]=kitchenFood(kitchen.q.shift());kitchen.q.push(kitchenRollFood());kitchenAuto(i);used=true;if(typeof hapticPulse==='function')hapticPulse(10);}
  if(used&&!organizing)kitchenStep();renderKitchen();if(!playKitchenMerges(launch,i)&&used&&launch)flyKitchenIngredient(i,launch);
 }
 function kitchenSell(w,index,clear){
@@ -1119,23 +1138,59 @@ function kitchenHouseArt(p=TOWN_SEASONS[townVisualSeason()]){
 
 function kitchenItemName(w){return w.k==='waste'?'廚餘':w.k==='o'?KITCHEN_GRADES[w.t]+'食材包':w.k==='p'?KITCHEN_GRADES[w.t]+['炊煮穀物備料','煎烤肉類備料','切拌蔬菜備料'][w.s]:w.k==='w'?KITCHEN_GRADES[w.t]+KITCHEN_NAMES[w.c]:w.k==='m'?KITCHEN_PROCESS[w.s]:w.k==='spice'?KITCHEN_SPICES[w.spice].name+'調味包':({z:'冰水桶',f:'清潔工具',u:'精選食材券'}[w.k]||'道具');}
 function kitchenModal(title,html){$('kitchenModalTitle').textContent=title;$('kitchenModalContent').innerHTML=html;$('kitchenModal').hidden=false;}
+function kitchenDishMatchesOrder(w,o){return !!(w&&o&&w.k==='w'&&(o.c===null||o.c===w.c)&&w.t>=o.t&&!kitchenRequirementFailure(w,o));}
+function kitchenDishMatchesAnyOrder(w){return !!(w&&kitchen?.orders?.some(o=>kitchenDishMatchesOrder(w,o)));}
+function kitchenOrderTap(i){
+ if(!expandedGameEnabled()||!kitchen||kitchen.done||kitchenMergeJobs.size)return;
+ const o=kitchen.orders[i];if(!o)return;
+ let chosen=null;
+ if(kitchenDeliverPick){
+  const w=kitchenDeliverPick.kind==='dish'?kitchen.g[kitchenDeliverPick.index]:kitchen.hand;
+  const clr=kitchenDeliverPick.kind==='dish'?()=>{kitchen.g[kitchenDeliverPick.index]=null;}:()=>{kitchen.hand=null;};
+  if(kitchenDishMatchesOrder(w,o))chosen={w,clr};
+ }
+ if(!chosen){
+  const candidates=[];
+  kitchen.g.forEach((w,idx)=>{if(kitchenDishMatchesOrder(w,o))candidates.push({w,clr:()=>{kitchen.g[idx]=null;}});});
+  if(kitchenDishMatchesOrder(kitchen.hand,o))candidates.push({w:kitchen.hand,clr:()=>{kitchen.hand=null;}});
+  if(candidates.length===1)chosen=candidates[0];
+ }
+ if(chosen){
+  kitchenDeliverPick=null;
+  if(kitchenSell(chosen.w,i,chosen.clr)&&typeof hapticPulse==='function')hapticPulse(20);
+  return;
+ }
+ kitchenOrderHelp(i);
+}
 function renderKitchen(){
  if(!kitchen)return;if(!kitchen.hand)kitchen.useHeld=false;clearKitchenPreview(false);kitchen.g.forEach(kitchenEnsureFresh);syncWorkshopLook();$('kitchenDate').innerHTML=pxSeasonIcon(seasonIndex())+' '+SEASONS[seasonIndex()].name+' · 第 '+day+' 天夜晚';$('kitchenMoney').innerHTML=pxIcon('coin')+' '+(sandboxSession?'∞':coins)+'　'+pxIcon('heart')+lives;$('kitchenMute').innerHTML=pxIcon(muted?'sound_off':'sound_on');
+ if(kitchenDeliverPick){
+  const picked=kitchenDeliverPick.kind==='dish'?kitchen.g[kitchenDeliverPick.index]:kitchen.hand;
+  if(!kitchenDishMatchesAnyOrder(picked))kitchenDeliverPick=null;
+ }
+ const pickedDish=kitchenDeliverPick?(kitchenDeliverPick.kind==='dish'?kitchen.g[kitchenDeliverPick.index]:kitchen.hand):null;
  const readyDishes=[...kitchen.g,kitchen.hand].filter(w=>w?.k==='w');
  $('kitchenOrders').innerHTML=kitchen.orders.map((o,i)=>{
   const openOrder=o.c===null;
   const matched=readyDishes.filter(w=>(openOrder||o.c===w.c)&&w.t>=o.t&&!kitchenRequirementFailure(w,o));
   const matchCls=matched.length?(matched.some(w=>guestPreferenceBonus(w,o,true)>0||kitchenMenuBonus(w)>0)?' is-match is-pref-match':' is-match'):'';
+  const deliverCls=(pickedDish&&kitchenDishMatchesOrder(pickedDish,o))||(!pickedDish&&kitchen.hand?.k==='w'&&kitchenDishMatchesOrder(kitchen.hand,o))?' is-deliver-target':'';
   const grade=`≥${o.t+1}階`,item=openOrder?'料理':KITCHEN_NAMES[o.c];
   const icon=openOrder?workshopAnyOrderIcon(kitchenTierPalette(o.t).dark):kitchenArt({k:'w',c:o.c,t:o.t});
   const recipe=kitchenOrderRecipeHTML(o);
-  return `<button type="button" class="kitchen-order workshop-order${matchCls}" data-ko="${i}" style="${kitchenEntryStyle(o)}" onclick="kitchenOrderHelp(${i})">${workshopOrderContent(o,{food:true,grade,item,icon,recipe})}</button>`;
+  return `<button type="button" class="kitchen-order workshop-order${matchCls}${deliverCls}" data-ko="${i}" style="${kitchenEntryStyle(o)}" onclick="kitchenOrderTap(${i})">${workshopOrderContent(o,{food:true,grade,item,icon,recipe})}</button>`;
  }).join('');
  const ch=KITCHEN_CHALLENGES[kitchen.challenge],progress=ch.kind==='rush'?kitchen.served:kitchen.progress;$('kitchenChallenge').textContent=kitchen.done?'晚餐營業完成 · 點此查看結算':kitchenSpecialLabel()+' · '+ch.icon+' '+ch.name+' '+progress+'/'+(ch.kind==='rush'?kitchen.total:ch.goal)+' · 出餐 '+kitchen.served+'/'+kitchen.total;$('kitchenChallenge').title=ch.text;
  $('kitchenQueue').innerHTML='<small>接下來</small>'+kitchen.q.map((t,i)=>'<span class="kitchen-next" '+(i===0?'data-kdrag="ore" onclick="selectKitchenIngredients()" aria-label="選擇放置食材"':'')+'>'+kitchenArt({k:'o',t})+'<b>'+(i+1)+'</b><b class="kitchen-queue-grade">'+(t+1)+'階 '+KITCHEN_GRADES[t]+'</b></span>').join('');
- $('kitchenGrid').innerHTML=kitchen.g.map((w,i)=>'<button class="kc '+(w?.k==='w'?'kitchen-dish':w?.k==='waste'?'kitchen-waste':'')+(w?.k==='w'&&Date.now()-(kitchen.forgedAt?.[i]||0)<650?' kitchen-complete':'')+(kitchen.heat[i]>0?' is-overheated':'')+'" data-ki="'+i+'" data-piece-kind="'+(w?.k||'empty')+'" '+(w?.k==='w'?'data-kdrag="dish"':'')+' onclick="kitchenClick('+i+')" aria-label="第'+(i+1)+'格 '+esc(w?kitchenItemName(w):kitchen.heat[i]?'餘熱':'空格')+'" style="'+(kitchen.heat[i]>0?workshopHeatStyle(kitchen.heat[i]):'')+(kitchen.tiles[i]?'box-shadow:inset 0 0 0 2px '+KITCHEN_SPICES[kitchen.tiles[i]].color+';':'')+'">'+(w?kitchenArt(w):'')+(w?.k==='p'?'<span class="piece-stage">備料</span>':'')+(w?.k==='w'?'<small class="kitchen-star">'+('★'.repeat(kitchenStars(w)))+('☆'.repeat(3-kitchenStars(w)))+'</small><span class="kitchen-food-label">'+(w.t+1)+'階 '+KITCHEN_NAMES[w.c]+'</span>':'')+(w?.k==='w'?'<small class="kitchen-fresh'+(w.fresh<=KITCHEN_FRESH_WARNING_STEPS?' urgent':'')+'" title="剩餘保鮮步數">'+w.fresh+'</small>':'')+(w?.k==='waste'?'<span class="kitchen-waste-label">廚餘</span>':'')+(kitchen.heat[i]?'<small class="kitchen-heat">'+kitchen.heat[i]+'</small>':'')+(kitchen.tiles[i]?'<span class="kitchen-seasoning">'+KITCHEN_SPICES[kitchen.tiles[i]].icon+'</span>':'')+'</button>').join('');
+ $('kitchenGrid').innerHTML=kitchen.g.map((w,i)=>{
+  const canDeliver=w?.k==='w'&&kitchenDishMatchesAnyOrder(w),isSel=kitchenDeliverPick?.kind==='dish'&&kitchenDeliverPick.index===i;
+  const freshCls=w?.k==='w'?(w.fresh<=5?' urgent critical':w.fresh<=KITCHEN_FRESH_WARNING_STEPS?' urgent warn':''):'';
+  return '<button class="kc '+(w?.k==='w'?'kitchen-dish':w?.k==='waste'?'kitchen-waste':'')+(canDeliver?' is-deliver-ready':'')+(isSel?' is-deliver-selected':'')+(w?.k==='w'&&Date.now()-(kitchen.forgedAt?.[i]||0)<650?' kitchen-complete':'')+(kitchen.heat[i]>0?' is-overheated':'')+'" data-ki="'+i+'" data-piece-kind="'+(w?.k||'empty')+'" '+(w?.k==='w'?'data-kdrag="dish"':'')+' onclick="kitchenClick('+i+')" aria-label="第'+(i+1)+'格 '+esc(w?kitchenItemName(w):kitchen.heat[i]?'餘熱':'空格')+'" style="'+(kitchen.heat[i]>0?workshopHeatStyle(kitchen.heat[i]):'')+(kitchen.tiles[i]?'box-shadow:inset 0 0 0 2px '+KITCHEN_SPICES[kitchen.tiles[i]].color+';':'')+'">'+(w?kitchenArt(w):'')+(w?.k==='p'?'<span class="piece-stage">備料</span>':'')+(w?.k==='w'?'<small class="kitchen-star">'+('★'.repeat(kitchenStars(w)))+('☆'.repeat(3-kitchenStars(w)))+'</small><span class="kitchen-food-label">'+(w.t+1)+'階 '+KITCHEN_NAMES[w.c]+'</span>':'')+(w?.k==='w'?'<small class="kitchen-fresh'+freshCls+'" title="剩餘保鮮步數">'+w.fresh+'</small>':'')+(w?.k==='waste'?'<span class="kitchen-waste-label">廚餘</span>':'')+(kitchen.heat[i]?'<small class="kitchen-heat">'+kitchen.heat[i]+'</small>':'')+(kitchen.tiles[i]?'<span class="kitchen-seasoning">'+KITCHEN_SPICES[kitchen.tiles[i]].icon+'</span>':'')+'</button>';
+ }).join('');
  $('kitchenProcesses').innerHTML='<small>工序</small>'+kitchen.mq.map((s,i)=>'<button '+(i===0?'data-kdrag="process" onclick="selectKitchenProcess()"':'disabled')+' class="'+(i===0?'kitchen-process-ready ':'')+(i===0&&kitchen.mode==='prep'?'selected':'')+'">'+kitchenProcessArt(s)+'<b>'+KITCHEN_PROCESS[s]+'</b></button>').join('');
  const kitchenPouchSvg='<svg class="workshop-pouch-svg" viewBox="0 0 64 64" shape-rendering="crispEdges" aria-hidden="true"><path fill="#221912" d="M22 10h20v6h6v8h6v26h-6v6H16v-6h-6V24h6v-8h6z"/><path fill="#5c7d55" d="M24 14h16v6h8v28H16V20h8z"/><path fill="#84a874" d="M18 22h28v10H18zM26 14h12v4H26z"/><path fill="#3d573a" d="M18 32h28v4H18zM18 46h28v4H18z"/><path fill="#efd07a" d="M28 29h8v9h-8z"/><path fill="#fff6d0" d="M30 31h4v3h-4z"/><path fill="#d4b068" d="M22 20h4v4h-4zM38 20h4v4h-4z"/></svg>';
+ $('kitchenHand').classList.toggle('is-deliver-ready',!!(kitchen.hand?.k==='w'&&kitchenDishMatchesAnyOrder(kitchen.hand)));
+ $('kitchenHand').classList.toggle('is-deliver-selected',kitchenDeliverPick?.kind==='hand');
  $('kitchenHand').innerHTML=kitchen.hand?'<small>手持</small><button class="kitchen-held-item '+(kitchen.useHeld?'selected':'')+'" data-kdrag="hand" onclick="selectKitchenHeld()" aria-label="選擇使用手持物品" aria-pressed="'+kitchen.useHeld+'">'+kitchenArt(kitchen.hand)+'</button><button class="kitchen-stow" onclick="kitchenStow()" aria-label="收回手持物品">×</button>':'<small>道具箱</small><button class="kitchen-hand-bag" onclick="openKitchenBag()" aria-label="廚房道具箱">'+kitchenPouchSvg+'</button>';
  $('kitchenFridge').innerHTML=kitchenFridgeArt()+'<small>'+kitchen.pack.length+'/'+(2*kitchenLevel('pack'))+'</small>';if(typeof renderWorkshopMomentumBars==='function')renderWorkshopMomentumBars();renderKitchenMessage(kitchen.message);syncKitchenFlightTargets();requestAnimationFrame(fitKitchen);queueReviewSave();
 }
@@ -1183,18 +1238,20 @@ function openKitchenChallenge(){if(kitchen.done){renderKitchenSettlement();retur
 function setKitchenChallenge(index){if(!sandboxSession||!KITCHEN_CHALLENGES[index])return;startKitchenNight(true);kitchen.challenge=index;kitchenCreateOrders();$('kitchenModal').hidden=true;renderKitchen();}
 function kitchenHelp(){kitchenModal('廚房操作','<p>① 點空格或拖第一包食材到棋盤。初始只推出一階食材，第一點技能只能學料理大師。學習後三包相連升一階，四包得到兩包高一階，五包相連（包含交叉形）在最後落點升兩階；料理大師二／三級增加返還原階食材的機率，高階食材的推出機率另由「採買大師」提升。</p><p>② 拖第一張工序卡到至少兩包同階食材附近（相連的同階食材會一起消耗）的空格，做出主食、主菜或配菜。也可以點工序卡，再點空格。</p><p>③ 像冶煉廠一樣，第三份工序連成直線或彎線就會自動完成料理；三份備料合成到最後放置的位置；全盤每條不分岔的連線都會檢查，沿線每相鄰三份可重疊判定：ABC、BCD、CDE。四連線做兩道，五連線做三道，成品出現在各組中間格；交叉形不當成一條五連線。</p><p>④ 拖料理到上方客人出餐。冰箱可收納，點道具箱可拿出買來的食材、工序卡或工具；拿出後仍可點空格放食材，要用手持物品時再點選或拖曳。</p><p>⑤ 放食材、備料、料理、使用工具及出餐會推進一步；看食譜、逛市場、整理道具不消耗步數。食材與備料沒有保鮮倒數；只有完成料理有 32 步保鮮，保鮮專家每級增加 6 步。超時變成佔格廚餘，第1–3天每格15金幣、第4–6天30金幣，之後50金幣清理並推進一步，請愛護食物；冰箱會暫停料理保鮮倒數。</p><p>⑥ 客人數由 3／4／5 位逐日增加，第四天起為 5–8 位；料理品質要求也會逐步提升。完成本晚訂單後結算，再進入隔天白天。回城鎮不會結束營業。點客人可保留或取消訂單；取消扣一顆愛心。</p>');}
 
+let kitchenDeliverPick=null;
 function cancelKitchenDrag(){clearKitchenPreview();kitchenDrag?.ghost?.remove();kitchenDrag=null;}
 function startKitchenDrag(e){
  if(!expandedGameEnabled()||kitchenMergeJobs.size||e.button>0)return;const target=e.target.closest('[data-kdrag]');if(!target)return;const kind=target.dataset.kdrag,index=+(target.dataset.ki||0),w=kind==='dish'?kitchen.g[index]:kind==='hand'?kitchen.hand:kind==='process'?{k:'m',s:kitchen.mq[0]}:kitchenFood(kitchen.q[0]);if(!w||kitchen.done&&!(kind==='dish'||kind==='hand'&&w.k==='w'))return;
- e.preventDefault();const ghost=document.createElement('div');ghost.className='kitchen-drag-ghost';ghost.innerHTML=kitchenArt(w);ghost.style.left=e.clientX-30+'px';ghost.style.top=e.clientY-30+'px';document.body.appendChild(ghost);kitchenDrag={kind,index,w,ghost,x:e.clientX,y:e.clientY,moved:false,pointer:e.pointerId};
+ e.preventDefault();const isTouch=e.pointerType==='touch',offsetY=isTouch?46:0,ghost=document.createElement('div');ghost.className='kitchen-drag-ghost'+(isTouch?' is-touch-drag':'');ghost.innerHTML=kitchenArt(w);ghost.style.left=(isTouch?e.clientX:e.clientX-30)+'px';ghost.style.top=(isTouch?e.clientY:e.clientY-30)+'px';document.body.appendChild(ghost);kitchenDrag={kind,index,w,ghost,x:e.clientX,y:e.clientY,moved:false,pointer:e.pointerId,isTouch,offsetY};
 }
-function moveKitchenDrag(e){const d=kitchenDrag;if(!d||d.pointer!==e.pointerId)return;d.moved=d.moved||Math.hypot(e.clientX-d.x,e.clientY-d.y)>5;d.ghost.style.left=e.clientX-30+'px';d.ghost.style.top=e.clientY-30+'px';updateKitchenDragPreview(e);}
+function moveKitchenDrag(e){const d=kitchenDrag;if(!d||d.pointer!==e.pointerId)return;d.moved=d.moved||Math.hypot(e.clientX-d.x,e.clientY-d.y)>5;d.ghost.style.left=(d.isTouch?e.clientX:e.clientX-30)+'px';d.ghost.style.top=(d.isTouch?e.clientY:e.clientY-30)+'px';updateKitchenDragPreview(e);}
 function finishKitchenDrag(e){
- const d=kitchenDrag;if(!d||d.pointer!==e.pointerId)return;clearKitchenMerges();const launch=kitchenDraggedIngredientLaunch(d,e);kitchenSuppressClick=Date.now()+250;cancelKitchenDrag();if(kitchen.done&&d.moved){finishKitchenOrganizingDrag(d,e);return;}if(!d.moved){if(d.kind==='process')selectKitchenProcess();else if(d.kind==='ore')selectKitchenIngredients();else if(d.kind==='hand')selectKitchenHeld();else if(d.kind==='dish')inspectKitchenDish(d.w);return;}
- const hit=document.elementFromPoint(e.clientX,e.clientY),cell=hit?.closest('.kc'),order=hit?.closest('[data-ko]'),fridge=hit?.closest('#kitchenFridge'),clear=()=>{if(d.kind==='dish')kitchen.g[d.index]=null;else if(d.kind==='hand')kitchen.hand=null;};
- if(d.w.k==='w'&&order){kitchenSell(d.w,+order.dataset.ko,clear);return;}if(d.w.k==='w'&&fridge){if(kitchen.pack.length>=2*kitchenLevel('pack'))kitchen.message='冰箱已滿或尚未解鎖，請提升冰箱管理。';else{clear();kitchen.pack.push(d.w);kitchen.message='料理已放入冰箱。';}renderKitchen();return;}
+ const d=kitchenDrag;if(!d||d.pointer!==e.pointerId)return;clearKitchenMerges();const launch=kitchenDraggedIngredientLaunch(d,e),dropX=e.clientX,dropY=e.clientY-(d.offsetY||0);kitchenSuppressClick=Date.now()+250;cancelKitchenDrag();if(kitchen.done&&d.moved){finishKitchenOrganizingDrag(d,{clientX:dropX,clientY:dropY});return;}if(!d.moved){if(d.kind==='process'){kitchenDeliverPick=null;selectKitchenProcess();}else if(d.kind==='ore'){kitchenDeliverPick=null;selectKitchenIngredients();}else if(d.kind==='hand'){if(d.w?.k==='w'&&kitchenDishMatchesAnyOrder(d.w)){kitchenDeliverPick=kitchenDeliverPick?.kind==='hand'?null:{kind:'hand'};if(kitchenDeliverPick)kitchen.message='已選取手持料理：點擊上方亮起訂單即可快速出餐';renderKitchen();}else{kitchenDeliverPick=null;selectKitchenHeld();}}else if(d.kind==='dish'){if(kitchenDishMatchesAnyOrder(d.w)&&!(kitchenDeliverPick?.kind==='dish'&&kitchenDeliverPick.index===d.index)){kitchenDeliverPick={kind:'dish',index:d.index};kitchen.message='已選取 '+kitchenItemName(d.w)+'：點擊上方亮起訂單即可快速出餐（再點一次看詳情）';renderKitchen();}else{kitchenDeliverPick=null;inspectKitchenDish(d.w);}}return;}
+ kitchenDeliverPick=null;
+ const hit=document.elementFromPoint(dropX,dropY),cell=hit?.closest('.kc'),order=hit?.closest('[data-ko]'),fridge=hit?.closest('#kitchenFridge'),clear=()=>{if(d.kind==='dish')kitchen.g[d.index]=null;else if(d.kind==='hand')kitchen.hand=null;};
+ if(d.w.k==='w'&&order){if(kitchenSell(d.w,+order.dataset.ko,clear)&&typeof hapticPulse==='function')hapticPulse(20);return;}if(d.w.k==='w'&&fridge){if(kitchen.pack.length>=2*kitchenLevel('pack'))kitchen.message='冰箱已滿或尚未解鎖，請提升冰箱管理。';else{clear();kitchen.pack.push(d.w);kitchen.message='料理已放入冰箱。';if(typeof hapticPulse==='function')hapticPulse(10);}renderKitchen();return;}
  if(!cell){renderKitchen();return;}const i=+cell.dataset.ki;let used=false;
- if(d.kind==='process'){kitchen.useHeld=false;used=kitchenPrepare(i,'queue');}else if(d.kind==='ore'){kitchen.useHeld=false;kitchen.mode='ore';if(!kitchen.g[i]&&!kitchen.heat[i]){kitchen.g[i]=kitchenFood(kitchen.q.shift());kitchen.q.push(kitchenRollFood());kitchenAuto(i);used=true;}}
+ if(d.kind==='process'){kitchen.useHeld=false;used=kitchenPrepare(i,'queue');}else if(d.kind==='ore'){kitchen.useHeld=false;kitchen.mode='ore';if(!kitchen.g[i]&&!kitchen.heat[i]){kitchen.g[i]=kitchenFood(kitchen.q.shift());kitchen.q.push(kitchenRollFood());kitchenAuto(i);used=true;if(typeof hapticPulse==='function')hapticPulse(10);}}
  else if(d.kind==='hand')used=kitchenUseHand(i);else if(d.kind==='dish'&&!kitchen.g[i]&&!kitchen.heat[i]){clear();kitchen.g[i]=d.w;kitchen.message='已移動料理。';}
  if(used&&!(d.kind==='hand'&&d.w.k==='w'))kitchenStep();renderKitchen();if(!playKitchenMerges(launch,i)&&used&&launch)flyKitchenIngredient(i,launch);
 }
@@ -1221,7 +1278,7 @@ function nightSkyArt(si){
 }
 function renderTownNight(){
  
- $('townReviewSave22').hidden=day<1;$('townReviewSave22').setAttribute('aria-label',sandboxSession?'後台測試進度':'遊戲進度與備份');const night=isSandboxNight(),si=townVisualSeason();$('townP').dataset.time=night?'night':'day';$('sandboxNightToggle').hidden=!sandboxSession;$('sandboxNightToggle').innerHTML=night?pxIcon('sun')+' 白天':pxIcon('moon')+' 夜晚';const kitchenOn=typeof isKitchenEnabled!=='function'||isKitchenEnabled();$('townKitchen').hidden=false;$('townKitchen').classList.toggle('is-mode-disabled',!kitchenOn);$('townKitchen').disabled=!kitchenOn;$('townKitchen').setAttribute('aria-disabled',String(!kitchenOn));if($('townKitchen').dataset.built!==String(si)){$('townKitchen').innerHTML=kitchenHouseArt();$('townKitchen').dataset.built=String(si);}$('townKitchen').setAttribute('aria-label',night?'廚房餐廳，開始晚餐營業':'廚房餐廳，晚間營業');
+ $('townReviewSave22').hidden=day<1;$('townReviewSave22').setAttribute('aria-label',sandboxSession?'後台測試進度':'遊戲進度與備份');const night=isSandboxNight(),si=townVisualSeason();$('townP').dataset.time=night?'night':'day';$('sandboxNightToggle').hidden=!sandboxSession;$('townPetHouseBtn').hidden=!sandboxSession;$('sandboxNightToggle').innerHTML=night?pxIcon('sun')+' 白天':pxIcon('moon')+' 夜晚';const kitchenOn=typeof isKitchenEnabled!=='function'||isKitchenEnabled();$('townKitchen').hidden=false;$('townKitchen').classList.toggle('is-mode-disabled',!kitchenOn);$('townKitchen').disabled=!kitchenOn;$('townKitchen').setAttribute('aria-disabled',String(!kitchenOn));if($('townKitchen').dataset.built!==String(si)){$('townKitchen').innerHTML=kitchenHouseArt();$('townKitchen').dataset.built=String(si);}$('townKitchen').setAttribute('aria-label',night?'廚房餐廳，開始晚餐營業':'廚房餐廳，晚間營業');
  const key=si+':'+night;if($('townNightSky').dataset.key!==key){$('townNightSky').innerHTML=night?nightSkyArt(si):'';$('townNightSky').dataset.key=key;}$('townSeason').innerHTML=pxSeasonIcon(si)+' '+SEASONS[si].name+' · 第'+day+'天'+(night?'黑夜 · 餐廳營業':'白天 · 冶煉廠營業');
  for(const id of ['townArchive','townForge','townShop','townTraining','townDecorShop','townGreenhouse']){const el=$(id),existing=el.querySelector('.night-house-glow');if(!night)existing?.remove();else if(!existing){const glow=document.createElement('span');glow.className='night-house-glow';el.appendChild(glow);}}
 }
@@ -1366,6 +1423,8 @@ function townCivicBuildingArt(kind,p){
  return '<svg viewBox="0 -28 192 212" shape-rendering="crispEdges" aria-hidden="true" data-building-identity="'+(archive?'library':training?'academy':'artisan')+'"><g'+(flip?' transform="translate(192 0) scale(-1 1)"':'')+'><path fill="#25392f" opacity=".3" d="M8 148l114 31 65-23v9l-65 22L8 157z"/><path fill="#667064" d="M16 145l106 28 62-21v11l-62 22-106-29z"/><path fill="#b9b18f" d="M16 145l106 28 62-21-7-5-55 18-99-25z"/><path fill="'+wood+'" stroke="#344236" stroke-width="3" d="M22 79l101 26 57-17v65l-57 20-101-26z"/><path fill="'+light+'" d="M26 87l92 24v54l-92-23z"/><path fill="'+shade+'" d="M127 110l49-15v56l-49 16z"/><path fill="'+wood+'" d="M26 91l91 23v6L26 97zM26 133l91 24v6l-91-24zM27 87h6v58h-6zM112 109h7v59h-7zM125 111l50-15v6l-50 14zM173 95h6v58h-6z"/>'+face+'<path fill="#3c3831" d="M81 121l24 6v36l-24-6z"/><path fill="'+(training?'#687d84':'#9c764a')+'" d="M84 124l18 5v31l-18-5z"/><path fill="#ddc18c" d="M88 128l10 3v14l-10-3z"/><path fill="#f3dda1" d="M98 149h2v3h-2z"/><path fill="'+light+'" stroke="'+wood+'" stroke-width="3" d="M126 102l46-50 17 37z"/><path fill="'+wood+'" d="M168 58h4v31h-4zM149 82l30 8v4l-32-8z"/>'+townWorkshopRoof('civic-roof-'+kind,roof,training)+(archive?extra:'')+badge+'<g class="town-house-sign" data-sign-plane="front-wall" transform="matrix(1 .245 0 1 0 0)"><path fill="#cab07a" d="M28 86h79v23H28z"/><path fill="'+signColor+'" d="M31 89h73v17H31z"/><path stroke="#e7cb8c" d="M33 91h69M33 104h69"/><text'+(textTransform?' transform="'+textTransform+'"':'')+' x="66" y="102" font-size="15" font-family="serif" font-weight="bold" text-anchor="middle" fill="#fff0bd">'+label+'</text></g>'+(!archive?extra:'')+'<path fill="#a59b7c" d="M79 158l29 8 5 5-32-8z"/><path fill="#e2c78d" d="M84 158l20 5v3l-20-5z"/>'+(p.snow?'<path fill="#edf5ed" d="M13 75l50-50 110 27-4 4L63 31 19 77zM124 101l10-10 9 2-16 15z"/>':'')+'</g></svg>';
 }
 const GEMINI_TOWN_ART=["assets/town/0.a20b5ac9ee46.jpg","assets/town/1.ada009ad48ab.jpg","assets/town/2.5cd7840d6b3e.jpg","assets/town/3.5c7363e81561.jpg","assets/town/4.fbb597b8d879.jpg","assets/town/5.3d4a1bbfd1fe.jpg","assets/town/6.71b68468ba4f.jpg","assets/town/7.c957c51c346a.jpg"];
+const GEMINI_SANDBOX_TOWN_ART=["assets/town/0.d4efcad5bae4.jpg","assets/town/1.3290692d2270.jpg","assets/town/2.bcbd5d536dde.jpg","assets/town/3.c1e4a0dd122f.jpg","assets/town/4.63ed25ace9a8.jpg","assets/town/5.c46d938ab654.jpg","assets/town/6.cb13c4f13e6a.jpg","assets/town/7.d6991c6e048a.jpg"];
+function activeTownArtList(){return sandboxSession?GEMINI_SANDBOX_TOWN_ART:GEMINI_TOWN_ART;}
 const TOWN_BUILDING_ART={"expedition_0":"assets/town/b_expedition_0.0506bf97d57f.png","expedition_1":"assets/town/b_expedition_1.1d76412b13af.png","expedition_2":"assets/town/b_expedition_2.619f50daa4a4.png","expedition_3":"assets/town/b_expedition_3.833260a81b16.png","archive_0":"assets/town/b_archive_0.ced4022f3724.png","archive_1":"assets/town/b_archive_1.f004bf8faca1.png","archive_2":"assets/town/b_archive_2.e56de9a4ddd8.png","archive_3":"assets/town/b_archive_3.bb2941135828.png","kitchen_0":"assets/town/b_kitchen_0.efae53c5535b.png","kitchen_1":"assets/town/b_kitchen_1.a048ca744953.png","kitchen_2":"assets/town/b_kitchen_2.1a3bb640f7fc.png","kitchen_3":"assets/town/b_kitchen_3.7a4593f6f93b.png","greenhouse_0":"assets/town/b_greenhouse_0.d71ef7739fc4.png","greenhouse_1":"assets/town/b_greenhouse_1.a6ccdd27c41e.png","greenhouse_2":"assets/town/b_greenhouse_2.4a0b5cdf802a.png","greenhouse_3":"assets/town/b_greenhouse_3.4e8b3aa5c536.png","forge_0":"assets/town/b_forge_0.17c93ade9991.png","forge_1":"assets/town/b_forge_1.51dbc438b671.png","forge_2":"assets/town/b_forge_2.28077a8ef05c.png","forge_3":"assets/town/b_forge_3.2bd2399c49ab.png","decor_0":"assets/town/b_decor_0.ebe59411ec00.png","decor_1":"assets/town/b_decor_1.52b36564d6b8.png","decor_2":"assets/town/b_decor_2.ee1f9262d133.png","decor_3":"assets/town/b_decor_3.c83e66da4d68.png","training_0":"assets/town/b_training_0.2fe7302370ca.png","training_1":"assets/town/b_training_1.0be1ae0010fb.png","training_2":"assets/town/b_training_2.271911a3e6e4.png","training_3":"assets/town/b_training_3.99c236c2a24b.png","fountain_0":"assets/town/b_fountain_0.e421f94af38d.png","fountain_1":"assets/town/b_fountain_1.a5d7f2dc4044.png","fountain_2":"assets/town/b_fountain_2.cab35cd29645.png","fountain_3":"assets/town/b_fountain_3.e299c7e0b49a.png"};
 const GEMINI_TOWN_BUILDINGS=[
  {id:'townExpedition',kind:'expedition',name:'遠征城堡',label:'遠征城堡，挑戰怪物',box:[.005,.02,.455,.238],sign:[.13,.66,.70,.17],angle:-2},
@@ -1408,8 +1467,8 @@ function geminiTownEffects(){
 }
 function renderGeminiTown(){
  if(!expandedGameEnabled())return;const si=townVisualSeason(),night=isSandboxNight(),p=$('townP'),image=$('geminiTownImage');p.dataset.geminiTown='true';
- const mapIdx=si+(night?4:0),key=String(mapIdx);
- if(image.dataset.art!==key){image.src=GEMINI_TOWN_ART[mapIdx]||GEMINI_TOWN_ART[si];image.dataset.art=key;image.alt=SEASONS[si].name+(night?'夜晚':'白天')+'鍛造小鎮';}
+ const mapIdx=si+(night?4:0),key=(sandboxSession?'sb_':'')+mapIdx,artList=activeTownArtList();
+ if(image.dataset.art!==key){image.src=artList[mapIdx]||artList[si];image.dataset.art=key;image.alt=SEASONS[si].name+(night?'夜晚':'白天')+'鍛造小鎮';}
  $('geminiTownScene').dataset.season=SEASONS[si].id;$('geminiTownScene').dataset.time=night?'night':'day';
  const rear=$('townDecorBack');if(rear.dataset.geminiMask){rear.style.maskImage='';rear.dataset.geminiMask='';}
  if(!$('geminiTownEffects').dataset.built){$('geminiTownEffects').innerHTML=geminiTownEffects();$('geminiTownEffects').dataset.built='1';}
@@ -1436,8 +1495,8 @@ function geminiTownGuestPoint(i,night){
 function geminiTownGuestRoute(i,night){const line=Array.from({length:Math.max(8,i+1)},(_,j)=>geminiTownGuestPoint(j,night));return [[177,650],[177,500],...(night?[[177,362],[218,335],[235,313]]:[]),...line.slice(i).reverse()];}
 function townBackgroundFountainBlocked(x,y){return expandedGameEnabled()&&((x-180)/44)**2+((y-293)/36)**2<=1;}
 function geminiTownSnapshot(items,si,savedHeight){
- const rect=$('townMap').getBoundingClientRect(),H=Number.isFinite(savedHeight)&&savedHeight>=360&&savedHeight<=1000?savedHeight:rect.width>100&&rect.height>200?Math.max(360,Math.min(1000,360*rect.height/rect.width)):620,night=isSandboxNight(),mapIdx=si+(night?4:0);
- let out='<image href="'+(geminiSnapshotAssets.get('map_'+mapIdx)||GEMINI_TOWN_ART[mapIdx]||GEMINI_TOWN_ART[si])+'" width="360" height="'+H+'" preserveAspectRatio="none"/>';
+ const rect=$('townMap').getBoundingClientRect(),H=Number.isFinite(savedHeight)&&savedHeight>=360&&savedHeight<=1000?savedHeight:rect.width>100&&rect.height>200?Math.max(360,Math.min(1000,360*rect.height/rect.width)):620,night=isSandboxNight(),mapIdx=si+(night?4:0),artList=activeTownArtList();
+ let out='<image href="'+(geminiSnapshotAssets.get('map_'+mapIdx)||artList[mapIdx]||artList[si])+'" width="360" height="'+H+'" preserveAspectRatio="none"/>';
  const decor=z=>items.filter(i=>i.z===z).slice().sort((a,b)=>a.y-b.y).map((i,k)=>{const d=DECOR_BY_ID.get(i.id);return !d?'':'<g transform="translate('+i.x*3.6+' '+i.y*H/100+') rotate('+i.r+') scale('+(i.fx?-i.s:i.s)+' '+(i.fy?-i.s:i.s)+')">'+snapshotNestedSVG(kitchenSnapshotDecorSVG(decorSVG(i.id,si,'gemini-snapshot-'+z+'-'+k),d),-d.w/2,-d.h,d.w,d.h)+'</g>';}).join('');
  out+='<g>'+decor(0)+'</g>';
  const fTier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier('fountain'):0;
@@ -1937,16 +1996,21 @@ function kitchenPlanAt(at,item){
   const used=new Set(groups.flatMap(g=>g.cells));return {valid:true,at,consumed,groups,leftovers:board.flatMap((w,i)=>w?.k==='p'&&!used.has(i)?[i]:[]),text:'消耗 '+consumed.length+' 包食材 → '+KITCHEN_TYPES[item.s]+'備料'+(groups.length?'；全盤檢定：'+groups.map((g,i)=>(i+1)+'組 '+kitchenGradeName(g.tier)+KITCHEN_NAMES[g.recipe]+' → 第'+(g.target+1)+'格').join('、'):'；未達三份，先保留備料')+'。放開後確認。'};
  }
  if(item.k==='o'){if(!kitchenLevel('merge'))return {valid:true,at,consumed:[],groups:[],text:'放置'+KITCHEN_GRADES[item.t]+'食材；學習「料理大師」後才能合成升階。'};
-  const forecast=forecastMaterials(board,at,{k:'o',t:item.t});if(!forecast.steps.length)return {valid:true,at,consumed:[],groups:[],text:'放置'+KITCHEN_GRADES[item.t]+'食材；尚未達升階條件。'};return {valid:true,at,consumed:forecast.consumed,groups:forecast.groups,text:'連鎖 '+forecast.steps.length+' 次；最後 '+forecast.groups.length+' 包：'+forecast.groups.map(g=>kitchenGradeName(g.tier)+' → 第'+(g.target+1)+'格').join('、')+'。放開後確認。'};
+  const forecast=forecastMaterials(board,at,{k:'o',t:item.t});if(!forecast.steps.length)return {valid:true,at,consumed:[],groups:[],text:'放置'+KITCHEN_GRADES[item.t]+'食材；尚未達升階條件。'};return {valid:true,at,consumed:forecast.consumed,groups:forecast.groups,has5:forecast.steps.some(s=>s.cells.length>=5),steps:forecast.steps.length,text:'連鎖 '+forecast.steps.length+' 次；最後 '+forecast.groups.length+' 包：'+forecast.groups.map(g=>kitchenGradeName(g.tier)+' → 第'+(g.target+1)+'格').join('、')+'。放開後確認。'};
  }return null;
 }
-function clearKitchenPreview(restore=true){kitchenPreviewPlan=null;for(const cell of $('kitchenGrid').children){cell.classList.remove('preview-source','preview-target','preview-leftover','preview-invalid');cell.querySelectorAll?.('.preview-label').forEach(n=>n.remove());cell.style?.removeProperty?.('--preview-color');}if(restore&&kitchen)renderKitchenMessage(kitchen.message);}
+function clearKitchenPreview(restore=true){kitchenPreviewPlan=null;for(const cell of $('kitchenGrid').children){cell.classList.remove('preview-source','preview-target','preview-leftover','preview-invalid','pv-crosshair','pv-can-place','pv-combo-5','pv-chain-multi');cell.querySelectorAll?.('.preview-label,.board-float-tag').forEach(n=>n.remove());cell.style?.removeProperty?.('--preview-color');}if(restore&&kitchen)renderKitchenMessage(kitchen.message);}
 function showKitchenPreview(at,item){
- clearKitchenPreview(false);const plan=kitchenPlanAt(at,item);kitchenPreviewPlan=plan;if(!plan)return;const cells=$('kitchenGrid').children,target=cells[at];if(!target)return;if(!plan.valid){target.classList.add('preview-invalid');renderKitchenMessage(plan.text);return;}
+ clearKitchenPreview(false);const cells=$('kitchenGrid').children;
+ if(item?.k==='m')for(let idx=0;idx<30;idx++)if(!kitchen.g[idx]&&!kitchen.heat[idx]&&moldMaterials(idx,kitchen.g))cells[idx]?.classList.add('pv-can-place');
+ if(kitchenDrag?.isTouch)cells[at]?.classList.add('pv-crosshair');
+ const plan=kitchenPlanAt(at,item);kitchenPreviewPlan=plan;if(!plan)return;const target=cells[at];if(!target)return;if(!plan.valid){target.classList.add('preview-invalid');renderKitchenMessage(plan.text);return;}
  plan.consumed.forEach(i=>cells[i]?.classList.add('preview-source'));const label=(i,text,color)=>{const cell=cells[i];if(!cell)return;cell.style.setProperty('--preview-color',color);cell.classList.add('preview-target');const s=cell.querySelector('.preview-label')||document.createElement('span');s.className='preview-label';s.textContent=text;cell.appendChild(s);};
- label(at,'備料／落點','#e7cc77');plan.groups.forEach((g,i)=>{const color=['#83e4bd','#dab2ff','#f5b67a','#8ed5fa'][i%4];g.cells.forEach(j=>{cells[j]?.classList.add('preview-source');cells[j]?.style.setProperty('--preview-color',color);});label(g.target,(i+1)+' · '+(g.recipe===null?kitchenGradeName(g.tier):kitchenGradeName(g.tier)+KITCHEN_NAMES[g.recipe]),color);});(plan.leftovers||[]).filter(i=>i!==at).forEach(i=>cells[i]?.classList.add('preview-leftover'));renderKitchenMessage(plan.text);
+ label(at,'備料／落點','#e7cc77');plan.groups.forEach((g,i)=>{const color=['#83e4bd','#dab2ff','#f5b67a','#8ed5fa'][i%4];g.cells.forEach(j=>{cells[j]?.classList.add('preview-source');cells[j]?.style.setProperty('--preview-color',color);});label(g.target,(i+1)+' · '+(g.recipe===null?kitchenGradeName(g.tier):kitchenGradeName(g.tier)+KITCHEN_NAMES[g.recipe]),color);});(plan.leftovers||[]).filter(i=>i!==at).forEach(i=>cells[i]?.classList.add('preview-leftover'));
+ if(plan.has5||(plan.steps||0)>=2){target.classList.add(plan.has5?'pv-combo-5':'pv-chain-multi');const tag=document.createElement('span');tag.className='board-float-tag';tag.textContent=plan.has5?'5連+2':'連鎖×'+plan.steps;target.appendChild(tag);}
+ renderKitchenMessage(plan.text);
 }
-function updateKitchenDragPreview(e){const d=kitchenDrag;if(!d?.moved||kitchen.done)return;const cell=document.elementFromPoint(e.clientX,e.clientY)?.closest('.kc');if(!cell){clearKitchenPreview();return;}showKitchenPreview(+cell.dataset.ki,d.w);}
+function updateKitchenDragPreview(e){const d=kitchenDrag;if(!d?.moved||kitchen.done)return;const cell=document.elementFromPoint(e.clientX,e.clientY-(d.offsetY||0))?.closest('.kc');if(!cell){clearKitchenPreview();if(d.w?.k==='m')for(let idx=0;idx<30;idx++)if(!kitchen.g[idx]&&!kitchen.heat[idx]&&moldMaterials(idx,kitchen.g))$('kitchenGrid').children[idx]?.classList.add('pv-can-place');return;}showKitchenPreview(+cell.dataset.ki,d.w);}
 function kitchenHoverPreview(e){if(kitchenDrag||kitchen?.done)return;const hand=kitchen.useHeld&&kitchen.hand?.k==='m';if(!hand&&kitchen.mode!=='prep')return;const cell=e.target.closest('.kc');if(cell)showKitchenPreview(+cell.dataset.ki,hand?kitchen.hand:{k:'m',s:kitchen.mq[0]});}
 
 let fridgeFilter='all',fridgeSort='quality',supplyFilter='all',supplySort='heal',battleUserPaused=false,battleLastAdvance=0;
@@ -2874,6 +2938,12 @@ function render(){
   $("srv").innerHTML=`<span class="season-info">${pxSeasonIcon(currentSeason.id)}${currentSeason.name}${seasonIndex()===2&&autumnForgeCharges?'<sup class="season-charge">'+pxIcon('flame')+autumnForgeCharges+'</sup>':''}</span><span class="day-info">${day===0?"教學":"第 "+day+" 天"} · 客人 ${dServed}/${dTot}</span>`;
   renderQ();
 
+  if(!drag)clearPrediction();
+  if(forgeDeliverPick){
+    const picked=forgeDeliverPick.kind==='w'?g[forgeDeliverPick.i]:hand;
+    if(!forgeWeaponMatchesAnyOrder(picked))forgeDeliverPick=null;
+  }
+  const pickedWeapon=forgeDeliverPick?(forgeDeliverPick.kind==='w'?g[forgeDeliverPick.i]:hand):null;
   const readyW=[...g,hand].filter(w=>w?.k==='w'&&!w.protected);
   $("orders").classList.toggle("is-tutorial",day===0);
   $("orders").innerHTML=orders.map((o,k)=>{
@@ -2882,13 +2952,14 @@ function render(){
     const an=dl!==null&&dl>-600;
     const matched=readyW.filter(w=>(o.c===null||o.c===w.c)&&w.t>=o.t);
     const matchCls=matched.length?(matched.some(w=>guestPreferenceBonus(w,o,false)>0)?' is-match is-pref-match':' is-match'):'';
+    const deliverCls=(pickedWeapon&&forgeWeaponMatchesOrder(pickedWeapon,o))||(!pickedWeapon&&hand?.k==='w'&&forgeWeaponMatchesOrder(hand,o))?' is-deliver-target':'';
     const openOrder=o.c===null;
     const grade=(openOrder?'':'≥')+NM[o.t]+'級';
     const item=openOrder?'道具':WN[o.c];
     const icon=openOrder?workshopAnyOrderIcon(C[o.t]):hex(o.c,C[o.t],"",o.t);
     const recipe=openOrder?'<small>配方不限</small>':COMBO[o.c].split('').map(s=>mold(+s,'','s')).join('');
     const wait=openOrder?'∞':Math.max(0,o.wait);
-    return `<div class="od workshop-order${an?' in':''}${matchCls}"${an?` style="animation-delay:${dl}ms"`:''} data-k="${k}">${workshopOrderContent(o,{wait,grade,item,icon,recipe})}</div>`;
+    return `<div class="od workshop-order${an?' in':''}${matchCls}${deliverCls}"${an?` style="animation-delay:${dl}ms"`:''} data-k="${k}">${workshopOrderContent(o,{wait,grade,item,icon,recipe})}</div>`;
   }).join("")+(()=>{
     /* 補上看不見的空位，讓外框大小固定；客人全部離開後顯示打烊字樣 */
     let h="";
@@ -2915,7 +2986,9 @@ function render(){
     if(shown.has(i))h=shown.get(i);
     else if(hold.has(i)&&h)
       h=`<div style="display:contents;visibility:hidden">${h}</div>`;
-    return `<div class="c${c&&c.k==='w'?" wc":""}${forgeFlashes.get(i)===c?" forge-complete":""}${magicSet.has(i)?" mg":""}${isOff(i)?" off":""}${leaves.has(i)?" has-leaf":""}${frozen.has(i)?" is-frozen":""}${heat[i]>0?" is-overheated":""}"
+    const canDeliver=c?.k==='w'&&!c.protected&&forgeWeaponMatchesAnyOrder(c);
+    const isSel=forgeDeliverPick?.kind==='w'&&forgeDeliverPick.i===i;
+    return `<div class="c${c&&c.k==='w'?" wc":""}${canDeliver?" is-deliver-ready":""}${isSel?" is-deliver-selected":""}${forgeFlashes.get(i)===c?" forge-complete":""}${magicSet.has(i)?" mg":""}${isOff(i)?" off":""}${leaves.has(i)?" has-leaf":""}${frozen.has(i)?" is-frozen":""}${heat[i]>0?" is-overheated":""}"
       style="${heat[i]>0?workshopHeatStyle(heat[i]):""}${magicSet.has(i)?`animation-delay:-${Date.now()%1400}ms`:""}"
       data-i="${i}" data-piece-kind="${c?.k||'empty'}">${h}${c?.k==='p'?'<span class="piece-stage">'+NM[c.t]+'胚</span>':''}${c?.k==='w'&&!hold.has(i)&&!shown.has(i)?forgeCellLabel(c):''}${seasonCellHTML(i)}${heat[i]>0?`<span class="ht">${heat[i]}</span>`:""}${magicSet.has(i)?`<span class="mgs" style="animation-delay:-${Date.now()%1800}ms">✦</span>`:""}</div>`;
   }).join("");
@@ -2925,6 +2998,8 @@ function render(){
     <span class="dm" data-drag="mold">${mold(MQ[0],"","f")}</span>
     <div class="mq">${MQ.slice(1,3).map(m=>mold(m,"","")).join("")}</div>`;
   const pouchSvg='<svg class="workshop-pouch-svg" viewBox="0 0 64 64" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1e1510" d="M22 10h20v6h6v8h6v26h-6v6H16v-6h-6V24h6v-8h6z"/><path fill="#7a4c2a" d="M24 14h16v6h8v28H16V20h8z"/><path fill="#a66c3e" d="M18 22h28v10H18zM26 14h12v4H26z"/><path fill="#54331b" d="M18 32h28v4H18zM18 46h28v4H18z"/><path fill="#e6be62" d="M28 29h8v9h-8z"/><path fill="#fff1b8" d="M30 31h4v3h-4z"/><path fill="#c49458" d="M22 20h4v4h-4zM38 20h4v4h-4z"/></svg>';
+  $("handSlot").classList.toggle("is-deliver-ready",!!(hand?.k==='w'&&forgeWeaponMatchesAnyOrder(hand)));
+  $("handSlot").classList.toggle("is-deliver-selected",forgeDeliverPick?.kind==='hand');
   $("handSlot").innerHTML=hand!==null?
     '<div class="tl2">手持</div>'+`<span class="dm" data-drag="hand">${hand.k==='bp'?blueprintShapeHTML(hand.id,hand.rot||0):itemH(hand,1)}</span>`
     +'<button class="hand-stow" onclick="stowHand(event)" aria-label="收回手持物品" title="收回">×</button>'
@@ -3243,11 +3318,209 @@ function public_townGreenhouseArt(p,si=townVisualSeason()){
 }
 function renderGreenhouse(p,season){
  const el=$('townGreenhouse'),key=season+':depth2'+(expandedGameEnabled()?':studio15':'');if(el.dataset.greenhouseArt===key)return;el.dataset.greenhouseArt=key;el.dataset.artSeason=season;el.dataset.harvestKey='';el.innerHTML=townGreenhouseArt(p,Math.max(0,DECOR_SEASONS.indexOf(season)));
+}/* ==========================================================================
+   Global Benefit Pet System (5 Pets, Lv 1-5, Town Walking & Pet House)
+   ========================================================================== */
+
+const PET_DEFS=[
+ {id:'cat',name:'鍛爐貓',role:'冶煉夥伴',cost:0,initial:true,
+  desc:'冶煉武器售價 +3/5/7/9/12% · 鍛造狂熱充能 +4/8/12/16/20%',
+  effects:{forgeSale:[.03,.05,.07,.09,.12],forgeFever:[.04,.08,.12,.16,.20]}},
+ {id:'dog',name:'牧羊犬',role:'護衛與商隊夥伴',cost:0,initial:true,
+  desc:'遠征防禦 +3/5/7/10/13% · 商隊收益 +3/5/7/9/12%',
+  effects:{expDef:[.03,.05,.07,.10,.13],trade:[.03,.05,.07,.09,.12]}},
+ {id:'owl',name:'秘法貓頭鷹',role:'溪畔與餐廳夥伴',cost:260,initial:false,
+  desc:'釣魚稀有率 +4/7/10/13/16% · 餐廳售價 +3/5/7/9/12%',
+  effects:{fishRare:[.04,.07,.10,.13,.16],kitchenSale:[.03,.05,.07,.09,.12]}},
+ {id:'fox',name:'熔岩小狐',role:'戰鬥與附魔夥伴',cost:360,initial:false,
+  desc:'遠征攻擊 +3/5/7/10/13% · 附魔額外金幣 +1/2/3/4/5',
+  effects:{expAtk:[.03,.05,.07,.10,.13],enchantGold:[1,2,3,4,5]}},
+ {id:'rabbit',name:'溫室兔',role:'料理與保鮮夥伴',cost:320,initial:false,
+  desc:'料理保鮮 +2/4/6/8/10 步 · 餐廳狂熱充能 +4/8/12/16/20%',
+  effects:{kitchenFresh:[2,4,6,8,10],kitchenFever:[.04,.08,.12,.16,.20]}}
+];
+const PET_XP_REQ=[0,100,160,240,340];
+
+function freshPetsState(){
+ return {day:0,giftCount:0,owned:{cat:{lv:1,xp:0,petDay:0},dog:{lv:1,xp:0,petDay:0}}};
 }
+
+function ensurePetsState(){
+ if(day<1)return freshPetsState();
+ const m=ensureWorkshopMomentum();
+ if(!m.pets||typeof m.pets!=='object')m.pets=freshPetsState();
+ const p=m.pets;
+ if(!p.owned||typeof p.owned!=='object')p.owned={};
+ for(const def of PET_DEFS){
+  if(def.initial&&!p.owned[def.id])p.owned[def.id]={lv:1,xp:0,petDay:0};
+  if(p.owned[def.id]){
+   const st=p.owned[def.id];
+   st.lv=Math.max(1,Math.min(5,Math.floor(Number(st.lv)||1)));
+   st.xp=Math.max(0,Math.floor(Number(st.xp)||0));
+   st.petDay=Math.max(0,Math.floor(Number(st.petDay)||0));
+  }
+ }
+ if(p.day!==day){p.day=day;p.giftCount=0;}
+ p.giftCount=Math.max(0,Math.floor(Number(p.giftCount)||0));
+ return p;
+}
+
+function petFeedCost(lv){return 80+40*(Math.max(1,lv)-1);}
+function petNextXp(lv){return lv>=5?0:(PET_XP_REQ[lv]||340);}
+
+function petBonuses(){
+ const out={forgeSale:0,forgeFever:0,expDef:0,trade:0,fishRare:0,kitchenSale:0,expAtk:0,enchantGold:0,kitchenFresh:0,kitchenFever:0};
+ if(!sandboxSession||day<1)return out;
+ const p=ensurePetsState();
+ for(const def of PET_DEFS){
+  const st=p.owned[def.id];if(!st)continue;
+  const idx=Math.max(0,Math.min(4,st.lv-1));
+  for(const [k,arr] of Object.entries(def.effects))out[k]+=arr[idx]||0;
+ }
+ return out;
+}
+function petGlobalBonuses(){return petBonuses();}
+
+function petEffectSummary(def,lv){
+ const idx=Math.max(0,Math.min(4,(lv||1)-1)),e=def.effects;
+ if(def.id==='cat')return '冶煉售價 +'+Math.round(e.forgeSale[idx]*100)+'% · 鍛造狂熱 +'+Math.round(e.forgeFever[idx]*100)+'%';
+ if(def.id==='dog')return '遠征防禦 +'+Math.round(e.expDef[idx]*100)+'% · 商隊收益 +'+Math.round(e.trade[idx]*100)+'%';
+ if(def.id==='owl')return '釣魚稀有 +'+Math.round(e.fishRare[idx]*100)+'% · 餐廳售價 +'+Math.round(e.kitchenSale[idx]*100)+'%';
+ if(def.id==='fox')return '遠征攻擊 +'+Math.round(e.expAtk[idx]*100)+'% · 附魔額外 +'+e.enchantGold[idx]+'💰';
+ return '料理保鮮 +'+e.kitchenFresh[idx]+' 步 · 餐廳狂熱 +'+Math.round(e.kitchenFever[idx]*100)+'%';
+}
+
+function petGrantXp(id,amount){
+ const p=ensurePetsState(),st=p.owned[id],def=PET_DEFS.find(x=>x.id===id);
+ if(!st||!def||st.lv>=5)return false;
+ st.xp+=Math.max(0,amount|0);
+ let leveled=false;
+ while(st.lv<5&&st.xp>=petNextXp(st.lv)){
+  st.xp-=petNextXp(st.lv);st.lv++;leveled=true;
+ }
+ if(st.lv>=5)st.xp=0;
+ if(leveled){
+  workshopToolSound('upgrade');
+  toast('🐾 '+def.name+' 升至 Lv '+st.lv+'！'+petEffectSummary(def,st.lv));
+ }
+ return leveled;
+}
+
+function adoptPet(id){
+ if(day<1)return false;
+ const p=ensurePetsState(),def=PET_DEFS.find(x=>x.id===id);
+ if(!def||p.owned[id])return false;
+ if(!sandboxSession&&coins<def.cost){toast('金幣不足 '+def.cost+'，無法領養「'+def.name+'」。');return false;}
+ if(!sandboxSession)coins-=def.cost;
+ p.owned[id]={lv:1,xp:0,petDay:0};
+ workshopToolSound('upgrade');
+ if(typeof hapticPulse==='function')hapticPulse(20);
+ toast('🐾 成功領養「'+def.name+'」！已加入小鎮散步並生效全局加成。');
+ if(typeof syncTownPetRoster==='function')syncTownPetRoster();
+ renderPetHouse();render();if($('townP').style.display==='flex')renderTown();saveNow();
+ return true;
+}
+
+function feedPet(id){
+ if(day<1)return false;
+ const p=ensurePetsState(),st=p.owned[id],def=PET_DEFS.find(x=>x.id===id);
+ if(!st||!def||st.lv>=5)return false;
+ const cost=petFeedCost(st.lv);
+ if(!sandboxSession&&coins<cost){toast('金幣不足 '+cost+'，無法餵食「'+def.name+'」。');return false;}
+ if(!sandboxSession)coins-=cost;
+ const leveled=petGrantXp(id,50);
+ if(!leveled)workshopToolSound('clean');
+ if(typeof hapticPulse==='function')hapticPulse(10);
+ toast('🍖 餵食 '+def.name+'（+50 XP）'+(leveled?' · 升級了！':''));
+ renderPetHouse();render();if($('townP').style.display==='flex')renderTown();saveNow();
+ return true;
+}
+
+function petTownInteract(id,forceGift=false){
+ const p=ensurePetsState(),st=p.owned[id],def=PET_DEFS.find(x=>x.id===id);
+ if(!st||!def)return null;
+ let xpGain=0,giftText='';
+ if(day>0&&st.petDay!==day){
+  st.petDay=day;
+  xpGain=25;
+  petGrantXp(id,xpGain);
+  if(p.giftCount<3&&(forceGift||Math.random()<0.35)){
+   p.giftCount++;
+   const r=Math.random();
+   if(r<.55){const g=25+rnd(31);coins+=g;giftText='💰'+g;}
+   else if(typeof isKitchenEnabled==='function'&&isKitchenEnabled()&&r<.8){if(!kitchen)kitchen=freshKitchen();kitchen.bag.push({k:'o',t:0});giftText='🥬家常食材';}
+   else{const e=ELEMENT_IDS[rnd(ELEMENT_IDS.length)];seedStock[e]=(seedStock[e]||0)+1;giftText='🌱'+ELEMENTS[e].name+'花種';}
+   toast('🎁 '+def.name+' 送了小禮物：'+giftText+'！');
+  }
+  saveNow();
+  if($('petHouseP')?.style.display==='flex')renderPetHouse();
+ }
+ return {xpGain,giftText};
+}
+
+function openPetHouse(){
+ if(!sandboxSession||day<1)return;
+ ensurePetsState();
+ renderPetHouse();
+ $('petHouseP').style.display='flex';
+}
+function closePetHouse(){
+ $('petHouseP').style.display='none';
+}
+
+function renderPetHouse(){
+ const body=$('petHouseBody');if(!body)return;
+ const p=ensurePetsState(),pb=petBonuses();
+ const summary='<div class="pet-bonus-summary">'
+  +'<span>⚒冶煉 +'+Math.round(pb.forgeSale*100)+'%</span>'
+  +'<span>🍲餐廳 +'+Math.round(pb.kitchenSale*100)+'%</span>'
+  +'<span>🧊保鮮 +'+pb.kitchenFresh+'步</span>'
+  +'<span>⚔遠征 +'+Math.round(pb.expAtk*100)+'%/🛡+'+Math.round(pb.expDef*100)+'%</span>'
+  +'<span>🎣稀有 +'+Math.round(pb.fishRare*100)+'%</span>'
+  +'<span>📦商隊 +'+Math.round(pb.trade*100)+'%</span>'
+  +'</div>';
+ const cards=PET_DEFS.map(def=>{
+  const st=p.owned[def.id];
+  if(!st){
+   return '<div class="pet-card is-locked">'
+    +'<div class="pet-avatar-box">'+petArt(def.id)+'</div>'
+    +'<div class="pet-card-info"><b>'+def.name+' <small>'+def.role+'</small></b><p class="pet-bonus-tag">'+def.desc+'</p></div>'
+    +'<div class="pet-actions"><button type="button" class="tw-act" onclick="adoptPet(\''+def.id+'\')" '+(!sandboxSession&&coins<def.cost?'disabled':'')+'>領養 💰'+def.cost+'</button></div>'
+    +'</div>';
+  }
+  const req=petNextXp(st.lv),pct=st.lv>=5?100:Math.min(100,Math.round(st.xp/req*100));
+  const cost=petFeedCost(st.lv),petted=day>0&&st.petDay===day;
+  return '<div class="pet-card is-active">'
+   +'<div class="pet-avatar-box">'+petArt(def.id)+'</div>'
+   +'<div class="pet-card-info">'
+   +'<b>'+def.name+' <span class="pet-lv-pill">Lv '+st.lv+'/5</span></b>'
+   +'<small class="pet-bonus-tag">'+petEffectSummary(def,st.lv)+'</small>'
+   +'<div class="pet-xp-bar"><i style="width:'+pct+'%"></i><span>'+(st.lv>=5?'MAX':'XP '+st.xp+'/'+req)+'</span></div>'
+   +'</div>'
+   +'<div class="pet-actions">'
+   +'<button type="button" class="tw-act" onclick="petLove(\''+def.id+'\');renderPetHouse()" '+(petted?'disabled':'')+'>'+(petted?'已撫摸':'💕 撫摸')+'</button>'
+   +(st.lv>=5?'<button type="button" class="tw-act" disabled>已滿級</button>':'<button type="button" class="tw-act is-feed" onclick="feedPet(\''+def.id+'\')" '+(!sandboxSession&&coins<cost?'disabled':'')+'>🍖 💰'+cost+'</button>')
+   +'</div></div>';
+ }).join('');
+ body.innerHTML='<p class="tc-intro">寵物在小鎮自由散步並提供全局加成！每日每隻免費撫摸 1 次（+25 XP，機率贈送小禮物，每日最多 3 次禮物）。持有 💰'+(sandboxSession?'∞':coins)+'</p>'+summary+'<div class="pet-card-grid">'+cards+'</div>';
+}
+
 
 const PET_BLOCKS=[[0,174,139,331],[204,166,360,343],[0,337,112,454],[0,481,151,620],[205,487,360,620],[270,356,360,451]];
 const townPetAnimations=new Set();let petNavigation=null;
-const townPets={cat:{kind:'cat',point:[178,558],anim:null,timer:null},dog:{kind:'dog',point:[178,222],anim:null,timer:null}};
+const PET_START_POINTS={cat:[178,558],dog:[178,222],owl:[162,360],fox:[196,430],rabbit:[155,480]};
+const townPets={
+ cat:{kind:'cat',point:[178,558],anim:null,timer:null},
+ dog:{kind:'dog',point:[178,222],anim:null,timer:null},
+ owl:{kind:'owl',point:[162,360],anim:null,timer:null},
+ fox:{kind:'fox',point:[196,430],anim:null,timer:null},
+ rabbit:{kind:'rabbit',point:[155,480],anim:null,timer:null}
+};
+function activeTownPets(){
+ if(!sandboxSession||day<1||typeof ensurePetsState!=='function')return [townPets.cat,townPets.dog];
+ const owned=ensurePetsState().owned||{};
+ return Object.values(townPets).filter(p=>!!owned[p.kind]);
+}
 function petGround(x,y){
  if(x<20||x>340||y<174||y>607)return false;
  if(townBackgroundFountainBlocked(x,y))return false;
@@ -3259,6 +3532,9 @@ function petGround(x,y){
 }
 function petDepthScale(y){return Math.max(.62,Math.min(1.35,.55+y/800));}
 function petArt(kind){
+ if(kind==='owl')return '<svg class="town-pet-art" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><ellipse cx="16" cy="29" rx="11" ry="2" fill="#20372f" opacity=".25"/><g class="pet-body"><path fill="#4a3d68" d="M8 8h16v17H8zM6 12h2v10H6zM24 12h2v10h-2zM7 6h4v3H7zM21 6h4v3h-4z"/><path fill="#7b68a6" d="M9 9h14v14H9z"/><path fill="#e9dcba" d="M10 11h5v5h-5zM17 11h5v5h-5zM11 17h10v6H11z"/><path fill="#1e2433" d="M12 13h2v2h-2zM18 13h2v2h-2z"/><path fill="#e7a645" d="M15 15h2v3h-2zM12 25h3v3h-3zM17 25h3v3h-3z"/></g></svg>';
+ if(kind==='fox')return '<svg class="town-pet-art" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><ellipse cx="16" cy="29" rx="13" ry="2" fill="#20372f" opacity=".25"/><g class="pet-body"><path fill="#9d341c" d="M23 14h6v5h-3v4h-4zM6 5h4v6H6zM20 5h4v6h-4z"/><path fill="#e4662d" d="M7 11h16v14H7zM8 8h14v5H8z"/><path fill="#fff1d0" d="M25 14h4v3h-4zM11 17h10v7H11zM13 13h6v4h-6z"/><path fill="#261c1c" d="M10 12h2v2h-2zM18 12h2v2h-2zM15 15h2v2h-2z"/><g class="pet-feet"><path fill="#5c2116" d="M8 25h4v4H8zM18 25h4v4h-4z"/></g></g></svg>';
+ if(kind==='rabbit')return '<svg class="town-pet-art" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><ellipse cx="16" cy="29" rx="11" ry="2" fill="#20372f" opacity=".25"/><g class="pet-body"><path fill="#b8b4aa" d="M9 2h4v10H9zM18 2h4v10h-4zM8 12h16v14H8zM24 20h3v4h-3z"/><path fill="#f4f1ea" d="M10 4h2v8h-2zM19 4h2v8h-2zM9 13h14v12H9z"/><path fill="#e9a0a8" d="M10 5h1v5h-1zM20 5h1v5h-1zM15 17h2v2h-2z"/><path fill="#2a2d34" d="M11 14h2v2h-2zM19 14h2v2h-2z"/><g class="pet-feet"><path fill="#d8d4ca" d="M9 26h5v3H9zM18 26h5v3h-5z"/></g></g></svg>';
  const cat=kind==='cat',fur=cat?'#d99a57':'#b2865d',light=cat?'#f5d4a0':'#e4c69a',dark=cat?'#96603c':'#75523d';
  return '<svg class="town-pet-art" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><ellipse cx="16" cy="29" rx="13" ry="2" fill="#20372f" opacity=".25"/><g class="pet-body"><path fill="'+dark+'" d="M24 15h5v-5h2v9h-5z"/><path fill="'+fur+'" d="M7 13h17v4h3v10H6V16h1z"/><path fill="'+light+'" d="M10 18h11v8H10z"/><g class="pet-feet"><path fill="'+dark+'" d="M7 25h5v5H7zM21 25h5v5h-5z"/><path fill="'+light+'" d="M7 28h5v2H7zM21 28h5v2h-5z"/></g>'+(cat?'<path fill="'+dark+'" d="M6 11V3h5l5 4 5-4h5v16H6z"/><path fill="'+fur+'" d="M8 5h3v5h10V5h3v13H8z"/><path fill="#dc9a91" d="M9 6h2v4H9zM21 6h2v4h-2z"/>':'<path fill="'+dark+'" d="M7 5h18v5h4v11h-6v-6H9v6H3V10h4z"/><path fill="'+fur+'" d="M9 6h14v15H9z"/><path fill="'+light+'" d="M13 7h6v13h-6z"/>')+'<path fill="#25343b" d="M10 12h3v3h-3zM20 12h3v3h-3z"/><path fill="#fff0ce" d="M10 12h1v1h-1zM20 12h1v1h-1z"/><path fill="'+light+'" d="M12 16h9v6h-9z"/><path fill="#5b3e3c" d="M15 16h4v3h-4zM16 20h2v2h-2z"/>'+(cat?'<path fill="'+dark+'" d="M3 17h7v1H3zM23 17h7v1h-7zM15 7h2v4h-2z"/>':'<path fill="#cf8790" d="M17 21h3v4h-3z"/>')+'<path fill="#6f8790" d="M10 23h13v3H10z"/><path fill="#e9c674" d="M16 24h3v4h-3z"/></g></svg>';
 }
@@ -3274,20 +3550,41 @@ function petRoute(start){
  // Only omit collinear points, retaining exact collision-free routes around the buildings.
  const smooth=[];for(let i=0;i<route.length;i++){const a=route[i-1],b=route[i],c=route[i+1];if(!a||!c||(b[0]-a[0])*(c[1]-b[1])!==(b[1]-a[1])*(c[0]-b[0]))smooth.push(b);}return smooth;
 }
-function initTownPets(){
- const el=$('townPets');if(!el.dataset.built){el.dataset.built='1';el.innerHTML=Object.values(townPets).map(p=>'<button id="townPet-'+p.kind+'" class="town-pet" onclick="petLove(\''+p.kind+'\')" aria-label="'+(p.kind==='cat'?'摸摸小貓':'摸摸小狗')+'">'+petArt(p.kind)+'</button>').join('');const rect=$('townMap').getBoundingClientRect();Object.values(townPets).forEach(p=>$('townPet-'+p.kind).style.transform=petTransform(p.point,rect));}ensureTownPetsMoving();
+function syncTownPetRoster(){
+ const el=$('townPets');if(!el)return;
+ const list=activeTownPets(),rect=$('townMap')?.getBoundingClientRect?.()||{width:360,height:620};
+ el.innerHTML=list.map(p=>{
+  const def=typeof PET_DEFS!=='undefined'?PET_DEFS.find(x=>x.id===p.kind):null;
+  const label=def?'摸摸'+def.name:(p.kind==='cat'?'摸摸小貓':'摸摸小狗');
+  return '<button id="townPet-'+p.kind+'" class="town-pet" onclick="petLove(\''+p.kind+'\')" aria-label="'+label+'">'+petArt(p.kind)+'</button>';
+ }).join('');
+ list.forEach(p=>{const btn=el.querySelector?.('#townPet-'+p.kind);if(btn)btn.style.transform=petTransform(p.point,rect);});
+ el.dataset.built='1';
+ el.dataset.roster=list.map(p=>p.kind).join(',');
 }
-function ensureTownPetsMoving(){if(townMotionPaused||$('townP').style.display!=='flex'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;Object.values(townPets).forEach(p=>{if(!p.anim&&!p.timer&&$('townPets').dataset.built)moveTownPet(p);});}
+function initTownPets(){
+ const el=$('townPets');
+ const roster=activeTownPets().map(p=>p.kind).join(',');
+ if(!el.dataset.built||el.dataset.roster!==roster)syncTownPetRoster();
+ ensureTownPetsMoving();
+}
+function ensureTownPetsMoving(){if(townMotionPaused||$('townP').style.display!=='flex'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;activeTownPets().forEach(p=>{if(!p.anim&&!p.timer&&$('townPets').dataset.built&&$('townPets').querySelector?.('#townPet-'+p.kind))moveTownPet(p);});}
 function moveTownPet(p){
  if(lowEffects)return;
- const el=$('townPet-'+p.kind),rect=$('townMap').getBoundingClientRect(),route=petRoute(p.point);if(route.length<2)return;p.point=route[0];const distances=[0];for(let i=1;i<route.length;i++)distances.push(distances[i-1]+Math.hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]));const length=distances.at(-1),end=route.at(-1);
+ const el=$('townPets').querySelector?.('#townPet-'+p.kind),rect=$('townMap').getBoundingClientRect(),route=petRoute(p.point);if(!el||route.length<2)return;p.point=route[0];const distances=[0];for(let i=1;i<route.length;i++)distances.push(distances[i-1]+Math.hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]));const length=distances.at(-1),end=route.at(-1);
  el.querySelector('.town-pet-art').style.transform=end[0]<p.point[0]?'scaleX(-1)':'';el.style.transform=petTransform(end,rect);el.classList.add('pet-walking');
  const a=el.animate(route.map((point,i)=>({transform:petTransform(point,rect),offset:distances[i]/length})),{duration:Math.max(3500,Math.min(20000,length/(25+rnd(7))*1000)),easing:'linear'});p.anim=a;townPetAnimations.add(a);
  a.onfinish=()=>{p.point=end;p.anim=null;townPetAnimations.delete(a);el.classList.remove('pet-walking');p.timer=gameTimeout(()=>{p.timer=null;if(!townMotionPaused&&$('townP').style.display==='flex')moveTownPet(p);},1200+rnd(2200));};
  if(townMotionPaused)a.pause?.();
 }
 function petLove(kind){
- const el=$('townPet-'+kind);if(!el)return;el.querySelector('.pet-love')?.remove();const bubble=document.createElement('span');bubble.className='pet-love';bubble.setAttribute('aria-label','愛心');bubble.innerHTML='<svg viewBox="0 0 52 30" shape-rendering="crispEdges" aria-hidden="true"><path fill="#263a40" d="M5 1h42v4h4v17h-4v4H30v4h-7v-4H5v-4H1V5h4z"/><path fill="#f4e9c8" d="M6 4h40v3h2v13h-3v3H28v4h-3v-4H6v-3H4V7h2z"/><path fill="#df8491" d="M10 9h5v3h3V9h5v8h-3v3h-4v-3h-3v-3h-3zM29 9h5v3h3V9h5v8h-3v3h-4v-3h-3v-3h-3z"/><path fill="#f8b9b9" d="M11 10h3v2h-3zM30 10h3v2h-3z"/></svg>';el.appendChild(bubble);gameTimeout(()=>bubble.remove(),1800);
+ const res=sandboxSession&&typeof petTownInteract==='function'?petTownInteract(kind):null;
+ if(typeof hapticPulse==='function')hapticPulse(10);
+ const el=$('townPets')?.querySelector?.('#townPet-'+kind);if(!el)return;el.querySelector('.pet-love')?.remove();el.querySelector('.pet-gift-bubble')?.remove();
+ const bubble=document.createElement('span');bubble.className='pet-love';bubble.setAttribute('aria-label','愛心');bubble.innerHTML='<svg viewBox="0 0 52 30" shape-rendering="crispEdges" aria-hidden="true"><path fill="#263a40" d="M5 1h42v4h4v17h-4v4H30v4h-7v-4H5v-4H1V5h4z"/><path fill="#f4e9c8" d="M6 4h40v3h2v13h-3v3H28v4h-3v-4H6v-3H4V7h2z"/><path fill="#df8491" d="M10 9h5v3h3V9h5v8h-3v3h-4v-3h-3v-3h-3zM29 9h5v3h3V9h5v8h-3v3h-4v-3h-3v-3h-3z"/><path fill="#f8b9b9" d="M11 10h3v2h-3zM30 10h3v2h-3z"/></svg>';el.appendChild(bubble);gameTimeout(()=>bubble.remove(),1800);
+ if(res?.giftText){
+  const g=document.createElement('span');g.className='pet-gift-bubble';g.textContent='🎁 '+res.giftText;el.appendChild(g);gameTimeout(()=>g.remove(),2100);
+ }
 }
 
 
@@ -4655,7 +4952,7 @@ function playFx(evs){
 }
 $("grid").onclick=e=>{
   const d=e.target.closest(".c");
-  if(!d||busy)return;if(forgeSettlementPending()){renderForgeSettlement();return;}
+  if(!d||busy)return;clearPrediction();if(forgeSettlementPending()){renderForgeSettlement();return;}
   const i=+d.dataset.i,c=g[i];
   if(isOff(i))return;
   const bp=blueprintSlotAt(i);if(bp){openBlueprintProject(bp.project.uid);return;}
@@ -4663,7 +4960,8 @@ $("grid").onclick=e=>{
   if(!c){
     if(heat[i]>0)say("過熱中，還要 "+heat[i]+" 步才能放置");
     else{
-      qFlip=qRects();flyIn(i,Q[0]);thud(.2);flyI=i;lead=150;
+      forgeDeliverPick=null;
+      qFlip=qRects();flyIn(i,Q[0]);thud(.2);if(typeof hapticPulse==='function')hapticPulse(10);flyI=i;lead=150;
       g[i]={k:'o',t:Q.shift(),m:0};Q.push(rollOre());
       fresh=i;say("");magicAt(i);auto(i);cool();
     }
@@ -4680,8 +4978,9 @@ function settle(){
 }
 function magicAt(i){
   if(!magicSet.has(i)||!g[i])return;
-  g[i].m=(g[i].m||0)+5;
-  say(forgeMessageText()+" ✨附魔 +1 層（額外售價 +5 金幣，賣出時結算）");
+  const bonus=5+(typeof petBonuses==='function'?petBonuses().enchantGold:0);
+  g[i].m=(g[i].m||0)+bonus;
+  say(forgeMessageText()+" ✨附魔 +1 層（額外售價 +"+bonus+" 金幣，賣出時結算）");
 }
 let forgeBlizzardJob=null;
 function cancelForgeBlizzard(){forgeBlizzardJob?.finish(false);}
@@ -4702,17 +5001,28 @@ function castForgeBlizzard(){
 
 
 /* 拖曳預覽：只讀取棋盤，不消耗材料 */
-let drag=null;
+let drag=null,forgeDeliverPick=null;
 const at=(x,y,sel)=>{
   const el=document.elementFromPoint(x,y);
   return el&&el.closest(sel);
 };
+function forgeWeaponMatchesOrder(w,o){
+  return !!(w&&o&&w.k==='w'&&!w.protected&&(o.c===null||o.c===w.c)&&w.t>=o.t);
+}
+function forgeWeaponMatchesAnyOrder(w){
+  return !!(w&&orders.some(o=>forgeWeaponMatchesOrder(w,o)));
+}
 function clearPrediction(){
-  document.querySelectorAll(".pv-use,.pv-forge,.pv-target,.pv-bad,.pv-sale").forEach(el=>{
-    el.classList.remove("pv-use","pv-forge","pv-target","pv-bad","pv-sale");
+  document.querySelectorAll(".pv-use,.pv-forge,.pv-target,.pv-bad,.pv-sale,.pv-crosshair,.pv-can-place,.pv-combo-5,.pv-chain-multi").forEach(el=>{
+    el.classList.remove("pv-use","pv-forge","pv-target","pv-bad","pv-sale","pv-crosshair","pv-can-place","pv-combo-5","pv-chain-multi");
   });
-  document.querySelectorAll(".forge-preview-label").forEach(el=>el.remove());
+  document.querySelectorAll(".forge-preview-label,.board-float-tag").forEach(el=>el.remove());
   $("prediction").hidden=true;
+}
+function highlightValidMoldCells(){
+  for(let idx=0;idx<30;idx++){
+    if(!isOff(idx)&&!cellBlock(idx)&&!g[idx]&&!(heat[idx]>0)&&moldMaterials(idx))markPrediction(idx,"pv-can-place");
+  }
 }
 function showPrediction(title,detail,bad=false){
   const box=$("prediction");
@@ -4760,16 +5070,17 @@ function predictMold(i,s){
 function mv(e){
   if(!drag)return;
   drag.distance=Math.max(drag.distance||0,Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY));
+  const px=e.clientX,py=e.clientY-(drag.offsetY||0);
   drag.gh.style.left=e.clientX+"px";
   drag.gh.style.top=e.clientY+"px";
   document.querySelectorAll(".hl,.hl2").forEach(o=>o.classList.remove("hl","hl2"));
   clearPrediction();
   const k=drag.kind;
-  if(k==="hand"&&hand?.k==="bp"){blueprintDragPreview(e);return;}
+  if(k==="hand"&&hand?.k==="bp"){blueprintDragPreview({clientX:px,clientY:py});return;}
 
   if(k==="w"||k==="p"||(k==="hand"&&hand&&hand.k==='w')){
     const w=k==="w"?g[drag.i]:k==="p"?pack[drag.i]:hand;
-    const od=at(e.clientX,e.clientY,".od");
+    const od=at(px,py,".od");
     if(od&&w){
       const o=orders[+od.dataset.k];
       const why=w.protected?'這把武器已受保護':o.c!==null&&o.c!==w.c
@@ -4783,23 +5094,26 @@ function mv(e){
       );
       return;
     }
-    if(at(e.clientX,e.clientY,'#pack')){
+    if(at(px,py,'#pack')){
       const full=!pack.slice(0,packCap()).some(x=>!x),locked=!packCap();
       showPrediction(locked?'武器箱尚未解鎖':full?'武器箱已滿':'放開收進武器箱',locked?'升級武器箱技能即可解鎖':full?'請先取出箱內武器':'點擊箱子可取到手持欄，再放回棋盤',locked||full);
     }else if(k==='hand'){
-      const cell=at(e.clientX,e.clientY,'.c');
-      if(cell){const i=+cell.dataset.i,why=isOff(i)?'這格尚未開放':cellBlock(i)|| (g[i]?'這格已有物件':heat[i]>0?'這格仍在過熱':'');markPrediction(i,why?'pv-bad':'pv-target');showPrediction(why?'無法放置':'放開放回棋盤',why||'保留武器的品質、鑽石與魔法加成',!!why);}
+      const cell=at(px,py,'.c');
+      if(cell){const i=+cell.dataset.i,why=isOff(i)?'這格尚未開放':cellBlock(i)|| (g[i]?'這格已有物件':heat[i]>0?'這格仍在過熱':'');if(drag.isTouch)markPrediction(i,'pv-crosshair');markPrediction(i,why?'pv-bad':'pv-target');showPrediction(why?'無法放置':'放開放回棋盤',why||'保留武器的品質、鑽石與魔法加成',!!why);}
       else showPrediction('拖到棋盤、客人或武器箱','空格可放置；客人可出售；箱子可收納');
     }else showPrediction('拖到客人或武器箱','客人可出售；箱子可收納');
     return;
   }
 
-  const d=at(e.clientX,e.clientY,".c");
+  const h=k==="hand"?hand:null;
+  if(k==="mold"||h?.k==='m')highlightValidMoldCells();
+  const d=at(px,py,".c");
   if(!d){
     showPrediction("拖到棋盤查看放置結果","金框＝消耗材料；紫框＝參與鍛造；綠框＝放置位置");
     return;
   }
-  const i=+d.dataset.i,h=k==="hand"?hand:null;
+  const i=+d.dataset.i;
+  if(drag.isTouch)markPrediction(i,"pv-crosshair");
   let why=isOff(i)?"這格尚未在教學中開放":cellBlock(i);
   if(h&&h.k==='ess'){const blocked=isOff(i)||frozen.has(i)||leaves.has(i)||elementTiles.get(i)===h.element;markPrediction(i,blocked?'pv-bad':'pv-target');showPrediction(blocked?'無法附魔':'放開設置'+elementName(h.element)+'屬性附魔格',blocked?'冰凍、落葉與同屬性格不能使用；精華會保留。':'當天有效，藍圖不會蓋掉效果，武器在此生成時取得屬性。',blocked);return;}
   if(h&&h.k==='l'){
@@ -4854,6 +5168,10 @@ function mv(e){
       +"礦 → "+NM[r.mat.t]+(s===3?"鑽石":TY[s]+"胚");
     if(r.weapons.length){
       markForgeOutputs(r.weapons);
+      if(r.weapons.length>=2){
+        const el=$("grid").children[i];
+        if(el){el.classList.add("pv-chain-multi");const tag=document.createElement("span");tag.className="board-float-tag";tag.textContent="連鎖×"+r.weapons.length;el.appendChild(tag);}
+      }
       const names=r.weapons.map(w=>NM[w.t]+"級"+WN[w.c]+"（"+materialNote(w)+"）"
         +(w.b?"（鑽石 +"+Math.round(w.b*100)+"%）":"")
         +(w.m?"（魔法 +"+w.m+"）":"")).join("、");
@@ -4880,9 +5198,10 @@ function mv(e){
   );
 }
 function startDrag(e,kind,i,html,src){
+  const isTouch=e.pointerType==="touch",offsetY=isTouch?46:0;
   const gh=document.createElement("div");
-  gh.className="drag";gh.innerHTML=html;document.body.appendChild(gh);
-  drag={kind,i,gh,startX:e.clientX,startY:e.clientY,distance:0};src.style.opacity=.35;mv(e);
+  gh.className="drag"+(isTouch?" is-touch-drag":"");gh.innerHTML=html;document.body.appendChild(gh);
+  drag={kind,i,gh,startX:e.clientX,startY:e.clientY,distance:0,isTouch,offsetY};src.style.opacity=.35;mv(e);
   document.addEventListener("pointermove",mv);
   document.addEventListener("pointerup",up);
   document.addEventListener("pointercancel",up);
@@ -4930,30 +5249,45 @@ function dropOn(kind,x,y){
 }
 function up(e){
   if(!drag)return;
-  const {kind,i,gh,distance}=drag;drag=null;gh.remove();clearPrediction();
+  const {kind,i,gh,distance,offsetY}=drag;drag=null;gh.remove();clearPrediction();
   document.querySelectorAll(".hl,.hl2").forEach(o=>o.classList.remove("hl","hl2"));
   document.removeEventListener("pointermove",mv);
   document.removeEventListener("pointerup",up);
   document.removeEventListener("pointercancel",up);
   if(e.type!=="pointerup"){render();return}
-  const x=e.clientX,y=e.clientY;
+  const x=e.clientX,y=e.clientY-(offsetY||0);
   if(kind==="w"||kind==="p"||(kind==="hand"&&hand&&hand.k==='w')){
     const w=kind==="w"?g[i]:kind==="p"?pack[i]:hand;
     if(!w){render();return}
-    if(kind==="w"&&(distance||0)<=8){const cell=at(x,y,".c");if(cell&&+cell.dataset.i===i){render();openCraftedWeapon(w,"棋盤上的武器");return;}}
+    if(kind==="w"&&(distance||0)<=8){
+      const cell=at(e.clientX,e.clientY,".c");
+      if(cell&&+cell.dataset.i===i){
+        if(forgeWeaponMatchesAnyOrder(w)&&!(forgeDeliverPick?.kind==='w'&&forgeDeliverPick.i===i)){
+          forgeDeliverPick={kind:'w',i};render();say("已選取 "+itemName(w)+"：點擊上方亮起訂單即可快速成交（再點一次武器看詳情）");return;
+        }
+        forgeDeliverPick=null;render();openCraftedWeapon(w,"棋盤上的武器");return;
+      }
+    }
+    if(kind==="hand"&&(distance||0)<=8&&forgeWeaponMatchesAnyOrder(w)){
+      forgeDeliverPick=forgeDeliverPick?.kind==='hand'?null:{kind:'hand'};
+      render();if(forgeDeliverPick)say("已選取手持武器：點擊上方亮起訂單即可快速成交");return;
+    }
+    forgeDeliverPick=null;
     const clr=kind==="w"?()=>{g[i]=null}:kind==="p"?()=>{pack[i]=null}:()=>{hand=null};
     const bpCell=at(x,y,".c");if(bpCell&&blueprintSlotAt(+bpCell.dataset.i)){fillBlueprint(+bpCell.dataset.i,w,clr);return;}
     const od=at(x,y,".od");
     if(od){
-      if(sellW(w,+od.dataset.k,clr))settle();else render();
+      if(sellW(w,+od.dataset.k,clr)){if(typeof hapticPulse==='function')hapticPulse(20);settle();}else render();
       return;
     }
     if(kind!=='p'&&at(x,y,'#pack')){storeWeapon(w,clr);return;}
     if(kind==='hand'){dropOn(kind,x,y);return;}
     render();return;
   }
+  forgeDeliverPick=null;
   dropOn(kind,x,y);
 }
+$("prediction").onclick=()=>clearPrediction();
 
 $("grid").addEventListener("pointerdown",e=>{
   if(busy||e.button>0)return;
@@ -5029,9 +5363,31 @@ function resetRunState(mode,opt){
   clearPrediction();$("ov").style.display="none";newDay();
 }
 $("orders").onclick=e=>{
-  const c=e.target.closest(".od");if(!c||c.classList.contains("odg")||busy||day===0)return;
-  const k=+c.dataset.k;
-  confirmBox("取消這位客人的訂單？",guestPreferenceText(orders[k],false)+" 取消訂單會扣 1 點生命（目前 "+lives+" 條）。","取消訂單",()=>cancelOrder(k));
+  const c=e.target.closest(".od");if(!c||c.classList.contains("odg")||busy||forgeSettlementPending())return;
+  const k=+c.dataset.k,o=orders[k];if(!o)return;
+  let chosen=null;
+  if(forgeDeliverPick){
+    const w=forgeDeliverPick.kind==='w'?g[forgeDeliverPick.i]:hand;
+    const clr=forgeDeliverPick.kind==='w'?()=>{g[forgeDeliverPick.i]=null}:()=>{hand=null};
+    if(forgeWeaponMatchesOrder(w,o))chosen={w,clr};
+  }
+  if(!chosen){
+    const candidates=[];
+    g.forEach((w,idx)=>{if(forgeWeaponMatchesOrder(w,o))candidates.push({w,clr:()=>{g[idx]=null}});});
+    if(forgeWeaponMatchesOrder(hand,o))candidates.push({w:hand,clr:()=>{hand=null}});
+    if(candidates.length===1||(candidates.length>1&&c.classList.contains("is-match"))){
+      candidates.sort((a,b)=>salePrice(b.w,o)-salePrice(a.w,o));
+      chosen=candidates[0];
+    }
+  }
+  if(chosen&&sellW(chosen.w,k,chosen.clr)){
+    forgeDeliverPick=null;
+    if(typeof hapticPulse==='function')hapticPulse(20);
+    settle();return;
+  }
+  if(forgeDeliverPick){say("這把武器不符合該客人需求");return;}
+  if(day===0)return;
+  confirmBox("取消這位客人的訂單？",guestPreferenceText(o,false)+" 取消訂單會扣 1 點生命（目前 "+lives+" 條）。","取消訂單",()=>cancelOrder(k));
 };
 function toggleMute(){
   muted=!muted;
@@ -5526,7 +5882,11 @@ function forecastMaterials(source,at,item){
 }
 function previewForgeMaterial(i,t){
  if(!sk('mm')){markPrediction(i,'pv-target');showPrediction('放置'+NM[t]+'礦','學習合成大師後可合成升階。');return;}
- const forecast=forecastMaterials(g,i,{k:'o',t,m:(hand?.k==='o'?hand.m||0:0)+(magicSet.has(i)?5:0)});forecast.consumed.forEach(j=>markPrediction(j,'pv-use'));forecast.groups.forEach((b,k)=>{const cell=$('grid').children[b.target];if(!cell)return;cell.classList.add('pv-target');const label=document.createElement('span');label.className='forge-preview-label';label.textContent=(k+1)+' · '+NM[b.tier]+'礦';cell.appendChild(label);});markPrediction(i,'pv-target');
+ const forecast=forecastMaterials(g,i,{k:'o',t,m:(hand?.k==='o'?hand.m||0:0)+(magicSet.has(i)?5:0)}),has5=forecast.steps.some(s=>s.cells.length>=5),multi=forecast.steps.length>=2;
+ forecast.consumed.forEach(j=>markPrediction(j,'pv-use'));
+ forecast.groups.forEach((b,k)=>{const cell=$('grid').children[b.target];if(!cell)return;cell.classList.add('pv-target');if(has5)cell.classList.add('pv-combo-5');if(multi)cell.classList.add('pv-chain-multi');const label=document.createElement('span');label.className='forge-preview-label';label.textContent=(k+1)+' · '+NM[b.tier]+'礦';cell.appendChild(label);});
+ markPrediction(i,'pv-target');
+ if(has5||multi){const origin=$('grid').children[i];if(origin){origin.classList.add(has5?'pv-combo-5':'pv-chain-multi');const tag=document.createElement('span');tag.className='board-float-tag';tag.textContent=has5?'5連+2':'連鎖×'+forecast.steps.length;origin.appendChild(tag);}}
  showPrediction(forecast.steps.length?'連鎖 '+forecast.steps.length+' 次 · 最後 '+forecast.groups.length+' 顆':'放置'+NM[t]+'礦',forecast.steps.length?forecast.groups.map(b=>NM[b.tier]+'礦 → 第'+(b.target+1)+'格').join('、'):'尚未達三顆相連。');
 }
 $('grid').addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||drag||busy)return;const cell=e.target.closest('.c');if(!cell)return;const i=+cell.dataset.i;if(!g[i]&&!heat[i]&&!cellBlock(i))previewForgeMaterial(i,Q[0]);});
@@ -5557,8 +5917,8 @@ function recordFestival(event,item=null,count=1){
  if(row.season===1){if(event==='weapon'&&item.t>=1)goal=0;if(event==='food'&&kitchenDishStats(item).aroma>=need)goal=1;}
  if(row.season===2){if(event==='burn')goal=0;if(event==='food'&&kitchenDishStats(item).taste>=need)goal=1;}
  if(row.season===3){if(event==='weapon'&&item.t>=2)goal=0;if(event==='food'&&kitchenDishStats(item).fullness>=need)goal=1;}
- if(goal>=0)row.progress[goal]=Math.min(festivalGoal(row,goal),row.progress[goal]+Math.max(0,Math.floor(count)));
- if(festivalComplete(row)&&!row.notified){row.notified=true;toast('🎪 '+SEASON_FESTIVALS[row.season].name+'目標完成！'+(day>=row.start+2?'可從城鎮季節資訊領獎。':'第 '+(row.start+2)+' 天開放領獎。'));}
+ if(goal>=0){const before=row.progress[goal];row.progress[goal]=Math.min(festivalGoal(row,goal),row.progress[goal]+Math.max(0,Math.floor(count)));if(row.progress[goal]>before&&!festivalComplete(row)&&typeof showMicroMilestoneBanner==='function')showMicroMilestoneBanner('🎪 '+SEASON_FESTIVALS[row.season].name+' · '+row.progress[goal]+'/'+festivalGoal(row,goal));}
+ if(festivalComplete(row)&&!row.notified){row.notified=true;toast('🎪 '+SEASON_FESTIVALS[row.season].name+'目標完成！'+(day>=row.start+2?'可從城鎮季節資訊領獎。':'第 '+(row.start+2)+' 天開放領獎。'));if(typeof showMicroMilestoneBanner==='function')showMicroMilestoneBanner('🎪 '+SEASON_FESTIVALS[row.season].name+' 目標完成！');}
 }
 function festivalRewardText(season,tier=festivalNextTier(season)){const f=SEASON_FESTIVALS[season],d=DECOR_BY_ID.get(f.gift);return f.gold+' 金幣＋'+(d?.name||'節慶裝飾')+'＋'+tier+'星紀念章';}
 function claimFestival(start){
@@ -5988,6 +6348,7 @@ function landmarkBonuses(){
 function contractBonuses(){
  const m=ensureWorkshopMomentum(),hl=day>0&&m.dailyDay===day?m.headlineId:null,dc=day>0&&m.dailyDay===day?m.dailyChoice:null,lm=landmarkBonuses();
  const wb=typeof townWingBonuses==='function'?townWingBonuses():{forgeSale:0,kitchenSale:0,battleAtk:0,battleDef:0};
+ const pb=typeof petBonuses==='function'?petBonuses():{forgeSale:0,kitchenSale:0,expAtk:0,expDef:0,kitchenFresh:0};
  const winterSale=activeRunMode()==='eternal_winter'?.35:0;
  return {
   emberTemper:hasContract('ember_temper'),
@@ -5996,15 +6357,15 @@ function contractBonuses(){
   saleFever:hasContract('artisan_gild')?10:0,
   forgeHeatDelta:(hasContract('cool_breeze')?8:0)+(hl==='leyline_heat'&&dc==='a'?8:0)+lm.forgeHeatReduce,
   kitchenHeatDelta:hasContract('cool_breeze')?2:0,
-  kitchenFreshBonus:(hasContract('cool_breeze')?8:0)+lm.kitchenFreshBonus,
-  battleAtk:(hasContract('war_forge')?.18:0)+(hl==='guild_bounty'&&dc==='a'?.15:0)+lm.battleAtk+wb.battleAtk,
-  battleDef:(hasContract('war_forge')?.15:0)+lm.battleDef+wb.battleDef,
+  kitchenFreshBonus:(hasContract('cool_breeze')?8:0)+lm.kitchenFreshBonus+pb.kitchenFresh,
+  battleAtk:(hasContract('war_forge')?.18:0)+(hl==='guild_bounty'&&dc==='a'?.15:0)+lm.battleAtk+wb.battleAtk+pb.expAtk,
+  battleDef:(hasContract('war_forge')?.15:0)+lm.battleDef+wb.battleDef+pb.expDef,
   expeditionGold:hl==='guild_bounty'&&dc==='a'?.20:0,
   forgeCraftGold:hasContract('war_forge')?15:0,
   shopExtra:hasContract('bountiful_hearth')?1:0,
   feverDuration:hasContract('bountiful_hearth')?7:5,
-  dailyForgeSale:(hl==='gem_caravan'&&dc==='a'?.12:0)+(hl==='harvest_fair'&&dc==='a'?.15:0)+winterSale+lm.forgeSale+lm.fountainSale+wb.forgeSale,
-  dailyKitchenSale:(hl==='food_critic'&&dc==='a'?.22:0)+(hl==='harvest_fair'&&dc==='a'?.15:0)+winterSale+lm.kitchenSale+lm.fountainSale+wb.kitchenSale
+  dailyForgeSale:(hl==='gem_caravan'&&dc==='a'?.12:0)+(hl==='harvest_fair'&&dc==='a'?.15:0)+winterSale+lm.forgeSale+lm.fountainSale+wb.forgeSale+pb.forgeSale,
+  dailyKitchenSale:(hl==='food_critic'&&dc==='a'?.22:0)+(hl==='harvest_fair'&&dc==='a'?.15:0)+winterSale+lm.kitchenSale+lm.fountainSale+wb.kitchenSale+pb.kitchenSale
  };
 }
 
@@ -6037,7 +6398,7 @@ function kitchenSaleMomentumBonus(w,o){
 
 function addWorkshopFever(kind,amount){
  if(day<1||amount<=0)return;
- const m=ensureWorkshopMomentum(),lm=landmarkBonuses(),modeMult=m.mode==='sprint9'?1.35:1,lmMult=kind==='kitchen'?lm.kitchenFeverMult:lm.forgeFeverMult,delta=Math.round(amount*modeMult*lmMult);
+ const m=ensureWorkshopMomentum(),lm=landmarkBonuses(),pb=typeof petBonuses==='function'?petBonuses():{forgeFever:0,kitchenFever:0},modeMult=m.mode==='sprint9'?1.35:1,lmMult=kind==='kitchen'?lm.kitchenFeverMult:lm.forgeFeverMult,petMult=1+(kind==='kitchen'?pb.kitchenFever:pb.forgeFever),delta=Math.round(amount*modeMult*lmMult*petMult);
  if(kind==='kitchen'){
   if(m.kitchenFeverTurns>0)return;
   const before=m.kitchenFever;
@@ -6710,7 +7071,7 @@ const FISH_BAITS=[
  {id:'magnet',icon:'🧲',name:'磁力誘餌',cost:45,desc:'軌道出現🎁漂流寶箱區'}
 ];
 let townZone='center',townWingModalMode=null,museumTab='fish',tavernTab='today',lastFishBanner=null,fishBait='worm',digTool='pick';
-let fishGame={active:false,pos:50,dir:1,raf:0,lastTs:0,chestPos:74,speed:0.135};
+let fishGame={active:false,phase:'idle',biteReady:false,biteTimer:0,missTimer:0,holding:false,barPos:35,barVel:0,barSize:28,fishPos:50,fishVel:22,fishDir:1,fishTimer:0,dashLeft:0,progress:28,inZoneMs:0,totalMs:0,chestActive:false,chestPos:72,chestTimer:2200,chestHoldMs:0,targetFish:null,raf:0,lastTs:0};
 const newMuseumFish=new Set();
 
 let relicPuzzle={active:false,id:null,tiles:[],selected:-1,moves:0};
@@ -6807,13 +7168,20 @@ function createDailyDigBoard(){
  return pool.map(t=>({t,open:false,v:null}));
 }
 
+function rollDockMarket(){
+ const opts=[1.25,1,0.8];
+ return {local:opts[rnd(3)],harbor:opts[rnd(3)],imperial:opts[rnd(3)]};
+}
 function ensureTownWings(){
  const m=ensureWorkshopMomentum();
  if(!m.wings)m.wings=freshTownWings();
  const w=m.wings;
  if(day>0&&w.westDay!==day){w.westDay=day;w.westDigs=0;w.westFished=0;w.fishStreak=0;w.crossUsed=false;w.digBoard=createDailyDigBoard();}
  if(!Array.isArray(w.digBoard)||w.digBoard.length!==9)w.digBoard=createDailyDigBoard();
- if(day>0&&w.eastDay!==day){w.eastDay=day;w.eastBought=[];w.barterDone=false;w.haggleDone=false;w.haggleDisc=0;}
+ if(day>0&&w.eastDay!==day){w.eastDay=day;w.eastBought=[];w.barterDone=false;w.haggleDone=false;w.haggleDisc=0;w.haggleRound=0;w.hagglePatience=100;w.reqDone=false;w.dockMarket=rollDockMarket();}
+ if(!w.dockMarket)w.dockMarket=rollDockMarket();
+ if(w.haggleRound===undefined)w.haggleRound=w.haggleDone?3:0;
+ if(w.hagglePatience===undefined)w.hagglePatience=w.haggleDone?0:100;
  if(day>0&&w.regularDay!==day){
   w.regularDay=day;w.regularGifted=[];w.regularQuestDone=[];
   if((w.regulars?.bard||0)>=3){addWorkshopFever('forge',15);addWorkshopFever('kitchen',15);}
@@ -6972,7 +7340,9 @@ function renderTownWing(){
 
 function stopFishGame(){
  if(fishGame.raf&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(fishGame.raf);
- fishGame.active=false;fishGame.raf=0;
+ if(fishGame.biteTimer)clearTimeout(fishGame.biteTimer);
+ if(fishGame.missTimer)clearTimeout(fishGame.missTimer);
+ fishGame.active=false;fishGame.phase='idle';fishGame.biteReady=false;fishGame.holding=false;fishGame.raf=0;fishGame.biteTimer=0;fishGame.missTimer=0;
 }
 
 function resetTownWingSession(){
@@ -7002,85 +7372,222 @@ function closeTownWingModal(){
 function setFishBait(id){fishBait=id;renderTownWingModal();}
 function setDigTool(id){digTool=id;renderTownWingModal();}
 
+function pickFishingCandidate(quickOnly=false){
+ const w=ensureTownWings(),lm=landmarkBonuses(),rFx=relicPassiveBonuses(),pb=typeof petBonuses==='function'?petBonuses():{fishRare:0};
+ const si=townVisualSeason(),night=isSandboxNight();
+ const isEternalWinter=typeof activeRunMode==='function'&&activeRunMode()==='eternal_winter';
+ const anyTime=isEternalWinter||(typeof activeRunScope==='function'&&activeRunScope()!=='both');
+ const pool=FISH_CATALOG.filter(f=>(isEternalWinter||f.season===si)&&(anyTime||f.night===night));
+ if(quickOnly){
+  const commons=pool.filter(f=>f.rarity===0);
+  const list=commons.length?commons:pool;
+  return list[rnd(list.length)]||FISH_CATALOG[0];
+ }
+ const baitBonus=fishBait==='star'?.28:0;
+ const roll=Math.random()+lm.westRareBonus*.35+baitBonus+(w.fishStreak||0)*.04+(rFx.rare||0)+(pb.fishRare||0);
+ const targetR=roll>.92?2:roll>.56?1:0;
+ const cands=pool.filter(f=>f.rarity===targetR);
+ const list=cands.length?cands:pool;
+ return list[rnd(list.length)]||FISH_CATALOG[0];
+}
+
+function setFishHolding(holding){
+ if(!fishGame.active||fishGame.phase!=='reel')return;
+ fishGame.holding=!!holding;
+ const btn=document.querySelector('#townWingBody .fish-hold-btn');
+ if(btn)btn.classList.toggle('is-holding',fishGame.holding);
+}
+
+function stepFishingFrame(dtMs){
+ if(!fishGame.active||fishGame.phase!=='reel')return 'idle';
+ const dt=Math.max(1,Math.min(50,dtMs))/1000;
+ const r=fishGame.targetFish?.rarity||0;
+ fishGame.barVel+=(fishGame.holding?260:-115)*dt;
+ fishGame.barVel=Math.max(-95,Math.min(115,fishGame.barVel));
+ fishGame.barPos+=fishGame.barVel*dt;
+ const maxBar=100-fishGame.barSize;
+ if(fishGame.barPos<=0){fishGame.barPos=0;if(fishGame.barVel<0)fishGame.barVel=0;}
+ if(fishGame.barPos>=maxBar){fishGame.barPos=maxBar;if(fishGame.barVel>0)fishGame.barVel=0;}
+ fishGame.fishTimer-=dtMs;
+ if(fishGame.fishTimer<=0){
+  fishGame.fishDir=Math.random()<.5?-1:1;
+  fishGame.fishTimer=r===0?1900+rnd(600):r===1?1400+rnd(600):1100+rnd(700);
+  if(r>=2&&Math.random()<.55)fishGame.dashLeft=450;
+ }
+ let spd=r===0?18:r===1?33:48;
+ if(fishGame.dashLeft>0){fishGame.dashLeft=Math.max(0,fishGame.dashLeft-dtMs);spd*=1.7;}
+ fishGame.fishPos+=fishGame.fishDir*spd*dt;
+ if(fishGame.fishPos<=4){fishGame.fishPos=4;fishGame.fishDir=1;}
+ if(fishGame.fishPos>=96){fishGame.fishPos=96;fishGame.fishDir=-1;}
+ const inZone=fishGame.fishPos>=fishGame.barPos&&fishGame.fishPos<=fishGame.barPos+fishGame.barSize;
+ fishGame.totalMs+=dtMs;
+ if(inZone){fishGame.inZoneMs+=dtMs;fishGame.progress=Math.min(100,fishGame.progress+24*dt);}
+ else{fishGame.progress=Math.max(0,fishGame.progress-18*dt);}
+ if(fishGame.chestActive){
+  fishGame.chestTimer-=dtMs;
+  if(fishGame.chestPos>=fishGame.barPos&&fishGame.chestPos<=fishGame.barPos+fishGame.barSize)fishGame.chestHoldMs+=dtMs;
+  if(fishGame.chestTimer<=0)fishGame.chestActive=false;
+ }
+ const barEl=document.querySelector('#townWingBody .fish-reel-zone'),fishEl=document.querySelector('#townWingBody .fish-reel-fish'),progEl=document.querySelector('#townWingBody .fish-progress-fill'),chestEl=document.querySelector('#townWingBody .fish-reel-chest'),chestFill=document.querySelector('#townWingBody .fish-chest-fill');
+ if(barEl){barEl.style.left=fishGame.barPos.toFixed(1)+'%';barEl.style.width=fishGame.barSize.toFixed(1)+'%';barEl.classList.toggle('is-catching',inZone);}
+ if(fishEl){fishEl.style.left=fishGame.fishPos.toFixed(1)+'%';fishEl.classList.toggle('is-dashing',fishGame.dashLeft>0);}
+ if(progEl){progEl.style.width=fishGame.progress.toFixed(1)+'%';progEl.classList.toggle('is-low',fishGame.progress<25);}
+ if(chestEl)chestEl.classList.toggle('is-gone',!fishGame.chestActive&&fishGame.chestHoldMs<900);
+ if(chestFill)chestFill.style.width=Math.min(100,Math.round(fishGame.chestHoldMs/900*100))+'%';
+ if(fishGame.progress>=100){
+  const cov=fishGame.totalMs>0?fishGame.inZoneMs/fishGame.totalMs:0;
+  const quality=cov>=.82?'perfect':cov>=.55?'good':'normal';
+  const hitChest=fishGame.chestHoldMs>=900;
+  const caughtFish=fishGame.targetFish;
+  const impact=fishGame.fishPos;
+  stopFishGame();
+  doWestFish(quality,hitChest,impact,false,caughtFish);
+  return 'caught';
+ }
+ if(fishGame.progress<=0){
+  stopFishGame();
+  const w=ensureTownWings(),bait=FISH_BAITS.find(b=>b.id===fishBait)||FISH_BAITS[0];
+  if(!sandboxSession){if(bait.cost>0&&coins>=bait.cost)coins-=bait.cost;w.westFished=(w.westFished||0)+1;w.fishStreak=0;}
+  toast('💥 魚線斷了！魚兒逃走了…');
+  renderTownWingModal();renderTownWing();render();saveNow();
+  return 'snapped';
+ }
+ return 'reeling';
+}
+
+function startFishingPhaseB(){
+ if(!fishGame.active)return;
+ if(fishGame.biteTimer)clearTimeout(fishGame.biteTimer);
+ if(fishGame.missTimer)clearTimeout(fishGame.missTimer);
+ fishGame.biteTimer=0;fishGame.missTimer=0;fishGame.biteReady=false;
+ fishGame.phase='reel';
+ const r=fishGame.targetFish?.rarity||0;
+ fishGame.barSize=(r===0?28:r===1?22:17)+(fishBait==='star'?4:0);
+ fishGame.barPos=Math.max(0,Math.min(100-fishGame.barSize,50-fishGame.barSize/2));
+ fishGame.barVel=0;fishGame.fishPos=50;fishGame.fishDir=Math.random()<.5?-1:1;fishGame.fishTimer=900;fishGame.dashLeft=0;
+ fishGame.progress=28;fishGame.inZoneMs=0;fishGame.totalMs=0;
+ fishGame.chestActive=fishBait==='magnet'||Math.random()<.25;
+ fishGame.chestPos=18+rnd(64);fishGame.chestTimer=2200;fishGame.chestHoldMs=0;
+ fishGame.lastTs=0;
+ renderTownWingModal();
+ if(typeof requestAnimationFrame==='function'){
+  const step=ts=>{
+   if(!fishGame.active||fishGame.phase!=='reel')return;
+   const dt=fishGame.lastTs?Math.min(48,ts-fishGame.lastTs):16;
+   fishGame.lastTs=ts;
+   const res=stepFishingFrame(dt);
+   if(res==='reeling')fishGame.raf=requestAnimationFrame(step);
+  };
+  fishGame.raf=requestAnimationFrame(step);
+ }
+}
+
 function startFishingCast(){
  const w=ensureTownWings();
  if(!sandboxSession&&w.westFished>=westFishingLimit()){toast('今日釣魚次數已用完。');return;}
  const bait=FISH_BAITS.find(b=>b.id===fishBait)||FISH_BAITS[0];
  if(!sandboxSession&&bait.cost>0&&coins<bait.cost){toast('金幣不足 '+bait.cost+'，無法使用「'+bait.name+'」。');return;}
  stopFishGame();
- fishGame.active=true;fishGame.pos=10;fishGame.dir=1;fishGame.lastTs=0;
- fishGame.chestPos=Math.random()<.5?24:76;
- fishGame.speed=0.125+Math.min(0.045,(w.fishStreak||0)*0.008);
- renderTownWingModal();
- if(typeof requestAnimationFrame==='function'){
-  const step=ts=>{
-   if(!fishGame.active)return;
-   const dt=fishGame.lastTs?Math.min(48,ts-fishGame.lastTs):16;
-   fishGame.lastTs=ts;
-   fishGame.pos+=fishGame.dir*dt*fishGame.speed;
-   if(fishGame.pos>=96){fishGame.pos=96;fishGame.dir=-1;}
-   if(fishGame.pos<=4){fishGame.pos=4;fishGame.dir=1;}
-   const bob=document.querySelector('#townWingBody .fish-bobber');
-   if(bob)bob.style.left=fishGame.pos.toFixed(1)+'%';
+ if(!sandboxSession){
+  fishGame.active=true;fishGame.phase='classic';fishGame.pos=10;fishGame.dir=1;fishGame.lastTs=0;
+  fishGame.chestPos=Math.random()<.5?24:76;
+  fishGame.speed=0.125+Math.min(0.045,(w.fishStreak||0)*0.008);
+  renderTownWingModal();
+  if(typeof requestAnimationFrame==='function'){
+   const step=ts=>{
+    if(!fishGame.active||fishGame.phase!=='classic')return;
+    const dt=fishGame.lastTs?Math.min(48,ts-fishGame.lastTs):16;
+    fishGame.lastTs=ts;
+    fishGame.pos+=fishGame.dir*dt*fishGame.speed;
+    if(fishGame.pos>=96){fishGame.pos=96;fishGame.dir=-1;}
+    if(fishGame.pos<=4){fishGame.pos=4;fishGame.dir=1;}
+    const bob=document.querySelector('#townWingBody .fish-bobber');
+    if(bob)bob.style.left=fishGame.pos.toFixed(1)+'%';
+    fishGame.raf=requestAnimationFrame(step);
+   };
    fishGame.raf=requestAnimationFrame(step);
-  };
-  fishGame.raf=requestAnimationFrame(step);
+  }
+  return;
  }
+ fishGame.active=true;fishGame.phase='bite';fishGame.biteReady=false;
+ fishGame.targetFish=pickFishingCandidate(false);
+ renderTownWingModal();
+ const waitMs=1100+rnd(1300);
+ fishGame.biteTimer=setTimeout(()=>{
+  if(!fishGame.active||fishGame.phase!=='bite')return;
+  fishGame.biteReady=true;
+  if(typeof hapticPulse==='function')hapticPulse([25,30,25]);
+  workshopToolSound('clean');
+  renderTownWingModal();
+  fishGame.missTimer=setTimeout(()=>{
+   if(!fishGame.active||fishGame.phase!=='bite')return;
+   stopFishGame();
+   toast('🐟 錯過咬鉤時機，魚兒脫鉤了！（未消耗魚餌與次數）');
+   renderTownWingModal();
+  },1100);
+ },waitMs);
 }
 
 function pullFishingLine(){
  if(!fishGame.active)return;
- const p=fishGame.pos,chestPos=fishGame.chestPos;
- stopFishGame();
- const perfW=fishBait==='star'?12:8.5,goodW=fishBait==='star'?27:22;
- const hitChest=fishBait==='magnet'&&Math.abs(p-chestPos)<=9;
- const quality=Math.abs(p-50)<=perfW?'perfect':Math.abs(p-50)<=goodW?'good':'normal';
- doWestFish(quality,hitChest,p);
+ if(fishGame.phase==='classic'){
+  const p=fishGame.pos,chestPos=fishGame.chestPos;
+  stopFishGame();
+  const perfW=fishBait==='star'?12:8.5,goodW=fishBait==='star'?27:22;
+  const hitChest=fishBait==='magnet'&&Math.abs(p-chestPos)<=9;
+  const quality=Math.abs(p-50)<=perfW?'perfect':Math.abs(p-50)<=goodW?'good':'normal';
+  doWestFish(quality,hitChest,p,false);
+  return;
+ }
+ if(fishGame.phase!=='bite')return;
+ if(!fishGame.biteReady){
+  stopFishGame();
+  toast('😅 太早拉竿了，魚還沒咬鉤！（未消耗魚餌與次數）');
+  renderTownWingModal();
+  return;
+ }
+ startFishingPhaseB();
 }
 
-function doWestFish(quality='normal',hitChest=false,impact=50){
+function doQuickFish(){
+ doWestFish('normal',false,50,true);
+}
+
+function doWestFish(quality='normal',hitChest=false,impact=50,quickOnly=false,forcedFish=null){
  const w=ensureTownWings(),lm=landmarkBonuses();
  if(!sandboxSession&&w.westFished>=westFishingLimit(lm)){toast('今日釣魚次數已用完。');return;}
  const bait=FISH_BAITS.find(b=>b.id===fishBait)||FISH_BAITS[0];
- if(!sandboxSession&&bait.cost>0){
+ if(!quickOnly&&!sandboxSession&&bait.cost>0){
   if(coins<bait.cost){toast('金幣不足 '+bait.cost+'，已改用免費蚯蚓。');fishBait='worm';}
   else coins-=bait.cost;
  }
  w.westFished=(w.westFished||0)+1;
- if(quality==='perfect'||quality==='good')w.fishStreak=Math.min(5,(w.fishStreak||0)+1);
- else w.fishStreak=0;
- const streakMult=1+(w.fishStreak||0)*0.1;
- const si=townVisualSeason(),night=isSandboxNight();
- const isEternalWinter=typeof activeRunMode==='function'&&activeRunMode()==='eternal_winter';
- const anyTime=isEternalWinter||(typeof activeRunScope==='function'&&activeRunScope()!=='both');
- const pool=FISH_CATALOG.filter(f=>(isEternalWinter||f.season===si)&&(anyTime||f.night===night||Math.random()<.28));
- const baitBonus=fishBait==='star'?.28:0;
- const qBonus=quality==='perfect'?.35:quality==='good'?.12:0;
- const qMult=quality==='perfect'?1.4:quality==='good'?1.15:1;
+ if(!quickOnly&&(quality==='perfect'||quality==='good'))w.fishStreak=Math.min(5,(w.fishStreak||0)+1);
+ else if(!quickOnly)w.fishStreak=0;
+ const streakMult=quickOnly?1:1+(w.fishStreak||0)*0.1;
  const rFx=relicPassiveBonuses();
- const roll=Math.random()+lm.westRareBonus*.35+qBonus+baitBonus+(w.fishStreak||0)*.04+(rFx.rare||0);
- const targetR=roll>.92?2:roll>.56?1:0;
- const cands=pool.filter(f=>f.rarity===targetR);
- const fish=(cands.length?cands:pool)[rnd((cands.length?cands:pool).length)]||FISH_CATALOG[0];
+ const fish=forcedFish||pickFishingCandidate(quickOnly);
  const baseCm=22+fish.rarity*28;
  const cm=Math.round(baseCm+rnd(26)+(quality==='perfect'?18:quality==='good'?8:0));
+ const qMult=quickOnly?1:quality==='perfect'?1.4:quality==='good'?1.15:1;
  const reward=Math.round(fish.gold*lm.westRewardMult*(1+(rFx.westGold||0))*qMult*streakMult);
  coins+=reward;
  const reg=registerMuseumItem('fish',fish.id,cm);
  let extra='';
  const forgeOn=typeof isForgeEnabled!=='function'||isForgeEnabled();
  const kitchenOn=typeof isKitchenEnabled!=='function'||isKitchenEnabled();
- if(hitChest){
+ if(!quickOnly&&hitChest){
   const cg=110+rnd(60);coins+=cg;
   if(forgeOn){bag.push({k:'u'});extra='🎁 磁力撈獲漂流寶箱（💰'+cg+'＋礦石升級）';}
   else{if(!kitchen)kitchen=freshKitchen();kitchen.bag.push({k:'u'});extra='🎁 磁力撈獲漂流寶箱（💰'+cg+'＋精選食材券）';}
- }else if(quality==='perfect'||fish.rarity>=2||Math.random()<.22){
+ }else if(!quickOnly&&(quality==='perfect'||fish.rarity>=2||Math.random()<.22)){
   if(forgeOn&&(!kitchenOn||Math.random()<.5)){const e=ELEMENT_IDS[rnd(ELEMENT_IDS.length)];seedStock[e]=(seedStock[e]||0)+1;extra='＋1 顆'+ELEMENTS[e].name+'花種';}
   else if(kitchenOn){if(!kitchen)kitchen=freshKitchen();kitchen.bag.push({k:'o',t:Math.min(3,1+fish.rarity)});extra='＋高階鮮魚食材入廚房';}
  }
- const qTag=quality==='perfect'?'🌟 完美起竿！':quality==='good'?'✨ 漂亮起竿！':'🎣 成功起竿！';
+ const qTag=quickOnly?'⚡ 快速起竿：':quality==='perfect'?'🌟 完美起竿！':quality==='good'?'✨ 漂亮起竿！':'🎣 成功起竿！';
  lastFishBanner={id:fish.id,icon:fish.icon,name:fish.name,cm,qTag,reward,isNew:reg.isNew,isRecord:reg.isRecord,extra,rarity:fish.rarity,streak:w.fishStreak||0};
  workshopToolSound('upgrade');
+ if(typeof hapticPulse==='function')hapticPulse(quality==='perfect'?[18,35,24]:20);
  toast(qTag+'「'+fish.name+'」'+cm+'cm · 💰'+reward+(reg.isNew?'（✨ 博物館新登錄！）':reg.isRecord?'（👑 刷新最長紀錄！）':'')+(extra?' · '+extra:''));
  renderTownWingModal({perfectCatch:quality==='perfect'?impact:null,newCatch:reg.isNew});renderTownWing();render();if($('townP').style.display==='flex')renderTown();saveNow();
 }
@@ -7178,19 +7685,75 @@ function doWestExcavate(){
  toast('今日 3×3 遺跡已全數發掘完畢，明天會發現全新遺跡！');
 }
 
-function doCaravanHaggle(){
+function doCaravanHaggle(action='mild'){
  const w=ensureTownWings();
- if(!sandboxSession&&w.haggleDone){toast('今日已經和旅商議價過了！');return;}
- w.haggleDone=true;
- if(Math.random()<.68){
-  w.haggleDisc=.15;
+ if(!sandboxSession){
+  if(w.haggleDone){toast('今日已經和旅商議價過了！');return false;}
+  w.haggleDone=true;
+  if(Math.random()<.68){
+   w.haggleDisc=.15;
+   workshopToolSound('upgrade');
+   toast('🤝 殺價成功！旅商爽快給予今日全場額外 -15% 折扣！');
+  }else{
+   w.haggleDisc=0;
+   toast('😅 旅商笑著搖頭：「這已經是成本價啦！」（明天再試試手氣）');
+  }
+  renderTownWingModal();saveNow();return true;
+ }
+ if(action==='lock'){
+  w.haggleDone=true;
+  workshopToolSound('clean');
+  toast('🤝 見好就收！鎖定今日全場額外 -'+Math.round((w.haggleDisc||0)*100)+'% 折扣！');
+  renderTownWingModal();saveNow();return true;
+ }
+ w.haggleRound=(w.haggleRound||0)+1;
+ const bold=action==='bold',chance=bold?.55:.90,gain=bold?.14:.06,pOk=bold?40:20,pFail=bold?55:30;
+ if(Math.random()<chance){
+  w.haggleDisc=Math.min(.30,Math.round(((w.haggleDisc||0)+gain)*100)/100);
+  w.hagglePatience=Math.max(0,(w.hagglePatience??100)-pOk);
   workshopToolSound('upgrade');
-  toast('🤝 殺價成功！旅商爽快給予今日全場額外 -15% 折扣！');
+  if(typeof hapticPulse==='function')hapticPulse(15);
+  toast('🤝 議價成功！目前折扣 -'+Math.round(w.haggleDisc*100)+'%');
  }else{
-  w.haggleDisc=0;
-  toast('😅 旅商笑著搖頭：「這已經是成本價啦！」（明天再試試手氣）');
+  w.hagglePatience=Math.max(0,(w.hagglePatience??100)-pFail);
+  toast('😅 旅商皺起眉頭，耐心下降了！');
+ }
+ if(w.hagglePatience<=0){
+  w.haggleDisc=0;w.haggleDone=true;
+  toast('💢 旅商失去耐心，今日議價破局（折扣歸零）！');
+ }else if(w.haggleRound>=3||w.haggleDisc>=.30){
+  w.haggleDone=true;
+  toast('✨ 三輪議價完成！今日全場額外 -'+Math.round(w.haggleDisc*100)+'% 折扣生效中！');
  }
  renderTownWingModal();saveNow();
+ return true;
+}
+
+function dailyCaravanRequisition(){
+ const forgeOn=typeof isForgeEnabled!=='function'||isForgeEnabled();
+ const kitchenOn=typeof isKitchenEnabled!=='function'||isKitchenEnabled();
+ const opts=[];
+ const seedKey=ELEMENT_IDS[(Math.max(1,day)-1)%ELEMENT_IDS.length];
+ if(forgeOn)opts.push({id:'seed',label:'🌱 1 顆'+ELEMENTS[seedKey].name+'花種',desc:'換取 💰180＋元素精華',check:()=>(seedStock[seedKey]||0)>=1,consume:()=>{seedStock[seedKey]--;},reward:()=>{coins+=180;const e=ELEMENT_IDS[rnd(ELEMENT_IDS.length)];bag.push({k:'ess',element:e});return '💰180＋'+ELEMENTS[e].name+'精華';}});
+ if(forgeOn)opts.push({id:'forge_bag',label:'⚒ 1 件冶煉道具箱物資',desc:'換取 💰190＋雙工坊狂熱 +35%',check:()=>bag.length>=1,consume:()=>{bag.pop();},reward:()=>{coins+=190;addWorkshopFever('forge',35);if(kitchenOn)addWorkshopFever('kitchen',35);return '💰190＋雙狂熱 +35%';}});
+ if(kitchenOn)opts.push({id:'kitchen_bag',label:'🍲 1 件廚房道具箱物資',desc:'換取 💰200＋雙工坊狂熱 +35%',check:()=>!!(kitchen&&kitchen.bag.length>=1),consume:()=>{kitchen.bag.pop();},reward:()=>{coins+=200;if(forgeOn)addWorkshopFever('forge',35);addWorkshopFever('kitchen',35);return '💰200＋雙狂熱 +35%';}});
+ if(!opts.length)opts.push({id:'gold_order',label:'📜 商隊急件委託（免費登記）',desc:'換取 💰160',check:()=>true,consume:()=>{},reward:()=>{coins+=160;return '💰160';}});
+ return opts[(Math.max(1,day)-1)%opts.length];
+}
+
+function fulfillCaravanRequisition(){
+ const w=ensureTownWings();
+ if(w.reqDone){toast('今日急需徵購單已完成！');return false;}
+ const req=dailyCaravanRequisition();
+ if(!req.check()){toast('目前尚未持有「'+req.label+'」。');return false;}
+ req.consume();
+ w.reqDone=true;
+ const rewardTxt=req.reward();
+ workshopToolSound('upgrade');
+ if(typeof hapticPulse==='function')hapticPulse(20);
+ toast('📜 完成旅商急需徵購！獲得 '+rewardTxt+'！');
+ renderTownWingModal();render();if($('townP').style.display==='flex')renderTown();saveNow();
+ return true;
 }
 
 function activeCaravanTheme(){
@@ -7298,23 +7861,31 @@ function claimRegularQuest(regId){
  renderTownWingModal();render();if($('townP').style.display==='flex')renderTown();saveNow();
 }
 
-function dispatchTradeShipment(routeId){
+let dockStrategy='steady';
+function setDockStrategy(s){if(['steady','escort','venture'].includes(s)){dockStrategy=s;renderTownWingModal();}}
+function dispatchTradeShipment(routeId,strategy=dockStrategy){
  const w=ensureTownWings(),eastLv=buildingLandmarkTier('east_post'),rt=TRADE_ROUTES.find(x=>x.id===routeId);
- if(!rt||w.shipment)return;
- if(eastLv<rt.minLv){toast('需要東側「皇家旅商驛站」達 Lv '+rt.minLv+' 才能開啟此航線。');return;}
- if(!sandboxSession&&coins<rt.cost){toast('金幣不足 '+rt.cost+'。');return;}
- if(!sandboxSession)coins-=rt.cost;
- w.shipment={id:rt.id,cost:rt.cost,returnDay:day+rt.days};
+ if(!rt||w.shipment)return false;
+ if(eastLv<rt.minLv){toast('需要東側「皇家旅商驛站」達 Lv '+rt.minLv+' 才能開啟此航線。');return false;}
+ const activeStrat=sandboxSession?strategy:'steady';
+ const costMult=activeStrat==='escort'?1.2:1,actualCost=Math.round(rt.cost*costMult);
+ if(!sandboxSession&&coins<actualCost){toast('金幣不足 '+actualCost+'。');return false;}
+ if(!sandboxSession)coins-=actualCost;
+ const marketMult=sandboxSession&&w.dockMarket&&w.dockMarket[rt.id]?w.dockMarket[rt.id]:1;
+ w.shipment={id:rt.id,baseCost:rt.cost,cost:actualCost,returnDay:day+rt.days,strategy:activeStrat,marketMult,pendingEvent:null,eventResolved:false};
  workshopToolSound('upgrade');
  toast(rt.icon+' 已派遣「'+rt.name+'」出發！第 '+w.shipment.returnDay+' 天可回東側驛站領取暴利回報！');
  renderTownWingModal();renderTownWing();render();if($('townP').style.display==='flex')renderTown();saveNow();
+ return true;
 }
 
-function claimTradeShipment(){
- const w=ensureTownWings(),lm=landmarkBonuses(),rFx=relicPassiveBonuses();
- if(!w.shipment||day<w.shipment.returnDay)return;
+function finishTradePayout(extraMult=1,extraCoins=0,extraNote=''){
+ const w=ensureTownWings(),lm=landmarkBonuses(),rFx=relicPassiveBonuses(),pb=typeof petBonuses==='function'?petBonuses():{trade:0};
  const rt=TRADE_ROUTES.find(x=>x.id===w.shipment.id)||TRADE_ROUTES[0];
- const payout=Math.round(w.shipment.cost*rt.baseMult*(lm.eastTradeMult||1)*(1+(rFx.trade||0)));
+ const stratMult=w.shipment.strategy==='escort'?1.20:w.shipment.strategy==='venture'?1.35:1;
+ const marketMult=w.shipment.marketMult||1;
+ const baseInput=w.shipment.baseCost||w.shipment.cost;
+ const payout=Math.round(baseInput*rt.baseMult*stratMult*marketMult*extraMult*(lm.eastTradeMult||1)*(1+(rFx.trade||0)+(pb.trade||0)))+extraCoins;
  coins+=payout;
  let bonusTxt='';
  if(rt.id==='local'){bag.push({k:'u'});bonusTxt='＋礦石升級道具';}
@@ -7322,8 +7893,48 @@ function claimTradeShipment(){
  else{bag.push({k:'ess',element:ELEMENT_IDS[rnd(ELEMENT_IDS.length)]});pendingChests++;bonusTxt='＋元素精華＋營業寶箱 ×1';}
  w.shipment=null;
  workshopToolSound('upgrade');
- toast('🎉 跨城商隊滿載而歸！獲得 💰'+payout+bonusTxt+'！');
+ if(typeof hapticPulse==='function')hapticPulse(20);
+ toast('🎉 跨城商隊滿載而歸！獲得 💰'+payout+bonusTxt+(extraNote?'（'+extraNote+'）':'')+'！');
  renderTownWingModal();renderTownWing();render();if($('townP').style.display==='flex')renderTown();saveNow();
+ return payout;
+}
+
+function resolveShipmentEvent(choice){
+ const w=ensureTownWings();
+ if(!w.shipment||!w.shipment.pendingEvent)return false;
+ const ev=w.shipment.pendingEvent;
+ w.shipment.pendingEvent=null;w.shipment.eventResolved=true;
+ if(ev==='tailwind'){
+  if(choice===0)return finishTradePayout(1.15,0,'海風順行 +15%');
+  const e=ELEMENT_IDS[rnd(ELEMENT_IDS.length)];seedStock[e]=(seedStock[e]||0)+1;
+  return finishTradePayout(1,0,'順風帶回 '+ELEMENTS[e].name+'花種');
+ }
+ if(ev==='pirate'){
+  if(choice===0)return finishTradePayout(0.80,0,'繳交過路費保底 80%');
+  if(Math.random()<0.55){pendingChests++;return finishTradePayout(1,0,'突圍成功＋營業寶箱 ×1');}
+  return finishTradePayout(0.65,0,'突圍受損 -35% 貨款');
+ }
+ if(choice===0){
+  const rel=RELIC_CATALOG[rnd(RELIC_CATALOG.length)];const gain=1+rnd(2);registerRelicShard(rel.id,gain);
+  return finishTradePayout(1,0,'打撈 '+rel.name+' 碎片 +'+gain);
+ }
+ return finishTradePayout(1,120,'轉賣漂流古物 +💰120');
+}
+
+function claimTradeShipment(){
+ const w=ensureTownWings();
+ if(!w.shipment||day<w.shipment.returnDay)return false;
+ if(w.shipment.pendingEvent){renderTownWingModal();return false;}
+ if(w.shipment.strategy==='escort'&&!w.shipment.eventResolved){
+  w.shipment.eventResolved=true;
+  if(Math.random()<0.25)return finishTradePayout(1,80,'護衛擊退海盜 +💰80');
+ }
+ if(w.shipment.strategy==='venture'&&!w.shipment.eventResolved&&Math.random()<0.45){
+  w.shipment.pendingEvent=['tailwind','pirate','relic'][rnd(3)];
+  renderTownWingModal();saveNow();
+  return true;
+ }
+ return finishTradePayout(1,0,'');
 }
 
 function closeMuseumInspect(){
@@ -7463,17 +8074,46 @@ function renderTownWingModal({perfectCatch=null,newCatch=false,digReveal=[],cros
   const caught=lastFishBanner;
   const exhibitLink=caught&&newMuseumFish.has(caught.id)?`<button type="button" class="tw-link-btn" onclick="openMuseumInspect('fish','${caught.id}')">查看新入藏</button>`:'';
   const banner=caught?`<div class="tw-catch-banner${newCatch?' is-new-catch':''}"><div class="tw-px-badge">${pixelFishArt(caught.id)}</div><div><b>${caught.qTag} ${caught.name} (${caught.cm}cm) ${'★'.repeat(caught.rarity+1)}</b><small>獲得 💰${caught.reward}${caught.isNew?' · ✨ 博物館新登錄！':caught.isRecord?' · 👑 刷新最長紀錄！':''}${caught.extra?' · '+caught.extra:''}</small>${exhibitLink}</div></div>`:'';
-  const perfCls=fishBait==='star'?' is-wide':'';
-  const chestEl=fishBait==='magnet'?'<span class="fish-zone-chest" style="left:'+(fishGame.active?fishGame.chestPos:74)+'%">🎁</span>':'';
-  const bobLeft=fishGame.active?fishGame.pos:50;
-  const splash=perfectCatch!==null?`<span class="fish-perfect-effect" style="left:${perfectCatch.toFixed(1)}%" aria-hidden="true">${'<i></i>'.repeat(6)}</span>`:'';
-  const meterHint=fishGame.active
-   ?'瞄準 <b>金色中心</b> · 金幣 ×1.4'+(fishBait==='magnet'?' · 或瞄準寶箱':'')
-   :'瞄準 <b>金色中心</b>，拿高倍率獎勵！';
-  const meterBtns=fishGame.active
-   ?'<button type="button" class="tw-big-btn is-gold" onclick="pullFishingLine()">⚡ 立即拉竿起魚！</button>'
-   :'<div class="tw-btn-row"><button type="button" class="tw-big-btn" onclick="startFishingCast()" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>🎣 精準拋竿（開始）</button><button type="button" class="tw-big-btn is-gold" onclick="doWestFish(\'normal\')" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>⚡ 快速拋竿（用 1 次）</button></div>';
-  const miniGame='<div class="fish-meter-box'+(fishGame.active?' is-live':' is-idle')+'"><p class="fish-hint">'+meterHint+'</p><div class="fish-track'+(splash?' has-perfect-catch':'')+'"><span class="fish-zone-good'+perfCls+'"></span><span class="fish-zone-perfect'+perfCls+'"></span>'+chestEl+'<span class="fish-bobber" style="left:'+bobLeft+'%">🎣</span>'+splash+'</div>'+meterBtns+'</div>';
+  let miniGame='';
+  if(!sandboxSession){
+   const perfCls=fishBait==='star'?' is-wide':'';
+   const chestEl=fishBait==='magnet'?'<span class="fish-zone-chest" style="left:'+(fishGame.active?fishGame.chestPos:74)+'%">🎁</span>':'';
+   const bobLeft=fishGame.active?fishGame.pos:50;
+   const splash=perfectCatch!==null?`<span class="fish-perfect-effect" style="left:${perfectCatch.toFixed(1)}%" aria-hidden="true">${'<i></i>'.repeat(6)}</span>`:'';
+   const meterHint=fishGame.active
+    ?'瞄準 <b>金色中心</b> · 金幣 ×1.4'+(fishBait==='magnet'?' · 或瞄準寶箱':'')
+    :'瞄準 <b>金色中心</b>，拿高倍率獎勵！';
+   const meterBtns=fishGame.active
+    ?'<button type="button" class="tw-big-btn is-gold" onclick="pullFishingLine()">⚡ 立即拉竿起魚！</button>'
+    :'<div class="tw-btn-row"><button type="button" class="tw-big-btn" onclick="startFishingCast()" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>🎣 精準拋竿（開始）</button><button type="button" class="tw-big-btn is-gold" onclick="doWestFish(\'normal\')" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>⚡ 快速拋竿（用 1 次）</button></div>';
+   miniGame='<div class="fish-meter-box'+(fishGame.active?' is-live':' is-idle')+'"><p class="fish-hint">'+meterHint+'</p><div class="fish-track'+(splash?' has-perfect-catch':'')+'"><span class="fish-zone-good'+perfCls+'"></span><span class="fish-zone-perfect'+perfCls+'"></span>'+chestEl+'<span class="fish-bobber" style="left:'+bobLeft+'%">🎣</span>'+splash+'</div>'+meterBtns+'</div>';
+  }else if(fishGame.active&&fishGame.phase==='bite'){
+   miniGame='<div class="fish-meter-box is-live">'
+    +(fishGame.biteReady
+     ?'<div class="fish-bite-alert">❗ 魚兒咬鉤了！快拉竿！</div><button type="button" class="tw-big-btn is-gold" onclick="pullFishingLine()">⚡ 立即拉竿進入收線！</button>'
+     :'<p class="fish-hint">浮標晃動中…等待咬鉤閃光再拉竿！</p><button type="button" class="tw-big-btn" onclick="pullFishingLine()">🎣 準備中…（提早拉會脫鉤）</button>')
+    +'</div>';
+  }else if(fishGame.active&&fishGame.phase==='reel'){
+   const chestLeft=fishGame.chestPos.toFixed(1),chestPct=Math.min(100,Math.round(fishGame.chestHoldMs/900*100));
+   const chestTrack=fishGame.chestActive||fishGame.chestHoldMs>0?'<div class="fish-chest-track"><div class="fish-chest-fill" style="width:'+chestPct+'%"></div></div><small class="fish-hint">🎁 漂流寶箱鎖定進度 '+chestPct+'%</small>':'';
+   miniGame='<div class="fish-meter-box is-live">'
+    +'<p class="fish-hint">長按下方按鈕讓<b>綠區追住魚影</b>！綠區越準越稀有！</p>'
+    +'<div class="fish-reel-stage">'
+    +'<span class="fish-reel-zone" style="left:'+fishGame.barPos.toFixed(1)+'%;width:'+fishGame.barSize.toFixed(1)+'%"></span>'
+    +(fishGame.chestActive?'<span class="fish-reel-chest" style="left:'+chestLeft+'%">🎁</span>':'')
+    +'<span class="fish-reel-fish" style="left:'+fishGame.fishPos.toFixed(1)+'%">🐟</span>'
+    +'</div>'
+    +'<div class="fish-progress-track"><div class="fish-progress-fill" style="width:'+fishGame.progress.toFixed(1)+'%"></div></div>'
+    +chestTrack
+    +'<button type="button" class="fish-hold-btn" onpointerdown="setFishHolding(true)" onpointerup="setFishHolding(false)" onpointercancel="setFishHolding(false)" onpointerleave="setFishHolding(false)">🎣 長按收線（放開下降）</button>'
+    +'</div>';
+  }else{
+   miniGame='<div class="fish-meter-box is-idle"><p class="fish-hint">技巧拋竿：咬鉤反應＋長按收線可釣稀有魚與漂流寶箱！</p>'
+    +'<div class="fish-cast-actions">'
+    +'<button type="button" class="fish-cast-btn tw-big-btn" onclick="startFishingCast()" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>🎣 技巧拋竿（咬鉤＋收線）</button>'
+    +'<button type="button" class="fish-quick-btn tw-big-btn is-gold" onclick="doQuickFish()" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>⚡ 快速拋竿（保底普通魚）</button>'
+    +'</div></div>';
+  }
   body.innerHTML=sceneHdr
    +'<p class="tc-intro">今日剩餘釣魚 <b>'+(sandboxSession?'∞':fishRemaining+' / '+fishMax)+'</b> 次 · '+SEASONS[si].icon+' '+SEASONS[si].name+(night?' 🌙夜晚':' ☀白天')+' · 💰'+(sandboxSession?'∞':coins)+streakBadge+'</p>'
    +baitBar+banner+miniGame
@@ -7528,12 +8168,32 @@ function renderTownWingModal({perfectCatch=null,newCatch=false,digReveal=[],cros
    +tabs+content;
  }else if(townWingModalMode==='caravan'){
   const theme=activeCaravanTheme(),items=caravanVisibleItems(theme,lm.eastExtraSlots||0);
-  const totalDisc=Math.min(.45,(lm.eastDiscount||0)+(w.haggleDisc||0)),disc=Math.round(totalDisc*100);
+  const totalDisc=Math.min(.50,(lm.eastDiscount||0)+(w.haggleDisc||0)+(relicPassiveBonuses().disc||0)),disc=Math.round(totalDisc*100);
   const barterCount=bag.length+(kitchen?kitchen.bag.length:0)+ELEMENT_IDS.reduce((s,e)=>s+(seedStock[e]||0),0);
+  let topCaravan='';
+  if(sandboxSession){
+   const hRound=w.haggleRound||0,hPat=w.hagglePatience??100,hDisc=Math.round((w.haggleDisc||0)*100);
+   const roundPills=[1,2,3].map(r=>'<span class="caravan-round-pill'+(hRound>=r?' is-active':'')+'">第'+r+'輪</span>').join('');
+   const haggleCard='<div class="caravan-haggle-card">'
+    +'<div class="caravan-round-pills"><b>🎲 三輪策略議價</b><div>'+roundPills+'</div></div>'
+    +'<div class="caravan-patience-wrap"><small>商人耐心 '+hPat+'% · 目前議價折扣 -'+hDisc+'%</small><div class="caravan-patience-bar"><div class="caravan-patience-fill" style="width:'+hPat+'%"></div></div></div>'
+    +(w.haggleDone&&!sandboxSession?'<small>今日議價已鎖定（- '+hDisc+'% 折扣生效中）</small>'
+     :'<div class="caravan-tactics">'
+      +'<button type="button" class="tw-act" onclick="doCaravanHaggle(\'mild\')">溫和試探<small>90% +6%</small></button>'
+      +'<button type="button" class="tw-act" onclick="doCaravanHaggle(\'bold\')">大膽砍價<small>55% +14%</small></button>'
+      +'<button type="button" class="tw-act" onclick="doCaravanHaggle(\'lock\')" '+(hRound===0?'disabled':'')+'>見好就收<small>鎖定 -'+hDisc+'%</small></button>'
+      +'</div>')
+    +'</div>';
+   const req=dailyCaravanRequisition();
+   const reqCard='<div class="caravan-urgent-card"><div><b>📜 今日急需徵購單</b><small>需求：'+req.label+' → 獎勵：'+req.desc+'</small></div><button type="button" class="tw-act" onclick="fulfillCaravanRequisition()" '+(w.reqDone&&!sandboxSession||!req.check()?'disabled':'')+'>'+(w.reqDone&&!sandboxSession?'已完成':'立即繳交')+'</button></div>';
+   topCaravan=haggleCard+reqCard;
+  }else{
+   topCaravan='<div class="tw-barter-box" style="margin-bottom:8px"><div><b>🎲 旅商殺價交涉（每日 1 次）</b><small>'+(w.haggleDone?(w.haggleDisc>0?'✨ 今日殺價成功！全場額外 -15% 折扣生效中！':'今日已交涉過，明天再試手氣。'):'試著與商隊掌櫃議價，68% 機率獲得今日全場額外 -15% 折扣！')+'</small></div><button type="button" class="tw-act" onclick="doCaravanHaggle()" '+(w.haggleDone?'disabled':'')+'>'+(w.haggleDone?(w.haggleDisc>0?'已折 15%':'已交涉'):'🎲 試著殺價')+'</button></div>';
+  }
   title.textContent=theme.icon+' '+theme.name;
   body.innerHTML=sceneHdr
    +'<p class="tc-intro">'+theme.desc+(disc?' · 🏷 總折扣 -'+disc+'%':'')+' · 持有 💰'+(sandboxSession?'∞':coins)+'</p>'
-   +'<div class="tw-barter-box" style="margin-bottom:8px"><div><b>🎲 旅商殺價交涉（每日 1 次）</b><small>'+(w.haggleDone?(w.haggleDisc>0?'✨ 今日殺價成功！全場額外 -15% 折扣生效中！':'今日已交涉過，明天再試手氣。'):'試著與商隊掌櫃議價，68% 機率獲得今日全場額外 -15% 折扣！')+'</small></div><button type="button" class="tw-act" onclick="doCaravanHaggle()" '+(w.haggleDone&&!sandboxSession?'disabled':'')+'>'+(w.haggleDone&&!sandboxSession?(w.haggleDisc>0?'已折 15%':'已交涉'):'🎲 試著殺價')+'</button></div>'
+   +topCaravan
    +'<div class="tw-list">'
    +items.map(it=>{const sold=w.eastBought.includes(it.id),price=Math.max(10,Math.round(it.cost*(1-totalDisc)));return '<div class="tw-row"><div class="tw-px-badge is-sm">'+pixelWingItemArt(it.id==='royal_chest'?'royal_chest_item':it.id)+'</div><div class="tw-info"><b>'+it.name+(it.rare?' ✦':'')+'</b><small>'+it.desc+'</small></div><button type="button" class="tw-act" onclick="buyCaravanItem(\''+it.id+'\')" '+(sold||(!sandboxSession&&coins<price)?'disabled':'')+'>'+(sold?'已售出':'💰'+price)+'</button></div>';}).join('')
    +'</div>'
@@ -7562,17 +8222,41 @@ function renderTownWingModal({perfectCatch=null,newCatch=false,digReveal=[],cros
    }).join('')
    +'</div>';
  }else if(townWingModalMode==='depot'){
-  const eastLv=buildingLandmarkTier('east_post');
+  const eastLv=buildingLandmarkTier('east_post'),mkt=w.dockMarket||rollDockMarket();
   title.textContent='📦 跨城貿易商隊站';
   if(w.shipment){
    const rt=TRADE_ROUTES.find(x=>x.id===w.shipment.id)||TRADE_ROUTES[0],ready=day>=w.shipment.returnDay;
+   if(w.shipment.pendingEvent){
+    const ev=w.shipment.pendingEvent;
+    const evInfo=ev==='tailwind'?{t:'🌊 海風順行',d:'海況極佳，商隊提前靠岸並載回額外收穫！',a:'💰 貨款 +15%',b:'🌱 帶回 1 顆元素花種'}
+     :ev==='pirate'?{t:'🏴‍☠️ 海盜攔截',d:'滿載船隻在海峽遭遇海盜，請決定應對方式：',a:'🤝 交 20% 過路費保底',b:'⚔ 強行突圍（55% 拿全額+寶箱 / 45% 損 35%）'}
+     :{t:'🏺 漂流古物',d:'水手在返航途中打撈到一只發光的古舊木箱！',a:'🧩 收入博物古物碎片 (+1~2)',b:'💰 當場轉賣 +120 金幣'};
+    body.innerHTML=sceneHdr
+     +'<div class="dock-event-card"><b>'+evInfo.t+'</b><p>'+evInfo.d+'</p>'
+     +'<div class="dock-event-choices"><button type="button" class="tw-act" onclick="resolveShipmentEvent(0)">'+evInfo.a+'</button><button type="button" class="tw-act" onclick="resolveShipmentEvent(1)">'+evInfo.b+'</button></div></div>';
+   }else{
+    body.innerHTML=sceneHdr
+     +'<div class="lm-summary"><div class="lm-summary-top"><span>'+rt.icon+' '+rt.name+'（投入 💰'+w.shipment.cost+'）</span><span class="lm-wallet">'+(ready?'✨ 已返航':'第 '+w.shipment.returnDay+' 天返航')+'</span></div><small>'+(ready?'商隊已滿載珍寶與收益回到東側驛站，快來領取！':'商隊正在跨國貿易途中，隔日即可回來領取高倍數回報！')+'</small></div>'
+     +'<button type="button" class="tw-big-btn is-gold" onclick="claimTradeShipment()" '+(ready?'':'disabled')+'>'+(ready?'🎉 領取商隊收益與物資':'⏳ 航行中（還剩 '+(w.shipment.returnDay-day)+' 天）')+'</button>';
+   }
+  }else if(sandboxSession){
+   const forecastHtml='<div class="dock-forecast-grid">'+TRADE_ROUTES.map(rt=>{
+    const m=mkt[rt.id]||1,cls=m>1?'trend-up':m<1?'trend-down':'trend-flat',lbl=m>1?'📈 暢銷 ×1.25':m<1?'📉 滯銷 ×0.8':'➖ 平穩 ×1.0';
+    return '<div class="dock-forecast-pill '+cls+'"><b>'+rt.icon+' '+rt.name+'</b><span>'+lbl+'</span></div>';
+   }).join('')+'</div>';
+   const stratHtml='<div class="dock-strategy-grid">'
+    +[{id:'steady',n:'🛡 穩健護航',d:'成本+0% · ×1.0 · 無風險'},{id:'escort',n:'⚔ 武裝護衛',d:'成本+20% · ×1.20 · 擊退海盜+80'},{id:'venture',n:'⛵ 滿載冒險',d:'成本+0% · ×1.35 · 45%航海事件'}]
+     .map(s=>'<button type="button" class="dock-strategy-btn'+(dockStrategy===s.id?' is-selected':'')+'" aria-pressed="'+(dockStrategy===s.id)+'" onclick="setDockStrategy(\''+s.id+'\')"><b>'+s.n+'</b><small>'+s.d+'</small></button>').join('')
+    +'</div>';
    body.innerHTML=sceneHdr
-    +'<div class="lm-summary"><div class="lm-summary-top"><span>'+rt.icon+' '+rt.name+'（投入 💰'+w.shipment.cost+'）</span><span class="lm-wallet">'+(ready?'✨ 已返航':'第 '+w.shipment.returnDay+' 天返航')+'</span></div><small>'+(ready?'商隊已滿載珍寶與收益回到東側驛站，快來領取！':'商隊正在跨國貿易途中，隔日即可回來領取高倍數回報！')+'</small></div>'
-    +'<button type="button" class="tw-big-btn is-gold" onclick="claimTradeShipment()" '+(ready?'':'disabled')+'>'+(ready?'🎉 領取商隊收益與物資':'⏳ 航行中（還剩 '+(w.shipment.returnDay-day)+' 天）')+'</button>';
+    +'<p class="tc-intro">查看今日航線行情並選擇出航策略！持有 💰'+(sandboxSession?'∞':coins)+'</p>'
+    +forecastHtml+stratHtml+'<div class="tw-list">'
+    +TRADE_ROUTES.map(rt=>{const locked=eastLv<rt.minLv,cost=Math.round(rt.cost*(dockStrategy==='escort'?1.2:1));return '<div class="tw-row"><div class="tw-px-badge is-sm">'+pixelWingItemArt(rt.id)+'</div><div class="tw-info"><b>'+rt.name+'</b><small>'+rt.desc+(locked?'（需驛站 Lv '+rt.minLv+'）':'')+'</small></div><button type="button" class="tw-act" onclick="dispatchTradeShipment(\''+rt.id+'\')" '+(locked||(!sandboxSession&&coins<cost)?'disabled':'')+'>'+(locked?'🔒 Lv'+rt.minLv:'派遣 💰'+cost)+'</button></div>';}).join('')
+    +'</div>';
   }else{
    body.innerHTML=sceneHdr
-    +'<p class="tc-intro">投資跨城貿易航線，隔天獲得高倍率金幣與稀有工坊物資！持有 💰'+(sandboxSession?'∞':coins)+'</p><div class="tw-list">'
-    +TRADE_ROUTES.map(rt=>{const locked=eastLv<rt.minLv;return '<div class="tw-row"><div class="tw-px-badge is-sm">'+pixelWingItemArt(rt.id)+'</div><div class="tw-info"><b>'+rt.name+'</b><small>'+rt.desc+(locked?'（需驛站 Lv '+rt.minLv+'）':'')+'</small></div><button type="button" class="tw-act" onclick="dispatchTradeShipment(\''+rt.id+'\')" '+(locked||(!sandboxSession&&coins<rt.cost)?'disabled':'')+'>'+(locked?'🔒 Lv'+rt.minLv:'派遣 💰'+rt.cost)+'</button></div>';}).join('')
+    +'<p class="tc-intro">投資跨城貿易航線，隔天獲得高倍率金幣與稀有工坊物資！持有 💰'+coins+'</p><div class="tw-list">'
+    +TRADE_ROUTES.map(rt=>{const locked=eastLv<rt.minLv;return '<div class="tw-row"><div class="tw-px-badge is-sm">'+pixelWingItemArt(rt.id)+'</div><div class="tw-info"><b>'+rt.name+'</b><small>'+rt.desc+(locked?'（需驛站 Lv '+rt.minLv+'）':'')+'</small></div><button type="button" class="tw-act" onclick="dispatchTradeShipment(\''+rt.id+'\')" '+(locked||coins<rt.cost?'disabled':'')+'>'+(locked?'🔒 Lv'+rt.minLv:'派遣 💰'+rt.cost)+'</button></div>';}).join('')
     +'</div>';
   }
  }
@@ -7634,7 +8318,7 @@ function stateMedalStars(state=null){
 function readMedalCollection(){let raw={};try{raw=JSON.parse(localStorage.getItem('forgeMedalCollectionV2')||'{}');}catch{}const all={};for(const d of MEDAL_DEFS)all[d.id]=Math.max(0,Math.min(d.max,Math.floor(Number(raw?.[d.id])||0)));for(const i of readFestivalBadgeCollection())all['season-'+i]=Math.max(1,all['season-'+i]);return all;}
 function persistMedalCollection(onlyFestivals=false){if(sandboxSession||testRun||booting||day<1)return;const all=readMedalCollection(),current=stateMedalStars();for(const d of MEDAL_DEFS)if(!onlyFestivals||d.season!==undefined)all[d.id]=Math.max(all[d.id],current[d.id]);try{localStorage.setItem('forgeMedalCollectionV2',JSON.stringify(all));}catch{}}
 function syncAchievementMedals(announce=true){
- if(!kitchen||day<1||booting)return;if(!kitchen.achievements)kitchen.achievements=cleanMedalAchievements(null);const stars=stateMedalStars();for(const d of MEDAL_DEFS.filter(d=>d.season===undefined))if(stars[d.id]>(kitchen.achievements.stars[d.id]||0)){kitchen.achievements.stars[d.id]=stars[d.id];if(announce)toast('🏅 '+d.name+' '+(d.max===1?'已取得':stars[d.id]+'星達成')+'！可到圖鑑館查看。');}persistMedalCollection();
+ if(!kitchen||day<1||booting)return;if(!kitchen.achievements)kitchen.achievements=cleanMedalAchievements(null);const stars=stateMedalStars();for(const d of MEDAL_DEFS.filter(d=>d.season===undefined))if(stars[d.id]>(kitchen.achievements.stars[d.id]||0)){kitchen.achievements.stars[d.id]=stars[d.id];if(announce){const msg='🏅 '+d.name+' '+(d.max===1?'已取得':stars[d.id]+'星達成');toast(msg+'！可到圖鑑館查看。');if(typeof showMicroMilestoneBanner==='function')showMicroMilestoneBanner(msg);}}persistMedalCollection();
 }
 function recordMedalHarvest(){if(!kitchen||day<1)return;if(!kitchen.achievements)kitchen.achievements=cleanMedalAchievements(null);kitchen.achievements.harvests=Math.min(1000000,kitchen.achievements.harvests+1);syncAchievementMedals();}
 function albumMedalStars(){if(!albumFromHome)return stateMedalStars();const all=readMedalCollection(),merge=s=>{for(const d of MEDAL_DEFS)all[d.id]=Math.max(all[d.id],s[d.id]||0);};if(!sandboxSession){for(const entry of saves)merge(stateMedalStars(entry.state));if(!testRun)merge(stateMedalStars());}return all;}
@@ -8232,7 +8916,7 @@ syncHomeArt();
 // Background preparation never blocks navigation. Reuse the previous release's media cache.
 const gameAssetLoading={active:false,complete:false,running:null,entries:null,loaded:new Set(),failed:[],cache:null,networkFailures:0,objectURLs:new Map(),retryTimer:null};
 function collectGameAssets(){
- const groups={REVIEW_MONSTER_ART,SEASON_MUSIC_DATA,ULTIMATE_ART,EXPEDITION_ARENA_ART,WORKSHOP_FAMILIAR_ART,GEMINI_TOWN_ART,TOWN_BUILDING_ART,TOWN_WING_ART,TOWN_WING_BUILDING_ART,WING_MODAL_ART,MUSEUM_REALISTIC_ART,WORKSHOP_ART,COZY_ITEM_ART,TOWN_GUEST_ART,GREENHOUSE_ART,PREP_BOARD_ART,HOME_ART};
+ const groups={REVIEW_MONSTER_ART,SEASON_MUSIC_DATA,ULTIMATE_ART,EXPEDITION_ARENA_ART,WORKSHOP_FAMILIAR_ART,GEMINI_TOWN_ART,GEMINI_SANDBOX_TOWN_ART,TOWN_BUILDING_ART,TOWN_WING_ART,TOWN_WING_BUILDING_ART,WING_MODAL_ART,MUSEUM_REALISTIC_ART,WORKSHOP_ART,COZY_ITEM_ART,TOWN_GUEST_ART,GREENHOUSE_ART,PREP_BOARD_ART,HOME_ART};
  return Object.values(groups).flatMap(group=>Object.entries(group).map(([id,url])=>({group,id,url,audio:group===SEASON_MUSIC_DATA})));
 }
 function gameAssetPriority(entry){

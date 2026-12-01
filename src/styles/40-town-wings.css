@@ -768,5 +768,205 @@
  pointer-events:none
 }
 
+/* ==========================================================================
+   Round 2 Mobile-First UI: Two-Phase Fishing, Caravan Haggle & Dock Voyage
+   ========================================================================== */
+
+/* 1. Two-Phase Skill Fishing (Phase A Bite + Phase B Hold-to-Reel Tension) */
+.fish-cast-actions{
+ display:grid;grid-template-columns:1.35fr 1fr;gap:8px;margin:8px 0
+}
+.fish-cast-btn,.fish-quick-btn{
+ min-height:46px!important;padding:8px 10px!important;border-radius:10px!important;
+ font-size:13.5px!important;font-weight:900!important;line-height:1.25!important
+}
+.fish-bite-alert{
+ display:flex;align-items:center;justify-content:center;gap:6px;
+ margin:6px 0 8px;padding:8px 10px;border-radius:10px;
+ border:2px solid #ffe066;
+ background:linear-gradient(180deg,#593b12f0,#382208f5);
+ color:#fff5c4;font-size:14px;font-weight:900;text-align:center;
+ box-shadow:0 0 16px #ffbe3b66;
+ animation:fishBitePulse .45s ease-in-out infinite alternate
+}
+@keyframes fishBitePulse{
+ from{transform:scale(.98);box-shadow:0 0 10px #ffbe3b55}
+ to{transform:scale(1.02);box-shadow:0 0 20px #ffd859aa}
+}
+.fish-reel-stage{
+ margin:8px 0 10px;padding:11px 10px;border-radius:11px;
+ border:1.5px solid #6ec2d9;
+ background:linear-gradient(180deg,#122b38 0%,#0b1c26 100%);
+ box-shadow:inset 0 2px 10px #040b10aa,0 6px 16px #040a0e88
+}
+.fish-reel-header{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ margin-bottom:8px;font-size:12px;font-weight:800;color:#d6f2ff
+}
+.fish-reel-rarity{
+ padding:2px 8px;border-radius:999px;border:1px solid #88d8f088;
+ background:#183a4a;color:#fff2b8;font-size:11px
+}
+.fish-reel-bar,.fish-tension-track{
+ position:relative;height:44px;margin:0 0 10px;border-radius:999px;
+ border:2px solid #8ad2e6;
+ background:linear-gradient(90deg,#0f2b3a,#1b4d66 50%,#0f2b3a);
+ box-shadow:inset 0 3px 8px #051118cc;overflow:hidden
+}
+.fish-reel-zone{
+ position:absolute;top:2px;bottom:2px;border-radius:999px;
+ background:linear-gradient(180deg,#58e090aa,#2ba35eaa);
+ border:2px solid #a8ffd0;
+ box-shadow:0 0 12px #54d98c66;
+ transition:box-shadow .12s ease,border-color .12s ease
+}
+.fish-reel-zone.is-catching{
+ border-color:#fff8b8;background:linear-gradient(180deg,#70f0a2cc,#35ba6ecc);
+ box-shadow:0 0 16px #8affbeaa
+}
+.fish-reel-fish{
+ position:absolute;top:50%;transform:translate(-50%,-50%);z-index:4;
+ font-size:22px;line-height:1;pointer-events:none;
+ filter:drop-shadow(0 2px 4px #03080ccc)
+}
+.fish-reel-fish.is-dashing{
+ filter:drop-shadow(0 0 8px #ff7b47) drop-shadow(0 2px 3px #000)
+}
+.fish-reel-chest{
+ position:absolute;top:50%;transform:translate(-50%,-50%);z-index:3;
+ font-size:17px;line-height:1;padding:2px 4px;border-radius:6px;
+ background:#ffe16944;border:1px solid #fff099;pointer-events:none
+}
+.fish-meter-row{display:grid;gap:6px;margin-bottom:10px}
+.fish-meter-label{
+ display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:#cfeaf5
+}
+.fish-progress-track{
+ height:12px;border-radius:999px;border:1px solid #598ea3;
+ background:#0a1821;overflow:hidden
+}
+.fish-progress-fill{
+ height:100%;border-radius:999px;
+ background:linear-gradient(90deg,#39b870,#7ef2a8);
+ transition:width .08s linear
+}
+.fish-progress-fill.is-low{background:linear-gradient(90deg,#d9483b,#ff8566)}
+.fish-chest-track{
+ height:9px;border-radius:999px;border:1px solid #997d3d;
+ background:#19140b;overflow:hidden
+}
+.fish-chest-fill{
+ height:100%;border-radius:999px;
+ background:linear-gradient(90deg,#d99a26,#ffe67a);
+ transition:width .08s linear
+}
+.fish-hold-btn{
+ width:100%;min-height:54px!important;border-radius:12px!important;
+ border:2px solid #ffe08a!important;
+ background:linear-gradient(180deg,#2c7894,#184c63)!important;
+ color:#fff8dc!important;font-size:16px!important;font-weight:900!important;
+ touch-action:none;-webkit-user-select:none;user-select:none;
+ box-shadow:inset 0 1px 0 #ffffff44,0 4px 0 #0d2b38!important
+}
+.fish-hold-btn.is-holding,.fish-hold-btn:active{
+ transform:translateY(2px);
+ border-color:#9affc4!important;
+ background:linear-gradient(180deg,#389668,#216343)!important;
+ box-shadow:0 0 14px #5ce69666,0 2px 0 #0d2b38!important
+}
+
+/* 2. Caravan Bargaining & Daily Urgent Request */
+.caravan-haggle-card{
+ margin:8px 0 10px;padding:11px;border-radius:10px;
+ border:1.5px solid #d49653;
+ background:linear-gradient(180deg,#36201f,#211313);
+ box-shadow:inset 0 1px 0 #ffd8a024,0 4px 12px #090404aa
+}
+.caravan-haggle-top{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px
+}
+.caravan-round-pills{display:flex;gap:4px;align-items:center}
+.caravan-round-pill{
+ padding:2px 7px;border-radius:999px;border:1px solid #7d5b3b;
+ background:#241614;color:#d9c4a3;font-size:10.5px;font-weight:800
+}
+.caravan-round-pill.is-active{
+ border-color:#ffd86b;background:#6e4918;color:#fff5c4
+}
+.caravan-patience-wrap{margin:6px 0 10px}
+.caravan-patience-label{
+ display:flex;justify-content:space-between;margin-bottom:4px;
+ font-size:11.5px;font-weight:800;color:#f5dfc0
+}
+.caravan-patience-bar{
+ height:10px;border-radius:999px;border:1px solid #7d5940;
+ background:#140c0b;overflow:hidden
+}
+.caravan-patience-fill{
+ height:100%;border-radius:999px;
+ background:linear-gradient(90deg,#e05848,#f2b844 55%,#76d97e);
+ transition:width .2s ease
+}
+.caravan-tactics{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px
+}
+.caravan-tactics button{
+ min-width:0!important;min-height:48px!important;padding:6px 4px!important;border-radius:8px!important;
+ font-size:11px!important;font-weight:900!important;line-height:1.25!important;
+ white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;
+ display:flex!important;flex-direction:column;align-items:center;justify-content:center;text-align:center
+}
+.caravan-urgent-card{
+ margin:8px 0;padding:10px;border-radius:10px;
+ border:1.5px dashed #e6bd64;
+ background:linear-gradient(180deg,#2e2618,#1d1810)
+}
+.caravan-urgent-card b{display:block;font-size:13px;color:#ffe699;margin-bottom:3px}
+.caravan-urgent-card small{display:block;font-size:11.5px;line-height:1.45;color:#dfd4bc}
+
+/* 3. Cross-Town Dock Forecast, Sail Strategies & Voyage Events */
+.dock-forecast-grid{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 10px
+}
+.dock-forecast-pill{
+ display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;
+ border-radius:8px;border:1px solid #4e6c82;background:#132330;text-align:center
+}
+.dock-forecast-pill b{font-size:11.5px;color:#e6f2fa}
+.dock-forecast-pill span{font-size:11px;font-weight:900}
+.dock-forecast-pill .trend-up{color:#7effa8}
+.dock-forecast-pill .trend-flat{color:#c9d6e0}
+.dock-forecast-pill .trend-down{color:#ff8e82}
+
+.dock-strategy-grid{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0
+}
+.dock-strategy-btn{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ min-height:52px!important;padding:6px 4px!important;border-radius:9px!important;
+ border:1.5px solid #53728a!important;background:linear-gradient(180deg,#1e3445,#132330)!important;
+ color:#e4f2fc!important;font-size:12px!important;font-weight:800!important;text-align:center
+}
+.dock-strategy-btn small{font-size:10.5px;color:#a8c7db;font-weight:700}
+.dock-strategy-btn[aria-pressed="true"],.dock-strategy-btn.is-selected{
+ border-color:#ffd866!important;background:linear-gradient(180deg,#594520,#362812)!important;
+ color:#fff6d4!important;box-shadow:0 0 12px #ffd24d44!important
+}
+.dock-event-card{
+ margin:8px 0 10px;padding:12px;border-radius:10px;
+ border:2px solid #e2b85e;
+ background:linear-gradient(180deg,#1c3142,#11202c);
+ box-shadow:0 8px 20px #04090ecc
+}
+.dock-event-card h4{margin:0 0 6px;font-size:15px;color:#ffe699}
+.dock-event-card p{margin:0 0 10px;font-size:12.5px;line-height:1.55;color:#dceaf5}
+.dock-event-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dock-event-choices button{min-height:44px!important;font-size:12.5px!important;font-weight:900!important}
+
+@media(prefers-reduced-motion:reduce){
+ .fish-bite-alert{animation:none!important}
+}
+
+
 
 

@@ -60,6 +60,7 @@
     "src/js/forge/merging.js",
     "src/js/forge/customer-sales.js",
     "src/js/town/motion-greenhouse.js",
+    "src/js/town/pets-system.js",
     "src/js/town/animals.js",
     "src/js/town/sign-fountain.js",
     "src/js/town/visitor-animation.js",

@@ -9,7 +9,11 @@ function forecastMaterials(source,at,item){
 }
 function previewForgeMaterial(i,t){
  if(!sk('mm')){markPrediction(i,'pv-target');showPrediction('放置'+NM[t]+'礦','學習合成大師後可合成升階。');return;}
- const forecast=forecastMaterials(g,i,{k:'o',t,m:(hand?.k==='o'?hand.m||0:0)+(magicSet.has(i)?5:0)});forecast.consumed.forEach(j=>markPrediction(j,'pv-use'));forecast.groups.forEach((b,k)=>{const cell=$('grid').children[b.target];if(!cell)return;cell.classList.add('pv-target');const label=document.createElement('span');label.className='forge-preview-label';label.textContent=(k+1)+' · '+NM[b.tier]+'礦';cell.appendChild(label);});markPrediction(i,'pv-target');
+ const forecast=forecastMaterials(g,i,{k:'o',t,m:(hand?.k==='o'?hand.m||0:0)+(magicSet.has(i)?5:0)}),has5=forecast.steps.some(s=>s.cells.length>=5),multi=forecast.steps.length>=2;
+ forecast.consumed.forEach(j=>markPrediction(j,'pv-use'));
+ forecast.groups.forEach((b,k)=>{const cell=$('grid').children[b.target];if(!cell)return;cell.classList.add('pv-target');if(has5)cell.classList.add('pv-combo-5');if(multi)cell.classList.add('pv-chain-multi');const label=document.createElement('span');label.className='forge-preview-label';label.textContent=(k+1)+' · '+NM[b.tier]+'礦';cell.appendChild(label);});
+ markPrediction(i,'pv-target');
+ if(has5||multi){const origin=$('grid').children[i];if(origin){origin.classList.add(has5?'pv-combo-5':'pv-chain-multi');const tag=document.createElement('span');tag.className='board-float-tag';tag.textContent=has5?'5連+2':'連鎖×'+forecast.steps.length;origin.appendChild(tag);}}
  showPrediction(forecast.steps.length?'連鎖 '+forecast.steps.length+' 次 · 最後 '+forecast.groups.length+' 顆':'放置'+NM[t]+'礦',forecast.steps.length?forecast.groups.map(b=>NM[b.tier]+'礦 → 第'+(b.target+1)+'格').join('、'):'尚未達三顆相連。');
 }
 $('grid').addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||drag||busy)return;const cell=e.target.closest('.c');if(!cell)return;const i=+cell.dataset.i;if(!g[i]&&!heat[i]&&!cellBlock(i))previewForgeMaterial(i,Q[0]);});

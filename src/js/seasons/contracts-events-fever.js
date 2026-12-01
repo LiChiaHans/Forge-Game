@@ -355,6 +355,7 @@ function landmarkBonuses(){
 function contractBonuses(){
  const m=ensureWorkshopMomentum(),hl=day>0&&m.dailyDay===day?m.headlineId:null,dc=day>0&&m.dailyDay===day?m.dailyChoice:null,lm=landmarkBonuses();
  const wb=typeof townWingBonuses==='function'?townWingBonuses():{forgeSale:0,kitchenSale:0,battleAtk:0,battleDef:0};
+ const pb=typeof petBonuses==='function'?petBonuses():{forgeSale:0,kitchenSale:0,expAtk:0,expDef:0,kitchenFresh:0};
  const winterSale=activeRunMode()==='eternal_winter'?.35:0;
  return {
   emberTemper:hasContract('ember_temper'),
@@ -363,15 +364,15 @@ function contractBonuses(){
   saleFever:hasContract('artisan_gild')?10:0,
   forgeHeatDelta:(hasContract('cool_breeze')?8:0)+(hl==='leyline_heat'&&dc==='a'?8:0)+lm.forgeHeatReduce,
   kitchenHeatDelta:hasContract('cool_breeze')?2:0,
-  kitchenFreshBonus:(hasContract('cool_breeze')?8:0)+lm.kitchenFreshBonus,
-  battleAtk:(hasContract('war_forge')?.18:0)+(hl==='guild_bounty'&&dc==='a'?.15:0)+lm.battleAtk+wb.battleAtk,
-  battleDef:(hasContract('war_forge')?.15:0)+lm.battleDef+wb.battleDef,
+  kitchenFreshBonus:(hasContract('cool_breeze')?8:0)+lm.kitchenFreshBonus+pb.kitchenFresh,
+  battleAtk:(hasContract('war_forge')?.18:0)+(hl==='guild_bounty'&&dc==='a'?.15:0)+lm.battleAtk+wb.battleAtk+pb.expAtk,
+  battleDef:(hasContract('war_forge')?.15:0)+lm.battleDef+wb.battleDef+pb.expDef,
   expeditionGold:hl==='guild_bounty'&&dc==='a'?.20:0,
   forgeCraftGold:hasContract('war_forge')?15:0,
   shopExtra:hasContract('bountiful_hearth')?1:0,
   feverDuration:hasContract('bountiful_hearth')?7:5,
-  dailyForgeSale:(hl==='gem_caravan'&&dc==='a'?.12:0)+(hl==='harvest_fair'&&dc==='a'?.15:0)+winterSale+lm.forgeSale+lm.fountainSale+wb.forgeSale,
-  dailyKitchenSale:(hl==='food_critic'&&dc==='a'?.22:0)+(hl==='harvest_fair'&&dc==='a'?.15:0)+winterSale+lm.kitchenSale+lm.fountainSale+wb.kitchenSale
+  dailyForgeSale:(hl==='gem_caravan'&&dc==='a'?.12:0)+(hl==='harvest_fair'&&dc==='a'?.15:0)+winterSale+lm.forgeSale+lm.fountainSale+wb.forgeSale+pb.forgeSale,
+  dailyKitchenSale:(hl==='food_critic'&&dc==='a'?.22:0)+(hl==='harvest_fair'&&dc==='a'?.15:0)+winterSale+lm.kitchenSale+lm.fountainSale+wb.kitchenSale+pb.kitchenSale
  };
 }
 
@@ -404,7 +405,7 @@ function kitchenSaleMomentumBonus(w,o){
 
 function addWorkshopFever(kind,amount){
  if(day<1||amount<=0)return;
- const m=ensureWorkshopMomentum(),lm=landmarkBonuses(),modeMult=m.mode==='sprint9'?1.35:1,lmMult=kind==='kitchen'?lm.kitchenFeverMult:lm.forgeFeverMult,delta=Math.round(amount*modeMult*lmMult);
+ const m=ensureWorkshopMomentum(),lm=landmarkBonuses(),pb=typeof petBonuses==='function'?petBonuses():{forgeFever:0,kitchenFever:0},modeMult=m.mode==='sprint9'?1.35:1,lmMult=kind==='kitchen'?lm.kitchenFeverMult:lm.forgeFeverMult,petMult=1+(kind==='kitchen'?pb.kitchenFever:pb.forgeFever),delta=Math.round(amount*modeMult*lmMult*petMult);
  if(kind==='kitchen'){
   if(m.kitchenFeverTurns>0)return;
   const before=m.kitchenFever;

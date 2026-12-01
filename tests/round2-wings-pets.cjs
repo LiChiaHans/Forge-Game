@@ -1,0 +1,105 @@
+const assert=require('node:assert/strict'),runtime=require('./harness.cjs'),{c,run,els}=runtime(__dirname+'/../.build/combined.html');
+
+// 1. Strict day/night fishing filter applies in BOTH formal & sandbox modes
+for(const sb of [false,true]){
+ run(`start('normal');sandboxSession=${sb};setSandboxNight(false)`);
+ for(let i=0;i<50;i++){
+  const f=c.pickFishingCandidate(false);
+  assert.equal(f.night,false,`Daytime fishing (sandbox=${sb}) must never return night fish: `+f.id);
+ }
+ run('setSandboxNight(true)');
+ for(let i=0;i<50;i++){
+  const f=c.pickFishingCandidate(false);
+  assert.equal(f.night,true,`Nighttime fishing (sandbox=${sb}) must never return day fish: `+f.id);
+ }
+}
+
+// 2. Formal mode (sandboxSession === false) preserves original town art, fishing, caravan, dock, and 0 pet bonuses
+run("start('normal');sandboxSession=false;setSandboxNight(false);renderTown();");
+assert.equal(els.get('townPetHouseBtn').hidden,true,'Pet house button must be hidden in formal mode');
+assert.deepEqual(c.activeTownArtList(),run('GEMINI_TOWN_ART'),'Formal mode must use original GEMINI_TOWN_ART');
+assert.equal(c.petBonuses().forgeSale,0,'Formal mode petBonuses must be 0');
+assert.equal(c.petGlobalBonuses().kitchenSale,0,'Formal mode petGlobalBonuses must be 0');
+assert.equal(c.activeTownPets().length,2,'Formal mode only shows cat and dog');
+c.startFishingCast();
+assert.equal(run('fishGame.phase'),'classic','Formal mode uses classic single-bar fishing');
+c.stopFishGame();
+run("coins=1000;ensureTownWings().haggleDone=false;ensureTownWings().haggleDisc=0;");
+c.doCaravanHaggle();
+assert.equal(run('ensureTownWings().haggleDone'),true,'Formal mode haggle completes in 1 click');
+c.dispatchTradeShipment('local','venture');
+assert.equal(run('ensureTownWings().shipment.strategy'),'steady','Formal mode dock forces steady strategy');
+
+// 3. Sandbox mode (sandboxSession === true): new magical town art + 2-phase fishing
+run("start('normal');sandboxSession=true;coins=500;setSandboxNight(false);renderTown();");
+assert.equal(els.get('townPetHouseBtn').hidden,false,'Pet house button must be visible in sandbox');
+assert.deepEqual(c.activeTownArtList(),run('GEMINI_SANDBOX_TOWN_ART'),'Sandbox mode must use GEMINI_SANDBOX_TOWN_ART');
+assert.ok(run('GEMINI_SANDBOX_TOWN_ART').every(u=>/^assets\/town\/[0-7]\.[0-9a-f]{12}\.jpg$/.test(u)));
+run('ensureTownWings().westFished=0');
+c.startFishingCast();
+assert.equal(run('fishGame.active'),true);
+assert.equal(run('fishGame.phase'),'bite');
+run('fishGame.biteReady=true');
+c.pullFishingLine();
+assert.equal(run('fishGame.phase'),'reel');
+run('fishGame.barPos=35;fishGame.barSize=30;fishGame.fishPos=50;fishGame.progress=95;fishGame.chestActive=true;fishGame.chestPos=50;fishGame.chestHoldMs=900');
+let catchRes='reeling';for(let s=0;s<15&&catchRes==='reeling';s++){run('fishGame.barPos=35;fishGame.fishPos=50');catchRes=c.stepFishingFrame(50);}
+assert.equal(catchRes,'caught');
+assert.equal(run('fishGame.active'),false);
+assert.ok(run('coins')>500,'Catching fish should award coins');
+
+// Quick cast common-only guard
+for(let i=0;i<30;i++)assert.equal(c.pickFishingCandidate(true).rarity,0,'Quick cast must only return rarity 0 fish');
+
+// Snapping line when fish stays outside bar
+run('ensureTownWings().westFished=0');
+c.startFishingCast();
+run('fishGame.biteReady=true');c.pullFishingLine();
+run('fishGame.barPos=0;fishGame.barSize=15;fishGame.fishPos=90;fishGame.fishDir=1;fishGame.progress=5');
+let snapRes='reeling';for(let s=0;s<15&&snapRes==='reeling';s++){run('fishGame.barPos=0;fishGame.fishPos=90');snapRes=c.stepFishingFrame(50);}
+assert.equal(snapRes,'snapped');
+
+// 4. Sandbox Caravan 3-round haggle & daily requisition
+run("start('normal');sandboxSession=true;coins=1000;ensureTownWings().haggleRound=0;ensureTownWings().hagglePatience=100;ensureTownWings().haggleDisc=0;ensureTownWings().haggleDone=false");
+run("window.__origRand=Math.random;Math.random=()=>0.1");
+c.doCaravanHaggle('mild');
+run("Math.random=window.__origRand");
+assert.equal(run('ensureTownWings().haggleRound'),1);
+assert.equal(run('ensureTownWings().haggleDisc'),0.06);
+c.doCaravanHaggle('lock');
+assert.equal(run('ensureTownWings().haggleDone'),true);
+run("bag.push({k:'u'});ELEMENT_IDS.forEach(e=>seedStock[e]=2);ensureTownWings().reqDone=false");
+assert.equal(c.fulfillCaravanRequisition(),true);
+assert.equal(c.fulfillCaravanRequisition(),false,'Requisition only once per day');
+
+// 5. Sandbox Dock forecast, strategies, and return random event
+run("start('normal');sandboxSession=true;coins=1000;ensureTownWings().shipment=null");
+assert.equal(c.dispatchTradeShipment('local','venture'),true);
+assert.equal(run('ensureTownWings().shipment.strategy'),'venture');
+run("day=day+1;ensureTownWings().shipment.pendingEvent='tailwind'");
+const beforeEventCoins=run('coins');
+c.resolveShipmentEvent(0);
+assert.ok(run('coins')>beforeEventCoins,'Resolving dock event should pay out coins');
+assert.equal(run('ensureTownWings().shipment'),null);
+
+// 6. Sandbox Pet system: initial 2 pets, adopt 3, feed/level up, daily pet gift, global bonuses
+run("start('normal');sandboxSession=true;coins=2000");
+const petsInit=c.ensurePetsState();
+assert.ok(petsInit.owned.cat&&petsInit.owned.dog,'Initial pets cat and dog should exist');
+assert.equal(c.adoptPet('owl'),true);
+assert.equal(c.adoptPet('fox'),true);
+assert.equal(c.adoptPet('rabbit'),true);
+assert.equal(c.adoptPet('owl'),false,'Cannot adopt same pet twice');
+c.feedPet('cat');c.feedPet('cat');
+assert.equal(c.ensurePetsState().owned.cat.lv,2);
+const pb=c.petBonuses();
+assert.equal(pb.forgeSale,0.05,'Lv 2 cat gives +5% forgeSale');
+assert.equal(pb.enchantGold,1,'Lv 1 fox gives +1 enchantGold');
+assert.equal(pb.kitchenFresh,2,'Lv 1 rabbit gives +2 kitchenFresh');
+assert.ok(c.contractBonuses().battleAtk>=0.03,'Fox should boost contractBonuses.battleAtk');
+const petRes=c.petTownInteract('dog',true);
+assert.equal(petRes.xpGain,25);
+assert.ok(petRes.giftText.length>0);
+assert.equal(c.petTownInteract('dog',true).xpGain,0);
+
+console.log('PASS: Round 2 sandbox isolation (formal=original+day/night-fix, sandbox=new-features+8-magical-town-art).');

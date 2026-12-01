@@ -1,6 +1,17 @@
-function workshopSoundProfile(kind,phase){
- if(kind==='kitchen')return phase==='gather'?[{type:'sine',hz:240,end:130,delay:0,time:.07,volume:.04},{type:'triangle',hz:320,end:190,delay:.055,time:.055,volume:.025}]:[{type:'triangle',hz:330,end:250,delay:0,time:.09,volume:.035},{type:'sine',hz:720,end:920,delay:.04,time:.16,volume:.025},{type:'sine',hz:1080,end:1080,delay:.07,time:.12,volume:.012}];
- return phase==='gather'?[{type:'triangle',hz:1050,end:820,delay:0,time:.09,volume:.027},{type:'sine',hz:1480,end:1220,delay:.045,time:.1,volume:.02}]:[{type:'sine',hz:155,end:62,delay:0,time:.09,volume:.055},{type:'triangle',hz:1850,end:1720,delay:.015,time:.2,volume:.027},{type:'sine',hz:2620,end:2490,delay:.025,time:.17,volume:.013}];
+let workshopMergeSoundStep=0;
+const WORKSHOP_SCALE_RATIOS=[1,1.12246,1.25992,1.33484,1.49831,1.68179,1.88775,2];
+function setWorkshopMergeSoundStep(step=0){workshopMergeSoundStep=Math.max(0,Math.min(7,step|0));}
+function hapticPulse(pattern){
+ if(muted||typeof navigator==='undefined'||typeof navigator.vibrate!=='function')return;
+ try{navigator.vibrate(pattern);}catch{}
+}
+function workshopSoundProfile(kind,phase,step=workshopMergeSoundStep){
+ const base=kind==='kitchen'
+  ?(phase==='gather'?[{type:'sine',hz:240,end:130,delay:0,time:.07,volume:.04},{type:'triangle',hz:320,end:190,delay:.055,time:.055,volume:.025}]:[{type:'triangle',hz:330,end:250,delay:0,time:.09,volume:.035},{type:'sine',hz:720,end:920,delay:.04,time:.16,volume:.025},{type:'sine',hz:1080,end:1080,delay:.07,time:.12,volume:.012}])
+  :(phase==='gather'?[{type:'triangle',hz:1050,end:820,delay:0,time:.09,volume:.027},{type:'sine',hz:1480,end:1220,delay:.045,time:.1,volume:.02}]:[{type:'sine',hz:155,end:62,delay:0,time:.09,volume:.055},{type:'triangle',hz:1850,end:1720,delay:.015,time:.2,volume:.027},{type:'sine',hz:2620,end:2490,delay:.025,time:.17,volume:.013}]);
+ const mult=WORKSHOP_SCALE_RATIOS[Math.max(0,Math.min(7,step|0))]||1;
+ if(mult===1)return base;
+ return base.map(v=>({...v,hz:Math.round(v.hz*mult),end:Math.round(v.end*mult)}));
 }
 function workshopMergeSound(kind,phase='complete'){
  if(muted)return;const a=actx();if(!a||a.state!=='running')return;

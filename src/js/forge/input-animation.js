@@ -6,7 +6,7 @@ function playFx(evs){
 }
 $("grid").onclick=e=>{
   const d=e.target.closest(".c");
-  if(!d||busy)return;if(forgeSettlementPending()){renderForgeSettlement();return;}
+  if(!d||busy)return;clearPrediction();if(forgeSettlementPending()){renderForgeSettlement();return;}
   const i=+d.dataset.i,c=g[i];
   if(isOff(i))return;
   const bp=blueprintSlotAt(i);if(bp){openBlueprintProject(bp.project.uid);return;}
@@ -14,7 +14,8 @@ $("grid").onclick=e=>{
   if(!c){
     if(heat[i]>0)say("過熱中，還要 "+heat[i]+" 步才能放置");
     else{
-      qFlip=qRects();flyIn(i,Q[0]);thud(.2);flyI=i;lead=150;
+      forgeDeliverPick=null;
+      qFlip=qRects();flyIn(i,Q[0]);thud(.2);if(typeof hapticPulse==='function')hapticPulse(10);flyI=i;lead=150;
       g[i]={k:'o',t:Q.shift(),m:0};Q.push(rollOre());
       fresh=i;say("");magicAt(i);auto(i);cool();
     }
@@ -31,8 +32,9 @@ function settle(){
 }
 function magicAt(i){
   if(!magicSet.has(i)||!g[i])return;
-  g[i].m=(g[i].m||0)+5;
-  say(forgeMessageText()+" ✨附魔 +1 層（額外售價 +5 金幣，賣出時結算）");
+  const bonus=5+(typeof petBonuses==='function'?petBonuses().enchantGold:0);
+  g[i].m=(g[i].m||0)+bonus;
+  say(forgeMessageText()+" ✨附魔 +1 層（額外售價 +"+bonus+" 金幣，賣出時結算）");
 }
 let forgeBlizzardJob=null;
 function cancelForgeBlizzard(){forgeBlizzardJob?.finish(false);}

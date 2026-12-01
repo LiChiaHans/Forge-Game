@@ -23,8 +23,8 @@ function recordFestival(event,item=null,count=1){
  if(row.season===1){if(event==='weapon'&&item.t>=1)goal=0;if(event==='food'&&kitchenDishStats(item).aroma>=need)goal=1;}
  if(row.season===2){if(event==='burn')goal=0;if(event==='food'&&kitchenDishStats(item).taste>=need)goal=1;}
  if(row.season===3){if(event==='weapon'&&item.t>=2)goal=0;if(event==='food'&&kitchenDishStats(item).fullness>=need)goal=1;}
- if(goal>=0)row.progress[goal]=Math.min(festivalGoal(row,goal),row.progress[goal]+Math.max(0,Math.floor(count)));
- if(festivalComplete(row)&&!row.notified){row.notified=true;toast('🎪 '+SEASON_FESTIVALS[row.season].name+'目標完成！'+(day>=row.start+2?'可從城鎮季節資訊領獎。':'第 '+(row.start+2)+' 天開放領獎。'));}
+ if(goal>=0){const before=row.progress[goal];row.progress[goal]=Math.min(festivalGoal(row,goal),row.progress[goal]+Math.max(0,Math.floor(count)));if(row.progress[goal]>before&&!festivalComplete(row)&&typeof showMicroMilestoneBanner==='function')showMicroMilestoneBanner('🎪 '+SEASON_FESTIVALS[row.season].name+' · '+row.progress[goal]+'/'+festivalGoal(row,goal));}
+ if(festivalComplete(row)&&!row.notified){row.notified=true;toast('🎪 '+SEASON_FESTIVALS[row.season].name+'目標完成！'+(day>=row.start+2?'可從城鎮季節資訊領獎。':'第 '+(row.start+2)+' 天開放領獎。'));if(typeof showMicroMilestoneBanner==='function')showMicroMilestoneBanner('🎪 '+SEASON_FESTIVALS[row.season].name+' 目標完成！');}
 }
 function festivalRewardText(season,tier=festivalNextTier(season)){const f=SEASON_FESTIVALS[season],d=DECOR_BY_ID.get(f.gift);return f.gold+' 金幣＋'+(d?.name||'節慶裝飾')+'＋'+tier+'星紀念章';}
 function claimFestival(start){

@@ -25,23 +25,59 @@ function kitchenHouseArt(p=TOWN_SEASONS[townVisualSeason()]){
 
 function kitchenItemName(w){return w.k==='waste'?'廚餘':w.k==='o'?KITCHEN_GRADES[w.t]+'食材包':w.k==='p'?KITCHEN_GRADES[w.t]+['炊煮穀物備料','煎烤肉類備料','切拌蔬菜備料'][w.s]:w.k==='w'?KITCHEN_GRADES[w.t]+KITCHEN_NAMES[w.c]:w.k==='m'?KITCHEN_PROCESS[w.s]:w.k==='spice'?KITCHEN_SPICES[w.spice].name+'調味包':({z:'冰水桶',f:'清潔工具',u:'精選食材券'}[w.k]||'道具');}
 function kitchenModal(title,html){$('kitchenModalTitle').textContent=title;$('kitchenModalContent').innerHTML=html;$('kitchenModal').hidden=false;}
+function kitchenDishMatchesOrder(w,o){return !!(w&&o&&w.k==='w'&&(o.c===null||o.c===w.c)&&w.t>=o.t&&!kitchenRequirementFailure(w,o));}
+function kitchenDishMatchesAnyOrder(w){return !!(w&&kitchen?.orders?.some(o=>kitchenDishMatchesOrder(w,o)));}
+function kitchenOrderTap(i){
+ if(!expandedGameEnabled()||!kitchen||kitchen.done||kitchenMergeJobs.size)return;
+ const o=kitchen.orders[i];if(!o)return;
+ let chosen=null;
+ if(kitchenDeliverPick){
+  const w=kitchenDeliverPick.kind==='dish'?kitchen.g[kitchenDeliverPick.index]:kitchen.hand;
+  const clr=kitchenDeliverPick.kind==='dish'?()=>{kitchen.g[kitchenDeliverPick.index]=null;}:()=>{kitchen.hand=null;};
+  if(kitchenDishMatchesOrder(w,o))chosen={w,clr};
+ }
+ if(!chosen){
+  const candidates=[];
+  kitchen.g.forEach((w,idx)=>{if(kitchenDishMatchesOrder(w,o))candidates.push({w,clr:()=>{kitchen.g[idx]=null;}});});
+  if(kitchenDishMatchesOrder(kitchen.hand,o))candidates.push({w:kitchen.hand,clr:()=>{kitchen.hand=null;}});
+  if(candidates.length===1)chosen=candidates[0];
+ }
+ if(chosen){
+  kitchenDeliverPick=null;
+  if(kitchenSell(chosen.w,i,chosen.clr)&&typeof hapticPulse==='function')hapticPulse(20);
+  return;
+ }
+ kitchenOrderHelp(i);
+}
 function renderKitchen(){
  if(!kitchen)return;if(!kitchen.hand)kitchen.useHeld=false;clearKitchenPreview(false);kitchen.g.forEach(kitchenEnsureFresh);syncWorkshopLook();$('kitchenDate').innerHTML=pxSeasonIcon(seasonIndex())+' '+SEASONS[seasonIndex()].name+' · 第 '+day+' 天夜晚';$('kitchenMoney').innerHTML=pxIcon('coin')+' '+(sandboxSession?'∞':coins)+'　'+pxIcon('heart')+lives;$('kitchenMute').innerHTML=pxIcon(muted?'sound_off':'sound_on');
+ if(kitchenDeliverPick){
+  const picked=kitchenDeliverPick.kind==='dish'?kitchen.g[kitchenDeliverPick.index]:kitchen.hand;
+  if(!kitchenDishMatchesAnyOrder(picked))kitchenDeliverPick=null;
+ }
+ const pickedDish=kitchenDeliverPick?(kitchenDeliverPick.kind==='dish'?kitchen.g[kitchenDeliverPick.index]:kitchen.hand):null;
  const readyDishes=[...kitchen.g,kitchen.hand].filter(w=>w?.k==='w');
  $('kitchenOrders').innerHTML=kitchen.orders.map((o,i)=>{
   const openOrder=o.c===null;
   const matched=readyDishes.filter(w=>(openOrder||o.c===w.c)&&w.t>=o.t&&!kitchenRequirementFailure(w,o));
   const matchCls=matched.length?(matched.some(w=>guestPreferenceBonus(w,o,true)>0||kitchenMenuBonus(w)>0)?' is-match is-pref-match':' is-match'):'';
+  const deliverCls=(pickedDish&&kitchenDishMatchesOrder(pickedDish,o))||(!pickedDish&&kitchen.hand?.k==='w'&&kitchenDishMatchesOrder(kitchen.hand,o))?' is-deliver-target':'';
   const grade=`≥${o.t+1}階`,item=openOrder?'料理':KITCHEN_NAMES[o.c];
   const icon=openOrder?workshopAnyOrderIcon(kitchenTierPalette(o.t).dark):kitchenArt({k:'w',c:o.c,t:o.t});
   const recipe=kitchenOrderRecipeHTML(o);
-  return `<button type="button" class="kitchen-order workshop-order${matchCls}" data-ko="${i}" style="${kitchenEntryStyle(o)}" onclick="kitchenOrderHelp(${i})">${workshopOrderContent(o,{food:true,grade,item,icon,recipe})}</button>`;
+  return `<button type="button" class="kitchen-order workshop-order${matchCls}${deliverCls}" data-ko="${i}" style="${kitchenEntryStyle(o)}" onclick="kitchenOrderTap(${i})">${workshopOrderContent(o,{food:true,grade,item,icon,recipe})}</button>`;
  }).join('');
  const ch=KITCHEN_CHALLENGES[kitchen.challenge],progress=ch.kind==='rush'?kitchen.served:kitchen.progress;$('kitchenChallenge').textContent=kitchen.done?'晚餐營業完成 · 點此查看結算':kitchenSpecialLabel()+' · '+ch.icon+' '+ch.name+' '+progress+'/'+(ch.kind==='rush'?kitchen.total:ch.goal)+' · 出餐 '+kitchen.served+'/'+kitchen.total;$('kitchenChallenge').title=ch.text;
  $('kitchenQueue').innerHTML='<small>接下來</small>'+kitchen.q.map((t,i)=>'<span class="kitchen-next" '+(i===0?'data-kdrag="ore" onclick="selectKitchenIngredients()" aria-label="選擇放置食材"':'')+'>'+kitchenArt({k:'o',t})+'<b>'+(i+1)+'</b><b class="kitchen-queue-grade">'+(t+1)+'階 '+KITCHEN_GRADES[t]+'</b></span>').join('');
- $('kitchenGrid').innerHTML=kitchen.g.map((w,i)=>'<button class="kc '+(w?.k==='w'?'kitchen-dish':w?.k==='waste'?'kitchen-waste':'')+(w?.k==='w'&&Date.now()-(kitchen.forgedAt?.[i]||0)<650?' kitchen-complete':'')+(kitchen.heat[i]>0?' is-overheated':'')+'" data-ki="'+i+'" data-piece-kind="'+(w?.k||'empty')+'" '+(w?.k==='w'?'data-kdrag="dish"':'')+' onclick="kitchenClick('+i+')" aria-label="第'+(i+1)+'格 '+esc(w?kitchenItemName(w):kitchen.heat[i]?'餘熱':'空格')+'" style="'+(kitchen.heat[i]>0?workshopHeatStyle(kitchen.heat[i]):'')+(kitchen.tiles[i]?'box-shadow:inset 0 0 0 2px '+KITCHEN_SPICES[kitchen.tiles[i]].color+';':'')+'">'+(w?kitchenArt(w):'')+(w?.k==='p'?'<span class="piece-stage">備料</span>':'')+(w?.k==='w'?'<small class="kitchen-star">'+('★'.repeat(kitchenStars(w)))+('☆'.repeat(3-kitchenStars(w)))+'</small><span class="kitchen-food-label">'+(w.t+1)+'階 '+KITCHEN_NAMES[w.c]+'</span>':'')+(w?.k==='w'?'<small class="kitchen-fresh'+(w.fresh<=KITCHEN_FRESH_WARNING_STEPS?' urgent':'')+'" title="剩餘保鮮步數">'+w.fresh+'</small>':'')+(w?.k==='waste'?'<span class="kitchen-waste-label">廚餘</span>':'')+(kitchen.heat[i]?'<small class="kitchen-heat">'+kitchen.heat[i]+'</small>':'')+(kitchen.tiles[i]?'<span class="kitchen-seasoning">'+KITCHEN_SPICES[kitchen.tiles[i]].icon+'</span>':'')+'</button>').join('');
+ $('kitchenGrid').innerHTML=kitchen.g.map((w,i)=>{
+  const canDeliver=w?.k==='w'&&kitchenDishMatchesAnyOrder(w),isSel=kitchenDeliverPick?.kind==='dish'&&kitchenDeliverPick.index===i;
+  const freshCls=w?.k==='w'?(w.fresh<=5?' urgent critical':w.fresh<=KITCHEN_FRESH_WARNING_STEPS?' urgent warn':''):'';
+  return '<button class="kc '+(w?.k==='w'?'kitchen-dish':w?.k==='waste'?'kitchen-waste':'')+(canDeliver?' is-deliver-ready':'')+(isSel?' is-deliver-selected':'')+(w?.k==='w'&&Date.now()-(kitchen.forgedAt?.[i]||0)<650?' kitchen-complete':'')+(kitchen.heat[i]>0?' is-overheated':'')+'" data-ki="'+i+'" data-piece-kind="'+(w?.k||'empty')+'" '+(w?.k==='w'?'data-kdrag="dish"':'')+' onclick="kitchenClick('+i+')" aria-label="第'+(i+1)+'格 '+esc(w?kitchenItemName(w):kitchen.heat[i]?'餘熱':'空格')+'" style="'+(kitchen.heat[i]>0?workshopHeatStyle(kitchen.heat[i]):'')+(kitchen.tiles[i]?'box-shadow:inset 0 0 0 2px '+KITCHEN_SPICES[kitchen.tiles[i]].color+';':'')+'">'+(w?kitchenArt(w):'')+(w?.k==='p'?'<span class="piece-stage">備料</span>':'')+(w?.k==='w'?'<small class="kitchen-star">'+('★'.repeat(kitchenStars(w)))+('☆'.repeat(3-kitchenStars(w)))+'</small><span class="kitchen-food-label">'+(w.t+1)+'階 '+KITCHEN_NAMES[w.c]+'</span>':'')+(w?.k==='w'?'<small class="kitchen-fresh'+freshCls+'" title="剩餘保鮮步數">'+w.fresh+'</small>':'')+(w?.k==='waste'?'<span class="kitchen-waste-label">廚餘</span>':'')+(kitchen.heat[i]?'<small class="kitchen-heat">'+kitchen.heat[i]+'</small>':'')+(kitchen.tiles[i]?'<span class="kitchen-seasoning">'+KITCHEN_SPICES[kitchen.tiles[i]].icon+'</span>':'')+'</button>';
+ }).join('');
  $('kitchenProcesses').innerHTML='<small>工序</small>'+kitchen.mq.map((s,i)=>'<button '+(i===0?'data-kdrag="process" onclick="selectKitchenProcess()"':'disabled')+' class="'+(i===0?'kitchen-process-ready ':'')+(i===0&&kitchen.mode==='prep'?'selected':'')+'">'+kitchenProcessArt(s)+'<b>'+KITCHEN_PROCESS[s]+'</b></button>').join('');
  const kitchenPouchSvg='<svg class="workshop-pouch-svg" viewBox="0 0 64 64" shape-rendering="crispEdges" aria-hidden="true"><path fill="#221912" d="M22 10h20v6h6v8h6v26h-6v6H16v-6h-6V24h6v-8h6z"/><path fill="#5c7d55" d="M24 14h16v6h8v28H16V20h8z"/><path fill="#84a874" d="M18 22h28v10H18zM26 14h12v4H26z"/><path fill="#3d573a" d="M18 32h28v4H18zM18 46h28v4H18z"/><path fill="#efd07a" d="M28 29h8v9h-8z"/><path fill="#fff6d0" d="M30 31h4v3h-4z"/><path fill="#d4b068" d="M22 20h4v4h-4zM38 20h4v4h-4z"/></svg>';
+ $('kitchenHand').classList.toggle('is-deliver-ready',!!(kitchen.hand?.k==='w'&&kitchenDishMatchesAnyOrder(kitchen.hand)));
+ $('kitchenHand').classList.toggle('is-deliver-selected',kitchenDeliverPick?.kind==='hand');
  $('kitchenHand').innerHTML=kitchen.hand?'<small>手持</small><button class="kitchen-held-item '+(kitchen.useHeld?'selected':'')+'" data-kdrag="hand" onclick="selectKitchenHeld()" aria-label="選擇使用手持物品" aria-pressed="'+kitchen.useHeld+'">'+kitchenArt(kitchen.hand)+'</button><button class="kitchen-stow" onclick="kitchenStow()" aria-label="收回手持物品">×</button>':'<small>道具箱</small><button class="kitchen-hand-bag" onclick="openKitchenBag()" aria-label="廚房道具箱">'+kitchenPouchSvg+'</button>';
  $('kitchenFridge').innerHTML=kitchenFridgeArt()+'<small>'+kitchen.pack.length+'/'+(2*kitchenLevel('pack'))+'</small>';if(typeof renderWorkshopMomentumBars==='function')renderWorkshopMomentumBars();renderKitchenMessage(kitchen.message);syncKitchenFlightTargets();requestAnimationFrame(fitKitchen);queueReviewSave();
 }

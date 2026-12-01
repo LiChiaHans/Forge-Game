@@ -28,6 +28,12 @@ function render(){
   $("srv").innerHTML=`<span class="season-info">${pxSeasonIcon(currentSeason.id)}${currentSeason.name}${seasonIndex()===2&&autumnForgeCharges?'<sup class="season-charge">'+pxIcon('flame')+autumnForgeCharges+'</sup>':''}</span><span class="day-info">${day===0?"教學":"第 "+day+" 天"} · 客人 ${dServed}/${dTot}</span>`;
   renderQ();
 
+  if(!drag)clearPrediction();
+  if(forgeDeliverPick){
+    const picked=forgeDeliverPick.kind==='w'?g[forgeDeliverPick.i]:hand;
+    if(!forgeWeaponMatchesAnyOrder(picked))forgeDeliverPick=null;
+  }
+  const pickedWeapon=forgeDeliverPick?(forgeDeliverPick.kind==='w'?g[forgeDeliverPick.i]:hand):null;
   const readyW=[...g,hand].filter(w=>w?.k==='w'&&!w.protected);
   $("orders").classList.toggle("is-tutorial",day===0);
   $("orders").innerHTML=orders.map((o,k)=>{
@@ -36,13 +42,14 @@ function render(){
     const an=dl!==null&&dl>-600;
     const matched=readyW.filter(w=>(o.c===null||o.c===w.c)&&w.t>=o.t);
     const matchCls=matched.length?(matched.some(w=>guestPreferenceBonus(w,o,false)>0)?' is-match is-pref-match':' is-match'):'';
+    const deliverCls=(pickedWeapon&&forgeWeaponMatchesOrder(pickedWeapon,o))||(!pickedWeapon&&hand?.k==='w'&&forgeWeaponMatchesOrder(hand,o))?' is-deliver-target':'';
     const openOrder=o.c===null;
     const grade=(openOrder?'':'≥')+NM[o.t]+'級';
     const item=openOrder?'道具':WN[o.c];
     const icon=openOrder?workshopAnyOrderIcon(C[o.t]):hex(o.c,C[o.t],"",o.t);
     const recipe=openOrder?'<small>配方不限</small>':COMBO[o.c].split('').map(s=>mold(+s,'','s')).join('');
     const wait=openOrder?'∞':Math.max(0,o.wait);
-    return `<div class="od workshop-order${an?' in':''}${matchCls}"${an?` style="animation-delay:${dl}ms"`:''} data-k="${k}">${workshopOrderContent(o,{wait,grade,item,icon,recipe})}</div>`;
+    return `<div class="od workshop-order${an?' in':''}${matchCls}${deliverCls}"${an?` style="animation-delay:${dl}ms"`:''} data-k="${k}">${workshopOrderContent(o,{wait,grade,item,icon,recipe})}</div>`;
   }).join("")+(()=>{
     /* 補上看不見的空位，讓外框大小固定；客人全部離開後顯示打烊字樣 */
     let h="";
@@ -69,7 +76,9 @@ function render(){
     if(shown.has(i))h=shown.get(i);
     else if(hold.has(i)&&h)
       h=`<div style="display:contents;visibility:hidden">${h}</div>`;
-    return `<div class="c${c&&c.k==='w'?" wc":""}${forgeFlashes.get(i)===c?" forge-complete":""}${magicSet.has(i)?" mg":""}${isOff(i)?" off":""}${leaves.has(i)?" has-leaf":""}${frozen.has(i)?" is-frozen":""}${heat[i]>0?" is-overheated":""}"
+    const canDeliver=c?.k==='w'&&!c.protected&&forgeWeaponMatchesAnyOrder(c);
+    const isSel=forgeDeliverPick?.kind==='w'&&forgeDeliverPick.i===i;
+    return `<div class="c${c&&c.k==='w'?" wc":""}${canDeliver?" is-deliver-ready":""}${isSel?" is-deliver-selected":""}${forgeFlashes.get(i)===c?" forge-complete":""}${magicSet.has(i)?" mg":""}${isOff(i)?" off":""}${leaves.has(i)?" has-leaf":""}${frozen.has(i)?" is-frozen":""}${heat[i]>0?" is-overheated":""}"
       style="${heat[i]>0?workshopHeatStyle(heat[i]):""}${magicSet.has(i)?`animation-delay:-${Date.now()%1400}ms`:""}"
       data-i="${i}" data-piece-kind="${c?.k||'empty'}">${h}${c?.k==='p'?'<span class="piece-stage">'+NM[c.t]+'胚</span>':''}${c?.k==='w'&&!hold.has(i)&&!shown.has(i)?forgeCellLabel(c):''}${seasonCellHTML(i)}${heat[i]>0?`<span class="ht">${heat[i]}</span>`:""}${magicSet.has(i)?`<span class="mgs" style="animation-delay:-${Date.now()%1800}ms">✦</span>`:""}</div>`;
   }).join("");
@@ -79,6 +88,8 @@ function render(){
     <span class="dm" data-drag="mold">${mold(MQ[0],"","f")}</span>
     <div class="mq">${MQ.slice(1,3).map(m=>mold(m,"","")).join("")}</div>`;
   const pouchSvg='<svg class="workshop-pouch-svg" viewBox="0 0 64 64" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1e1510" d="M22 10h20v6h6v8h6v26h-6v6H16v-6h-6V24h6v-8h6z"/><path fill="#7a4c2a" d="M24 14h16v6h8v28H16V20h8z"/><path fill="#a66c3e" d="M18 22h28v10H18zM26 14h12v4H26z"/><path fill="#54331b" d="M18 32h28v4H18zM18 46h28v4H18z"/><path fill="#e6be62" d="M28 29h8v9h-8z"/><path fill="#fff1b8" d="M30 31h4v3h-4z"/><path fill="#c49458" d="M22 20h4v4h-4zM38 20h4v4h-4z"/></svg>';
+  $("handSlot").classList.toggle("is-deliver-ready",!!(hand?.k==='w'&&forgeWeaponMatchesAnyOrder(hand)));
+  $("handSlot").classList.toggle("is-deliver-selected",forgeDeliverPick?.kind==='hand');
   $("handSlot").innerHTML=hand!==null?
     '<div class="tl2">手持</div>'+`<span class="dm" data-drag="hand">${hand.k==='bp'?blueprintShapeHTML(hand.id,hand.rot||0):itemH(hand,1)}</span>`
     +'<button class="hand-stow" onclick="stowHand(event)" aria-label="收回手持物品" title="收回">×</button>'
