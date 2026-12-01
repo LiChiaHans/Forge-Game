@@ -21,7 +21,7 @@ function dismissModal(id){
 function syncTownMotion(){
  const paused=!$('portraitGuard').hidden||$('townP').style.display!=='flex'||!!document.hidden||townModalIds.some(id=>{const d=$(id).style.display;return d==='flex'||d==='block'});
  townMotionPaused=paused;$('townP').classList.toggle('town-motion-paused',paused);
- townVisitorAnimations.forEach(a=>paused?a.pause?.():a.play?.());townPetAnimations.forEach(a=>paused||lowEffects?a.pause?.():a.play?.());townDecorAnimations.forEach(a=>paused||lowEffects?a.pause?.():a.play?.());if(!paused&&!lowEffects)ensureCityPetsMoving();
+ townVisitorAnimations.forEach(a=>paused?a.pause?.():a.play?.());townPetAnimations.forEach(a=>paused||lowEffects?a.pause?.():a.play?.());townDecorAnimations.forEach(a=>paused||lowEffects?a.pause?.():a.play?.());if(!paused&&!lowEffects){ensureCityPetsMoving();if(typeof ensureTownPetsMoving==='function')ensureTownPetsMoving();}
  if(!paused)scheduleTownBirds();
 }
 function installTownMotionObserver(){

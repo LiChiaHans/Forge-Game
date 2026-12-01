@@ -51,14 +51,14 @@ function renderGeminiTown(){
  if(!$('geminiTownEffects').dataset.built){$('geminiTownEffects').innerHTML=geminiTownEffects();$('geminiTownEffects').dataset.built='1';}
  const fTier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier('fountain'):0,fStage=$('geminiTownEffects').querySelector?.('.gemini-fountain-stage');
  if(fStage&&fStage.dataset.fountainTier!==String(fTier)){fStage.dataset.fountainTier=String(fTier);fStage.innerHTML=geminiFountainFXHTML(fTier);}
- GEMINI_TOWN_BUILDINGS.forEach(b=>{const el=$(b.id),[x,y,w,h]=b.box,tier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier(b.kind):0,tierKey=String(tier),sprUrl=townBuildingSpriteUrl(b.kind,tier);
-  el.style.left=x*100+'%';el.style.top=y*100+'%';el.style.width=w*100+'%';el.style.height=h*100+'%';el.setAttribute('aria-label',b.label+(tier?'（建築階級 Lv '+tier+'）':''));el.title=b.name+(tier?' · Lv '+tier:'');el.dataset.landmarkTier=tierKey;
+ GEMINI_TOWN_BUILDINGS.forEach(b=>{const el=$(b.id),[x,y,w,h]=b.box,tier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier(b.kind):0,isPetShop=b.id==='townDecorShop'&&sandboxSession,bName=isPetShop?'裝飾寵物店':b.name,bLabel=isPetShop?'裝飾寵物店，購買裝飾與領養寵物':b.label,tierKey=tier+(isPetShop?'_pets':''),sprUrl=townBuildingSpriteUrl(b.kind,tier);
+  el.style.left=x*100+'%';el.style.top=y*100+'%';el.style.width=w*100+'%';el.style.height=h*100+'%';el.setAttribute('aria-label',bLabel+(tier?'（建築階級 Lv '+tier+'）':''));el.title=bName+(tier?' · Lv '+tier:'');el.dataset.landmarkTier=String(tier);
   let sprEl=el.querySelector?.('.gemini-building-sprite');
   if(!sprEl&&typeof document.createElement==='function'){sprEl=document.createElement('img');sprEl.className='gemini-building-sprite';sprEl.alt='';sprEl.setAttribute('aria-hidden','true');sprEl.decoding='async';el.prepend?el.prepend(sprEl):el.appendChild(sprEl);}
-  if(sprEl&&sprEl.dataset.spriteKey!==b.kind+'_'+tierKey){sprEl.dataset.spriteKey=b.kind+'_'+tierKey;sprEl.src=sprUrl;}
+  if(sprEl&&sprEl.dataset.spriteKey!==b.kind+'_'+tier){sprEl.dataset.spriteKey=b.kind+'_'+tier;sprEl.src=sprUrl;}
   const [sx,sy,sw,sh]=b.sign,signEl=el.querySelector?.('.gemini-building-sign');
-  if(!signEl){el.innerHTML+='<span class="gemini-building-sign" data-gemini-sign="true" data-sign-tier="'+tierKey+'" style="left:'+sx*100+'%;top:'+sy*100+'%;width:'+sw*100+'%;height:'+sh*100+'%;--sign-angle:'+b.angle+'deg">'+geminiTownSignArt(b.kind,b.name,tier)+'</span>';}
-  else if(signEl.dataset.signTier!==tierKey){signEl.dataset.signTier=tierKey;signEl.innerHTML=geminiTownSignArt(b.kind,b.name,tier);}
+  if(!signEl){el.innerHTML+='<span class="gemini-building-sign" data-gemini-sign="true" data-sign-tier="'+tierKey+'" style="left:'+sx*100+'%;top:'+sy*100+'%;width:'+sw*100+'%;height:'+sh*100+'%;--sign-angle:'+b.angle+'deg">'+geminiTownSignArt(b.kind,bName,tier)+'</span>';}
+  else if(signEl.dataset.signTier!==tierKey){signEl.dataset.signTier=tierKey;signEl.innerHTML=geminiTownSignArt(b.kind,bName,tier);}
  });
 }
 function clearGeminiTown(){

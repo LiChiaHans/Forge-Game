@@ -43,10 +43,27 @@ function cityTransform(action){if(!cityContextEditable())return;
  commitCity();
 }
 function decorPrice(d){const lmDisc=typeof landmarkBonuses==='function'?(landmarkBonuses().decorDiscount||0):0;return Math.max(1,Math.round((d?.price||0)*(1-medalBonuses().decorDiscount)*(1-lmDisc)));}
-function openDecorationShop(){decorShopSeason=seasonIndex();decorShopNight=isSandboxNight();renderDecorationShop();$('decorShopP').style.display='flex';syncTownMotion();}
+let decorShopTab='decor';
+function setDecorShopTab(tab){
+ decorShopTab=sandboxSession&&tab==='pets'?'pets':'decor';
+ renderDecorationShop();
+}
+function openDecorationShop(){decorShopSeason=seasonIndex();decorShopNight=isSandboxNight();if(!sandboxSession)decorShopTab='decor';renderDecorationShop();$('decorShopP').style.display='flex';syncTownMotion();}
 function renderDecorationShop(){
  const si=decorShopSeason,night=decorShopNight,canBuy=sandboxSession||si===seasonIndex()&&night===isSandboxNight(),disc=Math.round(medalBonuses().decorDiscount*100),lmDisc=typeof landmarkBonuses==='function'?Math.round((landmarkBonuses().decorDiscount||0)*100):0;
  const shopEl=$('decorShopP');if(shopEl?.dataset){shopEl.dataset.shopSeason=String(si);shopEl.dataset.shopNight=String(night);shopEl.dataset.canBuy=String(canBuy);}
+ const titleEl=$('decorShopTitle');
+ if(titleEl)titleEl.innerHTML=pxIcon('palette')+(sandboxSession?' 裝飾寵物店':' 裝飾行');
+ const modeTabs=$('decorShopModeTabs'),petBody=$('decorPetShopBody');
+ if(modeTabs){
+  modeTabs.hidden=!sandboxSession;
+  modeTabs.querySelectorAll?.('[data-shop-tab]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.shopTab===decorShopTab)));
+ }
+ const showPets=sandboxSession&&decorShopTab==='pets';
+ if(shopEl?.classList)shopEl.classList.toggle('is-pet-mode',showPets);
+ $('decorShopSummary').hidden=showPets;$('decorShopTabs').hidden=showPets;$('decorShopNotice').hidden=showPets;$('decorShopGrid').hidden=showPets;
+ if(petBody)petBody.hidden=!showPets;
+ if(showPets&&typeof renderPetHouse==='function'){renderPetHouse(petBody);return;}
  $('decorShopSummary').textContent=(sandboxSession?'🧪 無限金錢':'持有 '+coins+' 金幣')+' · '+cityContextLabel(si,night)+(disc?' · 🏅 造景章 -'+disc+'%':'')+(lmDisc?' · 🎨 工藝行 -'+lmDisc+'%':'');
  $('decorShopTabs').innerHTML=SEASONS.flatMap((s,i)=>[false,true].map(n=>'<button data-shop-season="'+i+'" data-shop-night="'+n+'" aria-pressed="'+(i===si&&n===night)+'">'+s.icon+s.name+' '+(n?'🌙 夜晚':'☀ 白天')+'</button>')).join('');
  $('decorShopNotice').textContent=canBuy?'此類裝飾只用於'+cityContextLabel(si,night)+'，購買後到建築師收藏放置。':'目前僅能購買'+cityContextLabel()+'的裝飾；可先欣賞其他時段。';

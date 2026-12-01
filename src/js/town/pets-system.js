@@ -97,6 +97,7 @@ function adoptPet(id){
  if(typeof hapticPulse==='function')hapticPulse(20);
  toast('🐾 成功領養「'+def.name+'」！已加入小鎮散步並生效全局加成。');
  if(typeof syncTownPetRoster==='function')syncTownPetRoster();
+ if(typeof ensureTownPetsMoving==='function')ensureTownPetsMoving();
  renderPetHouse();render();if($('townP').style.display==='flex')renderTown();saveNow();
  return true;
 }
@@ -133,7 +134,7 @@ function petTownInteract(id,forceGift=false){
    toast('🎁 '+def.name+' 送了小禮物：'+giftText+'！');
   }
   saveNow();
-  if($('petHouseP')?.style.display==='flex')renderPetHouse();
+  if($('decorShopP')?.style.display==='flex'&&decorShopTab==='pets')renderPetHouse();
  }
  return {xpGain,giftText};
 }
@@ -141,15 +142,15 @@ function petTownInteract(id,forceGift=false){
 function openPetHouse(){
  if(!sandboxSession||day<1)return;
  ensurePetsState();
- renderPetHouse();
- $('petHouseP').style.display='flex';
+ decorShopTab='pets';
+ openDecorationShop();
 }
 function closePetHouse(){
- $('petHouseP').style.display='none';
+ $('decorShopP').style.display='none';
 }
 
-function renderPetHouse(){
- const body=$('petHouseBody');if(!body)return;
+function renderPetHouse(target){
+ const body=target||$('decorPetShopBody');if(!body)return;
  const p=ensurePetsState(),pb=petBonuses();
  const summary='<div class="pet-bonus-summary">'
   +'<span>⚒冶煉 +'+Math.round(pb.forgeSale*100)+'%</span>'

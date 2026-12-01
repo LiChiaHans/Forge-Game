@@ -1278,7 +1278,7 @@ function nightSkyArt(si){
 }
 function renderTownNight(){
  
- $('townReviewSave22').hidden=day<1;$('townReviewSave22').setAttribute('aria-label',sandboxSession?'後台測試進度':'遊戲進度與備份');const night=isSandboxNight(),si=townVisualSeason();$('townP').dataset.time=night?'night':'day';$('sandboxNightToggle').hidden=!sandboxSession;$('townPetHouseBtn').hidden=!sandboxSession;$('sandboxNightToggle').innerHTML=night?pxIcon('sun')+' 白天':pxIcon('moon')+' 夜晚';const kitchenOn=typeof isKitchenEnabled!=='function'||isKitchenEnabled();$('townKitchen').hidden=false;$('townKitchen').classList.toggle('is-mode-disabled',!kitchenOn);$('townKitchen').disabled=!kitchenOn;$('townKitchen').setAttribute('aria-disabled',String(!kitchenOn));if($('townKitchen').dataset.built!==String(si)){$('townKitchen').innerHTML=kitchenHouseArt();$('townKitchen').dataset.built=String(si);}$('townKitchen').setAttribute('aria-label',night?'廚房餐廳，開始晚餐營業':'廚房餐廳，晚間營業');
+ $('townReviewSave22').hidden=day<1;$('townReviewSave22').setAttribute('aria-label',sandboxSession?'後台測試進度':'遊戲進度與備份');const night=isSandboxNight(),si=townVisualSeason();$('townP').dataset.time=night?'night':'day';$('sandboxNightToggle').hidden=!sandboxSession;$('sandboxNightToggle').innerHTML=night?pxIcon('sun')+' 白天':pxIcon('moon')+' 夜晚';const kitchenOn=typeof isKitchenEnabled!=='function'||isKitchenEnabled();$('townKitchen').hidden=false;$('townKitchen').classList.toggle('is-mode-disabled',!kitchenOn);$('townKitchen').disabled=!kitchenOn;$('townKitchen').setAttribute('aria-disabled',String(!kitchenOn));if($('townKitchen').dataset.built!==String(si)){$('townKitchen').innerHTML=kitchenHouseArt();$('townKitchen').dataset.built=String(si);}$('townKitchen').setAttribute('aria-label',night?'廚房餐廳，開始晚餐營業':'廚房餐廳，晚間營業');
  const key=si+':'+night;if($('townNightSky').dataset.key!==key){$('townNightSky').innerHTML=night?nightSkyArt(si):'';$('townNightSky').dataset.key=key;}$('townSeason').innerHTML=pxSeasonIcon(si)+' '+SEASONS[si].name+' · 第'+day+'天'+(night?'黑夜 · 餐廳營業':'白天 · 冶煉廠營業');
  for(const id of ['townArchive','townForge','townShop','townTraining','townDecorShop','townGreenhouse']){const el=$(id),existing=el.querySelector('.night-house-glow');if(!night)existing?.remove();else if(!existing){const glow=document.createElement('span');glow.className='night-house-glow';el.appendChild(glow);}}
 }
@@ -1474,14 +1474,14 @@ function renderGeminiTown(){
  if(!$('geminiTownEffects').dataset.built){$('geminiTownEffects').innerHTML=geminiTownEffects();$('geminiTownEffects').dataset.built='1';}
  const fTier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier('fountain'):0,fStage=$('geminiTownEffects').querySelector?.('.gemini-fountain-stage');
  if(fStage&&fStage.dataset.fountainTier!==String(fTier)){fStage.dataset.fountainTier=String(fTier);fStage.innerHTML=geminiFountainFXHTML(fTier);}
- GEMINI_TOWN_BUILDINGS.forEach(b=>{const el=$(b.id),[x,y,w,h]=b.box,tier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier(b.kind):0,tierKey=String(tier),sprUrl=townBuildingSpriteUrl(b.kind,tier);
-  el.style.left=x*100+'%';el.style.top=y*100+'%';el.style.width=w*100+'%';el.style.height=h*100+'%';el.setAttribute('aria-label',b.label+(tier?'（建築階級 Lv '+tier+'）':''));el.title=b.name+(tier?' · Lv '+tier:'');el.dataset.landmarkTier=tierKey;
+ GEMINI_TOWN_BUILDINGS.forEach(b=>{const el=$(b.id),[x,y,w,h]=b.box,tier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier(b.kind):0,isPetShop=b.id==='townDecorShop'&&sandboxSession,bName=isPetShop?'裝飾寵物店':b.name,bLabel=isPetShop?'裝飾寵物店，購買裝飾與領養寵物':b.label,tierKey=tier+(isPetShop?'_pets':''),sprUrl=townBuildingSpriteUrl(b.kind,tier);
+  el.style.left=x*100+'%';el.style.top=y*100+'%';el.style.width=w*100+'%';el.style.height=h*100+'%';el.setAttribute('aria-label',bLabel+(tier?'（建築階級 Lv '+tier+'）':''));el.title=bName+(tier?' · Lv '+tier:'');el.dataset.landmarkTier=String(tier);
   let sprEl=el.querySelector?.('.gemini-building-sprite');
   if(!sprEl&&typeof document.createElement==='function'){sprEl=document.createElement('img');sprEl.className='gemini-building-sprite';sprEl.alt='';sprEl.setAttribute('aria-hidden','true');sprEl.decoding='async';el.prepend?el.prepend(sprEl):el.appendChild(sprEl);}
-  if(sprEl&&sprEl.dataset.spriteKey!==b.kind+'_'+tierKey){sprEl.dataset.spriteKey=b.kind+'_'+tierKey;sprEl.src=sprUrl;}
+  if(sprEl&&sprEl.dataset.spriteKey!==b.kind+'_'+tier){sprEl.dataset.spriteKey=b.kind+'_'+tier;sprEl.src=sprUrl;}
   const [sx,sy,sw,sh]=b.sign,signEl=el.querySelector?.('.gemini-building-sign');
-  if(!signEl){el.innerHTML+='<span class="gemini-building-sign" data-gemini-sign="true" data-sign-tier="'+tierKey+'" style="left:'+sx*100+'%;top:'+sy*100+'%;width:'+sw*100+'%;height:'+sh*100+'%;--sign-angle:'+b.angle+'deg">'+geminiTownSignArt(b.kind,b.name,tier)+'</span>';}
-  else if(signEl.dataset.signTier!==tierKey){signEl.dataset.signTier=tierKey;signEl.innerHTML=geminiTownSignArt(b.kind,b.name,tier);}
+  if(!signEl){el.innerHTML+='<span class="gemini-building-sign" data-gemini-sign="true" data-sign-tier="'+tierKey+'" style="left:'+sx*100+'%;top:'+sy*100+'%;width:'+sw*100+'%;height:'+sh*100+'%;--sign-angle:'+b.angle+'deg">'+geminiTownSignArt(b.kind,bName,tier)+'</span>';}
+  else if(signEl.dataset.signTier!==tierKey){signEl.dataset.signTier=tierKey;signEl.innerHTML=geminiTownSignArt(b.kind,bName,tier);}
  });
 }
 function clearGeminiTown(){
@@ -3417,6 +3417,7 @@ function adoptPet(id){
  if(typeof hapticPulse==='function')hapticPulse(20);
  toast('🐾 成功領養「'+def.name+'」！已加入小鎮散步並生效全局加成。');
  if(typeof syncTownPetRoster==='function')syncTownPetRoster();
+ if(typeof ensureTownPetsMoving==='function')ensureTownPetsMoving();
  renderPetHouse();render();if($('townP').style.display==='flex')renderTown();saveNow();
  return true;
 }
@@ -3453,7 +3454,7 @@ function petTownInteract(id,forceGift=false){
    toast('🎁 '+def.name+' 送了小禮物：'+giftText+'！');
   }
   saveNow();
-  if($('petHouseP')?.style.display==='flex')renderPetHouse();
+  if($('decorShopP')?.style.display==='flex'&&decorShopTab==='pets')renderPetHouse();
  }
  return {xpGain,giftText};
 }
@@ -3461,15 +3462,15 @@ function petTownInteract(id,forceGift=false){
 function openPetHouse(){
  if(!sandboxSession||day<1)return;
  ensurePetsState();
- renderPetHouse();
- $('petHouseP').style.display='flex';
+ decorShopTab='pets';
+ openDecorationShop();
 }
 function closePetHouse(){
- $('petHouseP').style.display='none';
+ $('decorShopP').style.display='none';
 }
 
-function renderPetHouse(){
- const body=$('petHouseBody');if(!body)return;
+function renderPetHouse(target){
+ const body=target||$('decorPetShopBody');if(!body)return;
  const p=ensurePetsState(),pb=petBonuses();
  const summary='<div class="pet-bonus-summary">'
   +'<span>⚒冶煉 +'+Math.round(pb.forgeSale*100)+'%</span>'
@@ -3532,6 +3533,7 @@ function petGround(x,y){
 }
 function petDepthScale(y){return Math.max(.62,Math.min(1.35,.55+y/800));}
 function petArt(kind){
+ if(sandboxSession&&typeof petCozySVG==='function')return '<span class="town-pet-art" style="display:block;width:100%;height:100%">'+petCozySVG(kind)+'</span>';
  if(kind==='owl')return '<svg class="town-pet-art" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><ellipse cx="16" cy="29" rx="11" ry="2" fill="#20372f" opacity=".25"/><g class="pet-body"><path fill="#4a3d68" d="M8 8h16v17H8zM6 12h2v10H6zM24 12h2v10h-2zM7 6h4v3H7zM21 6h4v3h-4z"/><path fill="#7b68a6" d="M9 9h14v14H9z"/><path fill="#e9dcba" d="M10 11h5v5h-5zM17 11h5v5h-5zM11 17h10v6H11z"/><path fill="#1e2433" d="M12 13h2v2h-2zM18 13h2v2h-2z"/><path fill="#e7a645" d="M15 15h2v3h-2zM12 25h3v3h-3zM17 25h3v3h-3z"/></g></svg>';
  if(kind==='fox')return '<svg class="town-pet-art" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><ellipse cx="16" cy="29" rx="13" ry="2" fill="#20372f" opacity=".25"/><g class="pet-body"><path fill="#9d341c" d="M23 14h6v5h-3v4h-4zM6 5h4v6H6zM20 5h4v6h-4z"/><path fill="#e4662d" d="M7 11h16v14H7zM8 8h14v5H8z"/><path fill="#fff1d0" d="M25 14h4v3h-4zM11 17h10v7H11zM13 13h6v4h-6z"/><path fill="#261c1c" d="M10 12h2v2h-2zM18 12h2v2h-2zM15 15h2v2h-2z"/><g class="pet-feet"><path fill="#5c2116" d="M8 25h4v4H8zM18 25h4v4h-4z"/></g></g></svg>';
  if(kind==='rabbit')return '<svg class="town-pet-art" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><ellipse cx="16" cy="29" rx="11" ry="2" fill="#20372f" opacity=".25"/><g class="pet-body"><path fill="#b8b4aa" d="M9 2h4v10H9zM18 2h4v10h-4zM8 12h16v14H8zM24 20h3v4h-3z"/><path fill="#f4f1ea" d="M10 4h2v8h-2zM19 4h2v8h-2zM9 13h14v12H9z"/><path fill="#e9a0a8" d="M10 5h1v5h-1zM20 5h1v5h-1zM15 17h2v2h-2z"/><path fill="#2a2d34" d="M11 14h2v2h-2zM19 14h2v2h-2z"/><g class="pet-feet"><path fill="#d8d4ca" d="M9 26h5v3H9zM18 26h5v3h-5z"/></g></g></svg>';
@@ -3550,10 +3552,26 @@ function petRoute(start){
  // Only omit collinear points, retaining exact collision-free routes around the buildings.
  const smooth=[];for(let i=0;i<route.length;i++){const a=route[i-1],b=route[i],c=route[i+1];if(!a||!c||(b[0]-a[0])*(c[1]-b[1])!==(b[1]-a[1])*(c[0]-b[0]))smooth.push(b);}return smooth;
 }
+function ensureValidPetPoint(pt){
+ if(Array.isArray(pt)&&petGround(pt[0],pt[1]))return pt;
+ petNavigation=petNavigation||buildPetNavigation();
+ const vals=[...petNavigation.values()];
+ if(!vals.length)return [178,420];
+ if(!Array.isArray(pt))return vals[0];
+ let best=vals[0],bestD=Infinity;
+ for(const v of vals){const d=Math.hypot(v[0]-pt[0],v[1]-pt[1]);if(d<bestD){bestD=d;best=v;}}
+ return best;
+}
 function syncTownPetRoster(){
  const el=$('townPets');if(!el)return;
+ Object.values(townPets).forEach(p=>{
+  if(p.anim){try{p.anim.cancel();}catch{}townPetAnimations.delete(p.anim);p.anim=null;}
+  if(p.timer){clearTimeout(p.timer);p.timer=null;}
+ });
+ petNavigation=null;
  const list=activeTownPets(),rect=$('townMap')?.getBoundingClientRect?.()||{width:360,height:620};
  el.innerHTML=list.map(p=>{
+  p.point=ensureValidPetPoint(p.point);
   const def=typeof PET_DEFS!=='undefined'?PET_DEFS.find(x=>x.id===p.kind):null;
   const label=def?'摸摸'+def.name:(p.kind==='cat'?'摸摸小貓':'摸摸小狗');
   return '<button id="townPet-'+p.kind+'" class="town-pet" onclick="petLove(\''+p.kind+'\')" aria-label="'+label+'">'+petArt(p.kind)+'</button>';
@@ -3571,7 +3589,10 @@ function initTownPets(){
 function ensureTownPetsMoving(){if(townMotionPaused||$('townP').style.display!=='flex'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;activeTownPets().forEach(p=>{if(!p.anim&&!p.timer&&$('townPets').dataset.built&&$('townPets').querySelector?.('#townPet-'+p.kind))moveTownPet(p);});}
 function moveTownPet(p){
  if(lowEffects)return;
- const el=$('townPets').querySelector?.('#townPet-'+p.kind),rect=$('townMap').getBoundingClientRect(),route=petRoute(p.point);if(!el||route.length<2)return;p.point=route[0];const distances=[0];for(let i=1;i<route.length;i++)distances.push(distances[i-1]+Math.hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]));const length=distances.at(-1),end=route.at(-1);
+ const el=$('townPets').querySelector?.('#townPet-'+p.kind),rect=$('townMap').getBoundingClientRect();
+ if(!rect||rect.width<10||rect.height<10){if(typeof requestAnimationFrame==='function'&&!p.timer)p.timer=setTimeout(()=>{p.timer=null;ensureTownPetsMoving();},120);return;}
+ p.point=ensureValidPetPoint(p.point);
+ const route=petRoute(p.point);if(!el||route.length<2)return;p.point=route[0];const distances=[0];for(let i=1;i<route.length;i++)distances.push(distances[i-1]+Math.hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]));const length=distances.at(-1),end=route.at(-1);
  el.querySelector('.town-pet-art').style.transform=end[0]<p.point[0]?'scaleX(-1)':'';el.style.transform=petTransform(end,rect);el.classList.add('pet-walking');
  const a=el.animate(route.map((point,i)=>({transform:petTransform(point,rect),offset:distances[i]/length})),{duration:Math.max(3500,Math.min(20000,length/(25+rnd(7))*1000)),easing:'linear'});p.anim=a;townPetAnimations.add(a);
  a.onfinish=()=>{p.point=end;p.anim=null;townPetAnimations.delete(a);el.classList.remove('pet-walking');p.timer=gameTimeout(()=>{p.timer=null;if(!townMotionPaused&&$('townP').style.display==='flex')moveTownPet(p);},1200+rnd(2200));};
@@ -3703,12 +3724,12 @@ function seasonalCompassHTML(){return '';}
 
 function renderTown(){
  const si=townVisualSeason(),p=nightTownPalette(TOWN_SEASONS[si]),s=SEASONS[si],night=isSandboxNight(),remaining=night?(kitchen?.orders.length||0)+(kitchen?.queue.length||0):orders.length+dq.length;
- $('sandboxNextDay').hidden=!sandboxSession;$('sandboxTag').innerHTML=sandboxSession?pxIcon('test')+' 後台獨立進度':'';$('townP').dataset.season=s.id;$('townStats').innerHTML=pxIcon('coin')+' '+(sandboxSession?'∞':coins)+(sandboxSession?' '+pxIcon('skill')+'∞':' '+pxIcon('star')+score())+' '+pxHearts(lives,3,false);
+ $('sandboxNextDay').hidden=!sandboxSession;$('sandboxTag').innerHTML=sandboxSession?pxIcon('test')+' 後台獨立進度':'';$('townP').dataset.season=s.id;$('townP').dataset.sandbox=sandboxSession?'true':'false';$('townStats').innerHTML=pxIcon('coin')+' '+(sandboxSession?'∞':coins)+(sandboxSession?' '+pxIcon('skill')+'∞':' '+pxIcon('star')+score())+' '+pxHearts(lives,3,false);
  $('townSeason').innerHTML=pxSeasonIcon(si)+' '+s.name+' · 第'+day+'天'+(night?'黑夜 · 餐廳':'白天 · '+(typeof isForgeEnabled==='function'&&!isForgeEnabled()?'餐廳':'冶煉廠'))+'營業';
  $('townSeason').title=seasonBenefitText();
  $('townP').dataset.previewKitchen='true';
  const scenery=$('townScenery'),mapRect=$('townMap').getBoundingClientRect(),sceneKey=s.id+':master:'+Math.round(mapRect.width)+'x'+Math.round(mapRect.height);if(scenery.dataset.season!==sceneKey){scenery.innerHTML=townScene(p);scenery.dataset.season=sceneKey;}
- [['townArchive','archive','圖鑑館'],['townForge','forge','冶煉廠'],['townTraining','training','訓練所'],['townDecorShop','decor','裝飾行']].forEach(([id,kind,label])=>{
+ [['townArchive','archive','圖鑑館'],['townForge','forge','冶煉廠'],['townTraining','training','訓練所'],['townDecorShop','decor',sandboxSession?'裝飾寵物店':'裝飾行']].forEach(([id,kind,label])=>{
    renderCachedTownHouse(id,kind,label,p,s.id);
  });
  $('townForge').setAttribute('aria-label','冶煉廠，進入棋盤');
@@ -3732,7 +3753,7 @@ function renderTown(){
  if(!$('townFountain').innerHTML)$('townFountain').innerHTML=townFountainArt();
  if(!$('townExpedition').dataset.built){$('townExpedition').innerHTML=townExpeditionSign();$('townExpedition').dataset.built='1';}
  renderGreenhouse(p,s.id);
- renderTownPlaza(p,s.id);renderCityDecor();renderArchitect();renderHarvestAlert();scheduleTownBirds();renderTownChest();renderTownWeather(si);renderTownNight();renderGeminiTown();if(typeof renderTownWing==='function')renderTownWing();renderFestivalBoard();if(typeof updateTownDailyBadge==='function')updateTownDailyBadge();
+ renderTownPlaza(p,s.id);renderCityDecor();renderArchitect();renderHarvestAlert();scheduleTownBirds();renderTownChest();renderTownWeather(si);renderTownNight();renderGeminiTown();if(typeof initTownPets==='function')initTownPets();if(typeof renderTownWing==='function')renderTownWing();renderFestivalBoard();if(typeof updateTownDailyBadge==='function')updateTownDailyBadge();
 }
 function showTown(){
  if(day<=0)return;return performSceneTransition('城鎮',()=>{clearKitchenIngredientFlights();clearForgeFeedback();phase='town';$('townP').style.display='flex';renderTown();syncTownMotion();showTownDayBanner();saveNow();});
@@ -5716,10 +5737,27 @@ function cityTransform(action){if(!cityContextEditable())return;
  commitCity();
 }
 function decorPrice(d){const lmDisc=typeof landmarkBonuses==='function'?(landmarkBonuses().decorDiscount||0):0;return Math.max(1,Math.round((d?.price||0)*(1-medalBonuses().decorDiscount)*(1-lmDisc)));}
-function openDecorationShop(){decorShopSeason=seasonIndex();decorShopNight=isSandboxNight();renderDecorationShop();$('decorShopP').style.display='flex';syncTownMotion();}
+let decorShopTab='decor';
+function setDecorShopTab(tab){
+ decorShopTab=sandboxSession&&tab==='pets'?'pets':'decor';
+ renderDecorationShop();
+}
+function openDecorationShop(){decorShopSeason=seasonIndex();decorShopNight=isSandboxNight();if(!sandboxSession)decorShopTab='decor';renderDecorationShop();$('decorShopP').style.display='flex';syncTownMotion();}
 function renderDecorationShop(){
  const si=decorShopSeason,night=decorShopNight,canBuy=sandboxSession||si===seasonIndex()&&night===isSandboxNight(),disc=Math.round(medalBonuses().decorDiscount*100),lmDisc=typeof landmarkBonuses==='function'?Math.round((landmarkBonuses().decorDiscount||0)*100):0;
  const shopEl=$('decorShopP');if(shopEl?.dataset){shopEl.dataset.shopSeason=String(si);shopEl.dataset.shopNight=String(night);shopEl.dataset.canBuy=String(canBuy);}
+ const titleEl=$('decorShopTitle');
+ if(titleEl)titleEl.innerHTML=pxIcon('palette')+(sandboxSession?' 裝飾寵物店':' 裝飾行');
+ const modeTabs=$('decorShopModeTabs'),petBody=$('decorPetShopBody');
+ if(modeTabs){
+  modeTabs.hidden=!sandboxSession;
+  modeTabs.querySelectorAll?.('[data-shop-tab]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.shopTab===decorShopTab)));
+ }
+ const showPets=sandboxSession&&decorShopTab==='pets';
+ if(shopEl?.classList)shopEl.classList.toggle('is-pet-mode',showPets);
+ $('decorShopSummary').hidden=showPets;$('decorShopTabs').hidden=showPets;$('decorShopNotice').hidden=showPets;$('decorShopGrid').hidden=showPets;
+ if(petBody)petBody.hidden=!showPets;
+ if(showPets&&typeof renderPetHouse==='function'){renderPetHouse(petBody);return;}
  $('decorShopSummary').textContent=(sandboxSession?'🧪 無限金錢':'持有 '+coins+' 金幣')+' · '+cityContextLabel(si,night)+(disc?' · 🏅 造景章 -'+disc+'%':'')+(lmDisc?' · 🎨 工藝行 -'+lmDisc+'%':'');
  $('decorShopTabs').innerHTML=SEASONS.flatMap((s,i)=>[false,true].map(n=>'<button data-shop-season="'+i+'" data-shop-night="'+n+'" aria-pressed="'+(i===si&&n===night)+'">'+s.icon+s.name+' '+(n?'🌙 夜晚':'☀ 白天')+'</button>')).join('');
  $('decorShopNotice').textContent=canBuy?'此類裝飾只用於'+cityContextLabel(si,night)+'，購買後到建築師收藏放置。':'目前僅能購買'+cityContextLabel()+'的裝飾；可先欣賞其他時段。';
@@ -6920,6 +6958,94 @@ function wingModalSceneArt(mode,night=false){
  const timeAttr=night&&outdoor?'night':'day';
  return '<div class="tw-scene-banner" data-scene="'+mode+'" data-time="'+timeAttr+'"><img src="'+url+'" alt="" decoding="async"></div>';
 }
+
+function petCozySVG(kind){
+ const shadow='<ellipse cx="32" cy="57" rx="18" ry="4" fill="#18221c" opacity=".28"/>';
+ if(kind==='owl'){
+  return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 64 64" aria-hidden="true">'+shadow+'<g class="pet-body">'
+   +'<path fill="#4a3b69" d="M16 26c-4 3-6 10-4 17l6-3zM48 26c4 3 6 10 4 17l-6-3z"/>'
+   +'<ellipse cx="32" cy="36" rx="16" ry="18" fill="#6f5b99" stroke="#31254a" stroke-width="2"/>'
+   +'<path fill="#524178" d="M19 14l7 6 6-3 6 3 7-6-2 10H21z"/>'
+   +'<ellipse cx="32" cy="41" rx="10.5" ry="11" fill="#f3e7c8"/>'
+   +'<path fill="#d4b375" d="M27 36l2 3-2 3-2-3zM37 36l2 3-2 3-2-3zM32 42l2.5 3.5-2.5 3.5-2.5-3.5z"/>'
+   +'<circle cx="25" cy="26" r="6.5" fill="#fff5db" stroke="#31254a" stroke-width="1.6"/>'
+   +'<circle cx="39" cy="26" r="6.5" fill="#fff5db" stroke="#31254a" stroke-width="1.6"/>'
+   +'<circle cx="25.5" cy="26" r="3.4" fill="#1f2338"/><circle cx="38.5" cy="26" r="3.4" fill="#1f2338"/>'
+   +'<circle cx="24.2" cy="24.5" r="1.4" fill="#fff"/><circle cx="37.2" cy="24.5" r="1.4" fill="#fff"/>'
+   +'<path fill="#f2b249" stroke="#31254a" stroke-width="1.4" d="M29 29h6l-3 5z"/>'
+   +'<path fill="#e394a6" opacity=".6" d="M18 30h4v2.5h-4zM42 30h4v2.5h-4z"/>'
+   +'<path fill="#e89c38" stroke="#31254a" stroke-width="1.4" d="M23 53h5v4h-5zM36 53h5v4h-5z"/>'
+   +'</g></svg>';
+ }
+ if(kind==='fox'){
+  return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 64 64" aria-hidden="true">'+shadow+'<g class="pet-body">'
+   +'<path fill="#d95826" stroke="#3d1c12" stroke-width="2" d="M40 44c9-1 16-7 15-16-4 3-9 4-13 6z"/>'
+   +'<path fill="#fff3d6" d="M51 29c2 3 2 7-1 10-2-3-2-6 1-10z"/>'
+   +'<path fill="#e66a2e" stroke="#3d1c12" stroke-width="2" d="M20 34h24v18H20z"/>'
+   +'<ellipse cx="32" cy="44" rx="8" ry="8" fill="#fff2d6"/>'
+   +'<path fill="#c4451f" stroke="#3d1c12" stroke-width="2" d="M16 10l9 8-9 5zM48 10l-9 8 9 5z"/>'
+   +'<path fill="#ffad85" d="M18 13l4 4-4 2zM46 13l-4 4 4 2z"/>'
+   +'<ellipse cx="32" cy="25" rx="14" ry="11.5" fill="#eb6e30" stroke="#3d1c12" stroke-width="2"/>'
+   +'<path fill="#fff3d6" d="M19 26c3 6 9 9 13 9s10-3 13-9c-4 1-8 0-13-4-5 4-9 5-13 4z"/>'
+   +'<circle cx="25.5" cy="24" r="2.8" fill="#231815"/><circle cx="38.5" cy="24" r="2.8" fill="#231815"/>'
+   +'<circle cx="24.5" cy="22.8" r="1.1" fill="#fff"/><circle cx="37.5" cy="22.8" r="1.1" fill="#fff"/>'
+   +'<ellipse cx="32" cy="28" rx="2.5" ry="1.8" fill="#231815"/>'
+   +'<path fill="#c93636" stroke="#3d1c12" stroke-width="1.4" d="M22 34h20v4H22z"/>'
+   +'<circle cx="32" cy="38" r="2.6" fill="#ffd866" stroke="#3d1c12" stroke-width="1.2"/>'
+   +'<g class="pet-feet"><rect x="21" y="50" width="7" height="7" rx="2" fill="#4f2116"/><rect x="36" y="50" width="7" height="7" rx="2" fill="#4f2116"/></g>'
+   +'</g></svg>';
+ }
+ if(kind==='rabbit'){
+  return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 64 64" aria-hidden="true">'+shadow+'<g class="pet-body">'
+   +'<circle cx="46" cy="46" r="5" fill="#fffaf0" stroke="#4c4842" stroke-width="1.8"/>'
+   +'<ellipse cx="24" cy="14" rx="4.5" ry="11" fill="#f7f3ea" stroke="#4c4842" stroke-width="2"/>'
+   +'<ellipse cx="40" cy="14" rx="4.5" ry="11" fill="#f7f3ea" stroke="#4c4842" stroke-width="2"/>'
+   +'<ellipse cx="24" cy="14.5" rx="2" ry="7" fill="#f2a9b5"/><ellipse cx="40" cy="14.5" rx="2" ry="7" fill="#f2a9b5"/>'
+   +'<ellipse cx="32" cy="42" rx="13.5" ry="12" fill="#f7f3ea" stroke="#4c4842" stroke-width="2"/>'
+   +'<ellipse cx="32" cy="27" rx="13" ry="10.5" fill="#faf7f0" stroke="#4c4842" stroke-width="2"/>'
+   +'<circle cx="26" cy="26" r="2.7" fill="#2b2626"/><circle cx="38" cy="26" r="2.7" fill="#2b2626"/>'
+   +'<circle cx="25" cy="24.8" r="1.1" fill="#fff"/><circle cx="37" cy="24.8" r="1.1" fill="#fff"/>'
+   +'<ellipse cx="22" cy="29.5" rx="2.5" ry="1.5" fill="#f5a6b8" opacity=".75"/><ellipse cx="42" cy="29.5" rx="2.5" ry="1.5" fill="#f5a6b8" opacity=".75"/>'
+   +'<ellipse cx="32" cy="29" rx="2.2" ry="1.5" fill="#eb8a9b"/>'
+   +'<path fill="#6bbf68" stroke="#2c4f2b" stroke-width="1.3" d="M23 36h18v4H23z"/>'
+   +'<circle cx="41" cy="19" r="3" fill="#7be077" stroke="#2c4f2b" stroke-width="1.2"/>'
+   +'<g class="pet-feet"><rect x="21" y="51" width="8" height="5" rx="2.5" fill="#e6e0d4" stroke="#4c4842" stroke-width="1.5"/><rect x="35" y="51" width="8" height="5" rx="2.5" fill="#e6e0d4" stroke="#4c4842" stroke-width="1.5"/></g>'
+   +'</g></svg>';
+ }
+ if(kind==='dog'){
+  return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 64 64" aria-hidden="true">'+shadow+'<g class="pet-body">'
+   +'<path fill="#9c6c46" stroke="#362418" stroke-width="2" d="M44 43c5-1 8-5 8-10-3 2-6 3-9 5z"/>'
+   +'<ellipse cx="32" cy="42" rx="14" ry="12" fill="#c79465" stroke="#362418" stroke-width="2"/>'
+   +'<ellipse cx="32" cy="44" rx="8" ry="8" fill="#f2dec0"/>'
+   +'<path fill="#7a5134" stroke="#362418" stroke-width="2" d="M14 21c-2 6-1 13 3 15l5-9zM50 21c2 6 1 13-3 15l-5-9z"/>'
+   +'<ellipse cx="32" cy="25" rx="13.5" ry="11.5" fill="#cf9c6d" stroke="#362418" stroke-width="2"/>'
+   +'<ellipse cx="32" cy="29" rx="7.5" ry="5.5" fill="#f5e3c6"/>'
+   +'<circle cx="26" cy="23.5" r="2.8" fill="#211814"/><circle cx="38" cy="23.5" r="2.8" fill="#211814"/>'
+   +'<circle cx="25" cy="22.4" r="1.1" fill="#fff"/><circle cx="37" cy="22.4" r="1.1" fill="#fff"/>'
+   +'<ellipse cx="32" cy="27.5" rx="3" ry="2.1" fill="#2e1e19"/>'
+   +'<path fill="#e38695" d="M30.5 31h3v3.5a1.5 1.5 0 0 1-3 0z"/>'
+   +'<path fill="#4a8fc4" stroke="#223e54" stroke-width="1.4" d="M21 34l11 5 11-5v4l-11 5-11-5z"/>'
+   +'<g class="pet-feet"><rect x="21" y="50" width="7.5" height="6.5" rx="2.5" fill="#f2dec0" stroke="#362418" stroke-width="1.5"/><rect x="35.5" y="50" width="7.5" height="6.5" rx="2.5" fill="#f2dec0" stroke="#362418" stroke-width="1.5"/></g>'
+   +'</g></svg>';
+ }
+ return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 64 64" aria-hidden="true">'+shadow+'<g class="pet-body">'
+  +'<path fill="#b8763c" stroke="#382214" stroke-width="2" d="M44 45c7-1 12-7 10-15-3 3-4 8-11 10z"/>'
+  +'<ellipse cx="32" cy="42" rx="13.5" ry="12" fill="#e09e58" stroke="#382214" stroke-width="2"/>'
+  +'<ellipse cx="32" cy="44" rx="7.5" ry="8" fill="#fae2b8"/>'
+  +'<path fill="#d48d48" stroke="#382214" stroke-width="2" d="M18 11l8 7-8 4zM46 11l-8 7 8 4z"/>'
+  +'<path fill="#f0a8a8" d="M20 14l4 3.5-4 2zM44 14l-4 3.5 4 2z"/>'
+  +'<ellipse cx="32" cy="26" rx="13.5" ry="11" fill="#e6a662" stroke="#382214" stroke-width="2"/>'
+  +'<path fill="#b87235" d="M30 16h4v4h-4zM26 17h2v3h-2zM36 17h2v3h-2z"/>'
+  +'<circle cx="25.5" cy="25" r="2.8" fill="#202b2e"/><circle cx="38.5" cy="25" r="2.8" fill="#202b2e"/>'
+  +'<circle cx="24.5" cy="23.8" r="1.1" fill="#fff"/><circle cx="37.5" cy="23.8" r="1.1" fill="#fff"/>'
+  +'<ellipse cx="21.5" cy="28.5" rx="2.3" ry="1.4" fill="#f09292" opacity=".7"/><ellipse cx="42.5" cy="28.5" rx="2.3" ry="1.4" fill="#f09292" opacity=".7"/>'
+  +'<path fill="#52322e" d="M30.5 27.5h3l-1.5 2z"/>'
+  +'<path stroke="#52322e" stroke-width="1.5" stroke-linecap="round" d="M16 26h5M16 29h5M43 26h5M43 29h5"/>'
+  +'<path fill="#d95b38" stroke="#382214" stroke-width="1.4" d="M21 34h22v4H21z"/>'
+  +'<circle cx="32" cy="39" r="3" fill="#ffd866" stroke="#382214" stroke-width="1.3"/>'
+  +'<g class="pet-feet"><rect x="21" y="50" width="7.5" height="6.5" rx="2.5" fill="#fae2b8" stroke="#382214" stroke-width="1.5"/><rect x="35.5" y="50" width="7.5" height="6.5" rx="2.5" fill="#fae2b8" stroke="#382214" stroke-width="1.5"/></g>'
+  +'</g></svg>';
+}
 /* ==========================================================================
    West & East Town Outskirts Wings:
    - West: Interactive Timing-Bar Fishing, 3x3 Ruin Dig Grid & 3-Tab Museum
@@ -6928,6 +7054,7 @@ function wingModalSceneArt(mode,night=false){
    ========================================================================== */
 
 const TOWN_WING_ART={"west_0":"assets/town/west_0.0ae9465d4e62.jpg","west_1":"assets/town/west_1.88521da6c69c.jpg","west_2":"assets/town/west_2.380e2a2157ae.jpg","west_3":"assets/town/west_3.e1b896303b80.jpg","west_4":"assets/town/west_4.8ac8eac803bd.jpg","west_5":"assets/town/west_5.ddde06675336.jpg","west_6":"assets/town/west_6.eacc401f7d25.jpg","west_7":"assets/town/west_7.6dffbec24930.jpg","east_0":"assets/town/east_0.6140f77eabf7.jpg","east_1":"assets/town/east_1.362c74d1efac.jpg","east_2":"assets/town/east_2.096f09a54b6c.jpg","east_3":"assets/town/east_3.0a46f761098d.jpg","east_4":"assets/town/east_4.9b2a308c7028.jpg","east_5":"assets/town/east_5.4a903d4c1ca0.jpg","east_6":"assets/town/east_6.2b4909b284ef.jpg","east_7":"assets/town/east_7.2c4bad31e44a.jpg","east_windmill_sails":"assets/town/east_windmill_sails.ca9d356a4f8b.png"};
+const TOWN_WING_SANDBOX_ART={"west_0":"assets/town/west_sb_0.a3a5fed1fc70.jpg","west_1":"assets/town/west_sb_1.25b4b07317ea.jpg","west_2":"assets/town/west_sb_2.b6ba2fabda42.jpg","west_3":"assets/town/west_sb_3.01762cb7c3b9.jpg","west_4":"assets/town/west_sb_4.61264a06e1a6.jpg","west_5":"assets/town/west_sb_5.19c0cd19ad09.jpg","west_6":"assets/town/west_sb_6.df444da7a6d0.jpg","west_7":"assets/town/west_sb_7.dd15f2c72fc3.jpg","east_0":"assets/town/east_sb_0.c65837c88325.jpg","east_1":"assets/town/east_sb_1.c632cf2966ef.jpg","east_2":"assets/town/east_sb_2.d111ebe62534.jpg","east_3":"assets/town/east_sb_3.02eef8d03195.jpg","east_4":"assets/town/east_sb_4.0c0bb299f4a3.jpg","east_5":"assets/town/east_sb_5.7d159bc4cf63.jpg","east_6":"assets/town/east_sb_6.c4a79c281623.jpg","east_7":"assets/town/east_sb_7.d0f60258539d.jpg"};
 const TOWN_WING_BUILDING_ART={"west_camp_0":"assets/town/b_west_camp_0.93e31d1901f4.png","west_camp_1":"assets/town/b_west_camp_1.9f7b527e352d.png","west_camp_2":"assets/town/b_west_camp_2.02e8ef46a09f.png","west_camp_3":"assets/town/b_west_camp_3.e38aeb0b5887.png","east_post_0":"assets/town/b_east_post_0.5bac6a60278b.png","east_post_1":"assets/town/b_east_post_1.e1db9a2a4ae3.png","east_post_2":"assets/town/b_east_post_2.f14815eed865.png","east_post_3":"assets/town/b_east_post_3.6cdddcb27135.png"};
 
 const FISH_CATALOG=[
@@ -7070,7 +7197,7 @@ const FISH_BAITS=[
  {id:'star',icon:'✨',name:'星露香餌',cost:30,desc:'完美區加大＋高稀有率'},
  {id:'magnet',icon:'🧲',name:'磁力誘餌',cost:45,desc:'軌道出現🎁漂流寶箱區'}
 ];
-let townZone='center',townWingModalMode=null,museumTab='fish',tavernTab='today',lastFishBanner=null,fishBait='worm',digTool='pick';
+let townZone='center',townWingModalMode=null,museumTab='fish',tavernTab='today',tavernSelectedId=null,tavernLastDialogue='',lastFishBanner=null,fishBait='worm',digTool='pick';
 let fishGame={active:false,phase:'idle',biteReady:false,biteTimer:0,missTimer:0,holding:false,barPos:35,barVel:0,barSize:28,fishPos:50,fishVel:22,fishDir:1,fishTimer:0,dashLeft:0,progress:28,inZoneMs:0,totalMs:0,chestActive:false,chestPos:72,chestTimer:2200,chestHoldMs:0,targetFish:null,raf:0,lastTs:0};
 const newMuseumFish=new Set();
 
@@ -7183,9 +7310,10 @@ function ensureTownWings(){
  if(w.haggleRound===undefined)w.haggleRound=w.haggleDone?3:0;
  if(w.hagglePatience===undefined)w.hagglePatience=w.haggleDone?0:100;
  if(day>0&&w.regularDay!==day){
-  w.regularDay=day;w.regularGifted=[];w.regularQuestDone=[];
+  w.regularDay=day;w.regularGifted=[];w.regularQuestDone=[];w.tavernChatted=[];w.tavernDiceDone=false;
   if((w.regulars?.bard||0)>=3){addWorkshopFever('forge',15);addWorkshopFever('kitchen',15);}
  }
+ if(!Array.isArray(w.tavernChatted))w.tavernChatted=[];
  return w;
 }
 
@@ -7200,6 +7328,78 @@ function todayTavernRegulars(){
  // Ensure unique entries
  const seen=new Set();
  return list.filter(r=>{if(seen.has(r.id))return false;seen.add(r.id);return true;});
+}
+
+const TAVERN_DRINKS=[
+ {id:'beer',icon:'🍺',name:'麥芽啤酒',cost:40},
+ {id:'tea',icon:'🍵',name:'星露花茶',cost:55},
+ {id:'wine',icon:'🍷',name:'秘釀果酒',cost:70}
+];
+function selectTavernGuest(regId){tavernSelectedId=regId;tavernLastDialogue='';renderTownWingModal();}
+function tavernTownIntel(){
+ const w=ensureTownWings(),mkt=w.dockMarket||{};
+ const hot=TRADE_ROUTES.find(rt=>(mkt[rt.id]||1)>1);
+ const si=townVisualSeason(),night=isSandboxNight();
+ const rareF=FISH_CATALOG.find(f=>f.season===si&&f.night===night&&f.rarity>=1);
+ if(hot&&Math.random()<.55)return '⛵ 情報：今天「'+hot.name+'」行情暢銷（×1.25），碼頭出航超賺！';
+ if(rareF)return '🎣 情報：'+(night?'今晚':'今天白天')+'西側溪畔容易遇見「'+rareF.name+'」！';
+ return '⚒ 情報：高連擊合成能快速充能狂熱條，別忘了常來領取寵物小禮物！';
+}
+function chatTavernRegular(regId){
+ const w=ensureTownWings(),r=TOWN_REGULARS.find(x=>x.id===regId);
+ if(!r)return false;
+ if(w.tavernChatted.includes(regId)){toast('今天已經和 '+r.name+' 聊過天了！');return false;}
+ w.tavernChatted.push(regId);
+ const intel=tavernTownIntel();
+ coins+=15;
+ tavernLastDialogue='「'+r.quotes[0]+'」<br><em>'+intel+'（獲得小費 💰15）</em>';
+ workshopToolSound('clean');
+ if(typeof hapticPulse==='function')hapticPulse(10);
+ renderTownWingModal();render();saveNow();
+ return true;
+}
+function treatTavernRegular(regId,drinkId){
+ const w=ensureTownWings(),lm=landmarkBonuses(),r=TOWN_REGULARS.find(x=>x.id===regId),dr=TAVERN_DRINKS.find(d=>d.id===drinkId);
+ if(!r||!dr)return false;
+ if(w.regularGifted.includes(regId)){toast('今天已經招待過 '+r.name+' 了！');return false;}
+ if(!sandboxSession&&coins<dr.cost){toast('金幣不足 '+dr.cost+'。');return false;}
+ if(!sandboxSession)coins-=dr.cost;
+ w.regularGifted.push(regId);
+ const fav=TAVERN_DRINKS[TOWN_REGULARS.indexOf(r)%TAVERN_DRINKS.length].id===drinkId;
+ const cur=w.regulars[regId]||0,gain=(lm.eastHeartStep||1)+(fav?1:0);
+ w.regulars[regId]=Math.min(5,cur+gain);
+ if(fav){
+  const e=ELEMENT_IDS[rnd(ELEMENT_IDS.length)];seedStock[e]=(seedStock[e]||0)+1;
+  tavernLastDialogue='✨「哇！'+dr.name+'正是我的最愛！」好感度 +'+gain+' ❤️（回贈 '+ELEMENTS[e].name+'花種）';
+ }else{
+  tavernLastDialogue=dr.icon+'「謝謝你的'+dr.name+'，真暖胃！」好感度 +'+gain+' ❤️';
+ }
+ workshopToolSound('upgrade');
+ if(typeof hapticPulse==='function')hapticPulse(fav?20:10);
+ renderTownWingModal();render();saveNow();
+ return true;
+}
+function playTavernDice(regId){
+ const w=ensureTownWings(),r=TOWN_REGULARS.find(x=>x.id===regId);
+ if(!r||w.tavernDiceDone){toast('今日酒館擲骰乾杯已完成，明天再來！');return false;}
+ w.tavernDiceDone=true;
+ const pRoll=1+rnd(6),gRoll=1+rnd(6);
+ if(pRoll>gRoll){
+  coins+=80;
+  tavernLastDialogue='🎲 你擲出 <b>'+pRoll+'</b> vs '+r.name+' <b>'+gRoll+'</b>！乾杯大勝 💰+80！';
+  workshopToolSound('upgrade');
+ }else if(pRoll===gRoll){
+  coins+=30;
+  tavernLastDialogue='🎲 雙方同為 <b>'+pRoll+'</b> 點！平手乾杯 💰+30！';
+  workshopToolSound('clean');
+ }else{
+  coins+=15;
+  tavernLastDialogue='🎲 你擲出 <b>'+pRoll+'</b> vs '+r.name+' <b>'+gRoll+'</b>，笑著乾杯 💰+15！';
+  workshopToolSound('clean');
+ }
+ if(typeof hapticPulse==='function')hapticPulse(15);
+ renderTownWingModal();render();saveNow();
+ return true;
 }
 
 function setTavernTab(t){tavernTab=t;renderTownWingModal();}
@@ -7295,7 +7495,7 @@ function renderTownWing(){
  layer.dataset.zone=townZone;
  layer.dataset.season=SEASONS[si].id;
  layer.dataset.time=night?'night':'day';
- const bgUrl=TOWN_WING_ART[townZone+'_'+mapIdx]||TOWN_WING_ART[townZone+'_'+si]||'';
+ const artSet=sandboxSession?TOWN_WING_SANDBOX_ART:TOWN_WING_ART,bgUrl=artSet[townZone+'_'+mapIdx]||artSet[townZone+'_'+si]||'';
  const winterSky=(si===3&&night)?winterNightHorizonSVG():'';
  const westLv=Math.min(3,Math.max(0,buildingLandmarkTier('west_camp')));
  const eastLv=Math.min(3,Math.max(0,buildingLandmarkTier('east_post')));
@@ -8088,17 +8288,18 @@ function renderTownWingModal({perfectCatch=null,newCatch=false,digReveal=[],cros
     :'<div class="tw-btn-row"><button type="button" class="tw-big-btn" onclick="startFishingCast()" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>🎣 精準拋竿（開始）</button><button type="button" class="tw-big-btn is-gold" onclick="doWestFish(\'normal\')" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>⚡ 快速拋竿（用 1 次）</button></div>';
    miniGame='<div class="fish-meter-box'+(fishGame.active?' is-live':' is-idle')+'"><p class="fish-hint">'+meterHint+'</p><div class="fish-track'+(splash?' has-perfect-catch':'')+'"><span class="fish-zone-good'+perfCls+'"></span><span class="fish-zone-perfect'+perfCls+'"></span>'+chestEl+'<span class="fish-bobber" style="left:'+bobLeft+'%">🎣</span>'+splash+'</div>'+meterBtns+'</div>';
   }else if(fishGame.active&&fishGame.phase==='bite'){
-   miniGame='<div class="fish-meter-box is-live">'
+   miniGame='<div class="fish-meter-box is-live"><div class="fish-reel-stage">'
     +(fishGame.biteReady
-     ?'<div class="fish-bite-alert">❗ 魚兒咬鉤了！快拉竿！</div><button type="button" class="tw-big-btn is-gold" onclick="pullFishingLine()">⚡ 立即拉竿進入收線！</button>'
-     :'<p class="fish-hint">浮標晃動中…等待咬鉤閃光再拉竿！</p><button type="button" class="tw-big-btn" onclick="pullFishingLine()">🎣 準備中…（提早拉會脫鉤）</button>')
-    +'</div>';
+     ?'<div class="fish-bite-alert">❗ 魚兒咬鉤了！快拉竿！</div><button type="button" class="fish-bite-btn tw-big-btn is-gold" onclick="pullFishingLine()">⚡ 立即拉竿進入收線！</button>'
+     :'<p class="fish-hint">浮標晃動中…等待咬鉤閃光再拉竿！</p><button type="button" class="fish-bite-btn tw-big-btn" onclick="pullFishingLine()">🎣 準備中…（提早拉會脫鉤）</button>')
+    +'</div></div>';
   }else if(fishGame.active&&fishGame.phase==='reel'){
    const chestLeft=fishGame.chestPos.toFixed(1),chestPct=Math.min(100,Math.round(fishGame.chestHoldMs/900*100));
    const chestTrack=fishGame.chestActive||fishGame.chestHoldMs>0?'<div class="fish-chest-track"><div class="fish-chest-fill" style="width:'+chestPct+'%"></div></div><small class="fish-hint">🎁 漂流寶箱鎖定進度 '+chestPct+'%</small>':'';
    miniGame='<div class="fish-meter-box is-live">'
     +'<p class="fish-hint">長按下方按鈕讓<b>綠區追住魚影</b>！綠區越準越稀有！</p>'
     +'<div class="fish-reel-stage">'
+    +'<div class="fish-tension-track">'
     +'<span class="fish-reel-zone" style="left:'+fishGame.barPos.toFixed(1)+'%;width:'+fishGame.barSize.toFixed(1)+'%"></span>'
     +(fishGame.chestActive?'<span class="fish-reel-chest" style="left:'+chestLeft+'%">🎁</span>':'')
     +'<span class="fish-reel-fish" style="left:'+fishGame.fishPos.toFixed(1)+'%">🐟</span>'
@@ -8106,6 +8307,7 @@ function renderTownWingModal({perfectCatch=null,newCatch=false,digReveal=[],cros
     +'<div class="fish-progress-track"><div class="fish-progress-fill" style="width:'+fishGame.progress.toFixed(1)+'%"></div></div>'
     +chestTrack
     +'<button type="button" class="fish-hold-btn" onpointerdown="setFishHolding(true)" onpointerup="setFishHolding(false)" onpointercancel="setFishHolding(false)" onpointerleave="setFishHolding(false)">🎣 長按收線（放開下降）</button>'
+    +'</div>'
     +'</div>';
   }else{
    miniGame='<div class="fish-meter-box is-idle"><p class="fish-hint">技巧拋竿：咬鉤反應＋長按收線可釣稀有魚與漂流寶箱！</p>'
@@ -8205,9 +8407,26 @@ function renderTownWingModal({perfectCatch=null,newCatch=false,digReveal=[],cros
   const qIds=[visitors[0]?.id,visitors[2]?.id].filter(Boolean);
   const tabs='<div class="tc-tabs"><button type="button" aria-pressed="'+(tavernTab==='today')+'" onclick="setTavernTab(\'today\')">🍺 今日到訪 ('+visitors.length+'位)</button><button type="button" aria-pressed="'+(tavernTab==='all')+'" onclick="setTavernTab(\'all\')">📖 全部常客 ('+TOWN_REGULARS.length+'位)</button></div>';
   const list=tavernTab==='today'?visitors:TOWN_REGULARS;
+  let stageHtml='';
+  if(sandboxSession&&visitors.length){
+   const activeG=visitors.find(v=>v.id===tavernSelectedId)||visitors[0];
+   const chips=visitors.map(v=>{
+    const pUrl=typeof TOWN_GUEST_ART!=='undefined'?TOWN_GUEST_ART[v.guestId]:'';
+    return '<button type="button" class="tavern-guest-chip'+(v.id===activeG.id?' is-active':'')+'" onclick="selectTavernGuest(\''+v.id+'\')">'+(pUrl?'<img src="'+pUrl+'" alt="'+v.name+'" decoding="async">':v.icon)+'<span>'+v.name+'</span></button>';
+   }).join('');
+   const chatted=w.tavernChatted?.includes(activeG.id),gifted=w.regularGifted.includes(activeG.id);
+   const drinksHtml=TAVERN_DRINKS.map(dr=>'<button type="button" class="tavern-drink-btn tw-act" onclick="treatTavernRegular(\''+activeG.id+'\',\''+dr.id+'\')" '+(gifted?'disabled':'')+'>'+dr.icon+' '+dr.name+'<small>💰'+dr.cost+'</small></button>').join('');
+   stageHtml='<div class="tavern-stage">'
+    +'<div class="tavern-guest-row">'+chips+'</div>'
+    +'<div class="tavern-dialogue-box"><b>'+activeG.name+' · '+activeG.role+'</b><p>'+(tavernLastDialogue||'「'+activeG.quotes[(w.regulars[activeG.id]||0)>=3?1:0]+'」')+'</p></div>'
+    +'<div class="tavern-action-row"><button type="button" class="tw-act" onclick="chatTavernRegular(\''+activeG.id+'\')" '+(chatted?'disabled':'')+'>'+(chatted?'✓ 今日已閒聊':'💬 閒聊打聽（免費）')+'</button></div>'
+    +'<div class="tavern-drink-row">'+drinksHtml+'</div>'
+    +'<div class="tavern-dice-box"><span>🎲 酒館擲骰乾杯（每日 1 次）</span><button type="button" class="tw-act" onclick="playTavernDice(\''+activeG.id+'\')" '+(w.tavernDiceDone?'disabled':'')+'>'+(w.tavernDiceDone?'今日已乾杯':'🎲 擲骰乾杯')+'</button></div>'
+    +'</div>';
+  }
   body.innerHTML=sceneHdr
    +'<p class="tc-intro">每日輪替 <b>5 位常客</b>光臨酒館（共 16 位角色輪流出場），每位常客每日限招待 1 次！'+(lm.eastHeartStep>1?' · 🏛 驛站雙倍好感生效中！':'')+'</p>'
-   +tabs+'<div class="tw-list">'
+   +stageHtml+tabs+'<div class="tw-list">'
    +list.map(r=>{
     const inToday=visitorIds.has(r.id),lv=w.regulars[r.id]||0,gifted=w.regularGifted.includes(r.id),qIdx=lv>=5?2:lv>=3?1:0;
     const cost=regularGiftCost(r,lv);
@@ -8494,7 +8713,7 @@ function dismissModal(id){
 function syncTownMotion(){
  const paused=!$('portraitGuard').hidden||$('townP').style.display!=='flex'||!!document.hidden||townModalIds.some(id=>{const d=$(id).style.display;return d==='flex'||d==='block'});
  townMotionPaused=paused;$('townP').classList.toggle('town-motion-paused',paused);
- townVisitorAnimations.forEach(a=>paused?a.pause?.():a.play?.());townPetAnimations.forEach(a=>paused||lowEffects?a.pause?.():a.play?.());townDecorAnimations.forEach(a=>paused||lowEffects?a.pause?.():a.play?.());if(!paused&&!lowEffects)ensureCityPetsMoving();
+ townVisitorAnimations.forEach(a=>paused?a.pause?.():a.play?.());townPetAnimations.forEach(a=>paused||lowEffects?a.pause?.():a.play?.());townDecorAnimations.forEach(a=>paused||lowEffects?a.pause?.():a.play?.());if(!paused&&!lowEffects){ensureCityPetsMoving();if(typeof ensureTownPetsMoving==='function')ensureTownPetsMoving();}
  if(!paused)scheduleTownBirds();
 }
 function installTownMotionObserver(){
@@ -8916,7 +9135,7 @@ syncHomeArt();
 // Background preparation never blocks navigation. Reuse the previous release's media cache.
 const gameAssetLoading={active:false,complete:false,running:null,entries:null,loaded:new Set(),failed:[],cache:null,networkFailures:0,objectURLs:new Map(),retryTimer:null};
 function collectGameAssets(){
- const groups={REVIEW_MONSTER_ART,SEASON_MUSIC_DATA,ULTIMATE_ART,EXPEDITION_ARENA_ART,WORKSHOP_FAMILIAR_ART,GEMINI_TOWN_ART,GEMINI_SANDBOX_TOWN_ART,TOWN_BUILDING_ART,TOWN_WING_ART,TOWN_WING_BUILDING_ART,WING_MODAL_ART,MUSEUM_REALISTIC_ART,WORKSHOP_ART,COZY_ITEM_ART,TOWN_GUEST_ART,GREENHOUSE_ART,PREP_BOARD_ART,HOME_ART};
+ const groups={REVIEW_MONSTER_ART,SEASON_MUSIC_DATA,ULTIMATE_ART,EXPEDITION_ARENA_ART,WORKSHOP_FAMILIAR_ART,GEMINI_TOWN_ART,GEMINI_SANDBOX_TOWN_ART,TOWN_BUILDING_ART,TOWN_WING_ART,TOWN_WING_SANDBOX_ART,TOWN_WING_BUILDING_ART,WING_MODAL_ART,MUSEUM_REALISTIC_ART,WORKSHOP_ART,COZY_ITEM_ART,TOWN_GUEST_ART,GREENHOUSE_ART,PREP_BOARD_ART,HOME_ART};
  return Object.values(groups).flatMap(group=>Object.entries(group).map(([id,url])=>({group,id,url,audio:group===SEASON_MUSIC_DATA})));
 }
 function gameAssetPriority(entry){

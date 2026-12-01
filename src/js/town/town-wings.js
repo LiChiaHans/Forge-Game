@@ -6,6 +6,7 @@
    ========================================================================== */
 
 const TOWN_WING_ART={"west_0":"assets/town/west_0.0ae9465d4e62.jpg","west_1":"assets/town/west_1.88521da6c69c.jpg","west_2":"assets/town/west_2.380e2a2157ae.jpg","west_3":"assets/town/west_3.e1b896303b80.jpg","west_4":"assets/town/west_4.8ac8eac803bd.jpg","west_5":"assets/town/west_5.ddde06675336.jpg","west_6":"assets/town/west_6.eacc401f7d25.jpg","west_7":"assets/town/west_7.6dffbec24930.jpg","east_0":"assets/town/east_0.6140f77eabf7.jpg","east_1":"assets/town/east_1.362c74d1efac.jpg","east_2":"assets/town/east_2.096f09a54b6c.jpg","east_3":"assets/town/east_3.0a46f761098d.jpg","east_4":"assets/town/east_4.9b2a308c7028.jpg","east_5":"assets/town/east_5.4a903d4c1ca0.jpg","east_6":"assets/town/east_6.2b4909b284ef.jpg","east_7":"assets/town/east_7.2c4bad31e44a.jpg","east_windmill_sails":"assets/town/east_windmill_sails.ca9d356a4f8b.png"};
+const TOWN_WING_SANDBOX_ART={"west_0":"assets/town/west_sb_0.a3a5fed1fc70.jpg","west_1":"assets/town/west_sb_1.25b4b07317ea.jpg","west_2":"assets/town/west_sb_2.b6ba2fabda42.jpg","west_3":"assets/town/west_sb_3.01762cb7c3b9.jpg","west_4":"assets/town/west_sb_4.61264a06e1a6.jpg","west_5":"assets/town/west_sb_5.19c0cd19ad09.jpg","west_6":"assets/town/west_sb_6.df444da7a6d0.jpg","west_7":"assets/town/west_sb_7.dd15f2c72fc3.jpg","east_0":"assets/town/east_sb_0.c65837c88325.jpg","east_1":"assets/town/east_sb_1.c632cf2966ef.jpg","east_2":"assets/town/east_sb_2.d111ebe62534.jpg","east_3":"assets/town/east_sb_3.02eef8d03195.jpg","east_4":"assets/town/east_sb_4.0c0bb299f4a3.jpg","east_5":"assets/town/east_sb_5.7d159bc4cf63.jpg","east_6":"assets/town/east_sb_6.c4a79c281623.jpg","east_7":"assets/town/east_sb_7.d0f60258539d.jpg"};
 const TOWN_WING_BUILDING_ART={"west_camp_0":"assets/town/b_west_camp_0.93e31d1901f4.png","west_camp_1":"assets/town/b_west_camp_1.9f7b527e352d.png","west_camp_2":"assets/town/b_west_camp_2.02e8ef46a09f.png","west_camp_3":"assets/town/b_west_camp_3.e38aeb0b5887.png","east_post_0":"assets/town/b_east_post_0.5bac6a60278b.png","east_post_1":"assets/town/b_east_post_1.e1db9a2a4ae3.png","east_post_2":"assets/town/b_east_post_2.f14815eed865.png","east_post_3":"assets/town/b_east_post_3.6cdddcb27135.png"};
 
 const FISH_CATALOG=[
@@ -148,7 +149,7 @@ const FISH_BAITS=[
  {id:'star',icon:'✨',name:'星露香餌',cost:30,desc:'完美區加大＋高稀有率'},
  {id:'magnet',icon:'🧲',name:'磁力誘餌',cost:45,desc:'軌道出現🎁漂流寶箱區'}
 ];
-let townZone='center',townWingModalMode=null,museumTab='fish',tavernTab='today',lastFishBanner=null,fishBait='worm',digTool='pick';
+let townZone='center',townWingModalMode=null,museumTab='fish',tavernTab='today',tavernSelectedId=null,tavernLastDialogue='',lastFishBanner=null,fishBait='worm',digTool='pick';
 let fishGame={active:false,phase:'idle',biteReady:false,biteTimer:0,missTimer:0,holding:false,barPos:35,barVel:0,barSize:28,fishPos:50,fishVel:22,fishDir:1,fishTimer:0,dashLeft:0,progress:28,inZoneMs:0,totalMs:0,chestActive:false,chestPos:72,chestTimer:2200,chestHoldMs:0,targetFish:null,raf:0,lastTs:0};
 const newMuseumFish=new Set();
 
@@ -261,9 +262,10 @@ function ensureTownWings(){
  if(w.haggleRound===undefined)w.haggleRound=w.haggleDone?3:0;
  if(w.hagglePatience===undefined)w.hagglePatience=w.haggleDone?0:100;
  if(day>0&&w.regularDay!==day){
-  w.regularDay=day;w.regularGifted=[];w.regularQuestDone=[];
+  w.regularDay=day;w.regularGifted=[];w.regularQuestDone=[];w.tavernChatted=[];w.tavernDiceDone=false;
   if((w.regulars?.bard||0)>=3){addWorkshopFever('forge',15);addWorkshopFever('kitchen',15);}
  }
+ if(!Array.isArray(w.tavernChatted))w.tavernChatted=[];
  return w;
 }
 
@@ -278,6 +280,78 @@ function todayTavernRegulars(){
  // Ensure unique entries
  const seen=new Set();
  return list.filter(r=>{if(seen.has(r.id))return false;seen.add(r.id);return true;});
+}
+
+const TAVERN_DRINKS=[
+ {id:'beer',icon:'🍺',name:'麥芽啤酒',cost:40},
+ {id:'tea',icon:'🍵',name:'星露花茶',cost:55},
+ {id:'wine',icon:'🍷',name:'秘釀果酒',cost:70}
+];
+function selectTavernGuest(regId){tavernSelectedId=regId;tavernLastDialogue='';renderTownWingModal();}
+function tavernTownIntel(){
+ const w=ensureTownWings(),mkt=w.dockMarket||{};
+ const hot=TRADE_ROUTES.find(rt=>(mkt[rt.id]||1)>1);
+ const si=townVisualSeason(),night=isSandboxNight();
+ const rareF=FISH_CATALOG.find(f=>f.season===si&&f.night===night&&f.rarity>=1);
+ if(hot&&Math.random()<.55)return '⛵ 情報：今天「'+hot.name+'」行情暢銷（×1.25），碼頭出航超賺！';
+ if(rareF)return '🎣 情報：'+(night?'今晚':'今天白天')+'西側溪畔容易遇見「'+rareF.name+'」！';
+ return '⚒ 情報：高連擊合成能快速充能狂熱條，別忘了常來領取寵物小禮物！';
+}
+function chatTavernRegular(regId){
+ const w=ensureTownWings(),r=TOWN_REGULARS.find(x=>x.id===regId);
+ if(!r)return false;
+ if(w.tavernChatted.includes(regId)){toast('今天已經和 '+r.name+' 聊過天了！');return false;}
+ w.tavernChatted.push(regId);
+ const intel=tavernTownIntel();
+ coins+=15;
+ tavernLastDialogue='「'+r.quotes[0]+'」<br><em>'+intel+'（獲得小費 💰15）</em>';
+ workshopToolSound('clean');
+ if(typeof hapticPulse==='function')hapticPulse(10);
+ renderTownWingModal();render();saveNow();
+ return true;
+}
+function treatTavernRegular(regId,drinkId){
+ const w=ensureTownWings(),lm=landmarkBonuses(),r=TOWN_REGULARS.find(x=>x.id===regId),dr=TAVERN_DRINKS.find(d=>d.id===drinkId);
+ if(!r||!dr)return false;
+ if(w.regularGifted.includes(regId)){toast('今天已經招待過 '+r.name+' 了！');return false;}
+ if(!sandboxSession&&coins<dr.cost){toast('金幣不足 '+dr.cost+'。');return false;}
+ if(!sandboxSession)coins-=dr.cost;
+ w.regularGifted.push(regId);
+ const fav=TAVERN_DRINKS[TOWN_REGULARS.indexOf(r)%TAVERN_DRINKS.length].id===drinkId;
+ const cur=w.regulars[regId]||0,gain=(lm.eastHeartStep||1)+(fav?1:0);
+ w.regulars[regId]=Math.min(5,cur+gain);
+ if(fav){
+  const e=ELEMENT_IDS[rnd(ELEMENT_IDS.length)];seedStock[e]=(seedStock[e]||0)+1;
+  tavernLastDialogue='✨「哇！'+dr.name+'正是我的最愛！」好感度 +'+gain+' ❤️（回贈 '+ELEMENTS[e].name+'花種）';
+ }else{
+  tavernLastDialogue=dr.icon+'「謝謝你的'+dr.name+'，真暖胃！」好感度 +'+gain+' ❤️';
+ }
+ workshopToolSound('upgrade');
+ if(typeof hapticPulse==='function')hapticPulse(fav?20:10);
+ renderTownWingModal();render();saveNow();
+ return true;
+}
+function playTavernDice(regId){
+ const w=ensureTownWings(),r=TOWN_REGULARS.find(x=>x.id===regId);
+ if(!r||w.tavernDiceDone){toast('今日酒館擲骰乾杯已完成，明天再來！');return false;}
+ w.tavernDiceDone=true;
+ const pRoll=1+rnd(6),gRoll=1+rnd(6);
+ if(pRoll>gRoll){
+  coins+=80;
+  tavernLastDialogue='🎲 你擲出 <b>'+pRoll+'</b> vs '+r.name+' <b>'+gRoll+'</b>！乾杯大勝 💰+80！';
+  workshopToolSound('upgrade');
+ }else if(pRoll===gRoll){
+  coins+=30;
+  tavernLastDialogue='🎲 雙方同為 <b>'+pRoll+'</b> 點！平手乾杯 💰+30！';
+  workshopToolSound('clean');
+ }else{
+  coins+=15;
+  tavernLastDialogue='🎲 你擲出 <b>'+pRoll+'</b> vs '+r.name+' <b>'+gRoll+'</b>，笑著乾杯 💰+15！';
+  workshopToolSound('clean');
+ }
+ if(typeof hapticPulse==='function')hapticPulse(15);
+ renderTownWingModal();render();saveNow();
+ return true;
 }
 
 function setTavernTab(t){tavernTab=t;renderTownWingModal();}
@@ -373,7 +447,7 @@ function renderTownWing(){
  layer.dataset.zone=townZone;
  layer.dataset.season=SEASONS[si].id;
  layer.dataset.time=night?'night':'day';
- const bgUrl=TOWN_WING_ART[townZone+'_'+mapIdx]||TOWN_WING_ART[townZone+'_'+si]||'';
+ const artSet=sandboxSession?TOWN_WING_SANDBOX_ART:TOWN_WING_ART,bgUrl=artSet[townZone+'_'+mapIdx]||artSet[townZone+'_'+si]||'';
  const winterSky=(si===3&&night)?winterNightHorizonSVG():'';
  const westLv=Math.min(3,Math.max(0,buildingLandmarkTier('west_camp')));
  const eastLv=Math.min(3,Math.max(0,buildingLandmarkTier('east_post')));
@@ -1166,17 +1240,18 @@ function renderTownWingModal({perfectCatch=null,newCatch=false,digReveal=[],cros
     :'<div class="tw-btn-row"><button type="button" class="tw-big-btn" onclick="startFishingCast()" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>🎣 精準拋竿（開始）</button><button type="button" class="tw-big-btn is-gold" onclick="doWestFish(\'normal\')" '+(!sandboxSession&&fishRemaining<=0?'disabled':'')+'>⚡ 快速拋竿（用 1 次）</button></div>';
    miniGame='<div class="fish-meter-box'+(fishGame.active?' is-live':' is-idle')+'"><p class="fish-hint">'+meterHint+'</p><div class="fish-track'+(splash?' has-perfect-catch':'')+'"><span class="fish-zone-good'+perfCls+'"></span><span class="fish-zone-perfect'+perfCls+'"></span>'+chestEl+'<span class="fish-bobber" style="left:'+bobLeft+'%">🎣</span>'+splash+'</div>'+meterBtns+'</div>';
   }else if(fishGame.active&&fishGame.phase==='bite'){
-   miniGame='<div class="fish-meter-box is-live">'
+   miniGame='<div class="fish-meter-box is-live"><div class="fish-reel-stage">'
     +(fishGame.biteReady
-     ?'<div class="fish-bite-alert">❗ 魚兒咬鉤了！快拉竿！</div><button type="button" class="tw-big-btn is-gold" onclick="pullFishingLine()">⚡ 立即拉竿進入收線！</button>'
-     :'<p class="fish-hint">浮標晃動中…等待咬鉤閃光再拉竿！</p><button type="button" class="tw-big-btn" onclick="pullFishingLine()">🎣 準備中…（提早拉會脫鉤）</button>')
-    +'</div>';
+     ?'<div class="fish-bite-alert">❗ 魚兒咬鉤了！快拉竿！</div><button type="button" class="fish-bite-btn tw-big-btn is-gold" onclick="pullFishingLine()">⚡ 立即拉竿進入收線！</button>'
+     :'<p class="fish-hint">浮標晃動中…等待咬鉤閃光再拉竿！</p><button type="button" class="fish-bite-btn tw-big-btn" onclick="pullFishingLine()">🎣 準備中…（提早拉會脫鉤）</button>')
+    +'</div></div>';
   }else if(fishGame.active&&fishGame.phase==='reel'){
    const chestLeft=fishGame.chestPos.toFixed(1),chestPct=Math.min(100,Math.round(fishGame.chestHoldMs/900*100));
    const chestTrack=fishGame.chestActive||fishGame.chestHoldMs>0?'<div class="fish-chest-track"><div class="fish-chest-fill" style="width:'+chestPct+'%"></div></div><small class="fish-hint">🎁 漂流寶箱鎖定進度 '+chestPct+'%</small>':'';
    miniGame='<div class="fish-meter-box is-live">'
     +'<p class="fish-hint">長按下方按鈕讓<b>綠區追住魚影</b>！綠區越準越稀有！</p>'
     +'<div class="fish-reel-stage">'
+    +'<div class="fish-tension-track">'
     +'<span class="fish-reel-zone" style="left:'+fishGame.barPos.toFixed(1)+'%;width:'+fishGame.barSize.toFixed(1)+'%"></span>'
     +(fishGame.chestActive?'<span class="fish-reel-chest" style="left:'+chestLeft+'%">🎁</span>':'')
     +'<span class="fish-reel-fish" style="left:'+fishGame.fishPos.toFixed(1)+'%">🐟</span>'
@@ -1184,6 +1259,7 @@ function renderTownWingModal({perfectCatch=null,newCatch=false,digReveal=[],cros
     +'<div class="fish-progress-track"><div class="fish-progress-fill" style="width:'+fishGame.progress.toFixed(1)+'%"></div></div>'
     +chestTrack
     +'<button type="button" class="fish-hold-btn" onpointerdown="setFishHolding(true)" onpointerup="setFishHolding(false)" onpointercancel="setFishHolding(false)" onpointerleave="setFishHolding(false)">🎣 長按收線（放開下降）</button>'
+    +'</div>'
     +'</div>';
   }else{
    miniGame='<div class="fish-meter-box is-idle"><p class="fish-hint">技巧拋竿：咬鉤反應＋長按收線可釣稀有魚與漂流寶箱！</p>'
@@ -1283,9 +1359,26 @@ function renderTownWingModal({perfectCatch=null,newCatch=false,digReveal=[],cros
   const qIds=[visitors[0]?.id,visitors[2]?.id].filter(Boolean);
   const tabs='<div class="tc-tabs"><button type="button" aria-pressed="'+(tavernTab==='today')+'" onclick="setTavernTab(\'today\')">🍺 今日到訪 ('+visitors.length+'位)</button><button type="button" aria-pressed="'+(tavernTab==='all')+'" onclick="setTavernTab(\'all\')">📖 全部常客 ('+TOWN_REGULARS.length+'位)</button></div>';
   const list=tavernTab==='today'?visitors:TOWN_REGULARS;
+  let stageHtml='';
+  if(sandboxSession&&visitors.length){
+   const activeG=visitors.find(v=>v.id===tavernSelectedId)||visitors[0];
+   const chips=visitors.map(v=>{
+    const pUrl=typeof TOWN_GUEST_ART!=='undefined'?TOWN_GUEST_ART[v.guestId]:'';
+    return '<button type="button" class="tavern-guest-chip'+(v.id===activeG.id?' is-active':'')+'" onclick="selectTavernGuest(\''+v.id+'\')">'+(pUrl?'<img src="'+pUrl+'" alt="'+v.name+'" decoding="async">':v.icon)+'<span>'+v.name+'</span></button>';
+   }).join('');
+   const chatted=w.tavernChatted?.includes(activeG.id),gifted=w.regularGifted.includes(activeG.id);
+   const drinksHtml=TAVERN_DRINKS.map(dr=>'<button type="button" class="tavern-drink-btn tw-act" onclick="treatTavernRegular(\''+activeG.id+'\',\''+dr.id+'\')" '+(gifted?'disabled':'')+'>'+dr.icon+' '+dr.name+'<small>💰'+dr.cost+'</small></button>').join('');
+   stageHtml='<div class="tavern-stage">'
+    +'<div class="tavern-guest-row">'+chips+'</div>'
+    +'<div class="tavern-dialogue-box"><b>'+activeG.name+' · '+activeG.role+'</b><p>'+(tavernLastDialogue||'「'+activeG.quotes[(w.regulars[activeG.id]||0)>=3?1:0]+'」')+'</p></div>'
+    +'<div class="tavern-action-row"><button type="button" class="tw-act" onclick="chatTavernRegular(\''+activeG.id+'\')" '+(chatted?'disabled':'')+'>'+(chatted?'✓ 今日已閒聊':'💬 閒聊打聽（免費）')+'</button></div>'
+    +'<div class="tavern-drink-row">'+drinksHtml+'</div>'
+    +'<div class="tavern-dice-box"><span>🎲 酒館擲骰乾杯（每日 1 次）</span><button type="button" class="tw-act" onclick="playTavernDice(\''+activeG.id+'\')" '+(w.tavernDiceDone?'disabled':'')+'>'+(w.tavernDiceDone?'今日已乾杯':'🎲 擲骰乾杯')+'</button></div>'
+    +'</div>';
+  }
   body.innerHTML=sceneHdr
    +'<p class="tc-intro">每日輪替 <b>5 位常客</b>光臨酒館（共 16 位角色輪流出場），每位常客每日限招待 1 次！'+(lm.eastHeartStep>1?' · 🏛 驛站雙倍好感生效中！':'')+'</p>'
-   +tabs+'<div class="tw-list">'
+   +stageHtml+tabs+'<div class="tw-list">'
    +list.map(r=>{
     const inToday=visitorIds.has(r.id),lv=w.regulars[r.id]||0,gifted=w.regularGifted.includes(r.id),qIdx=lv>=5?2:lv>=3?1:0;
     const cost=regularGiftCost(r,lv);

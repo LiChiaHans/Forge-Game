@@ -16,7 +16,8 @@ for(const sb of [false,true]){
 
 // 2. Formal mode (sandboxSession === false) preserves original town art, fishing, caravan, dock, and 0 pet bonuses
 run("start('normal');sandboxSession=false;setSandboxNight(false);renderTown();");
-assert.equal(els.get('townPetHouseBtn').hidden,true,'Pet house button must be hidden in formal mode');
+c.openDecorationShop();
+assert.equal(els.get('decorShopModeTabs').hidden,true,'Decor shop mode tabs must be hidden in formal mode');
 assert.deepEqual(c.activeTownArtList(),run('GEMINI_TOWN_ART'),'Formal mode must use original GEMINI_TOWN_ART');
 assert.equal(c.petBonuses().forgeSale,0,'Formal mode petBonuses must be 0');
 assert.equal(c.petGlobalBonuses().kitchenSale,0,'Formal mode petGlobalBonuses must be 0');
@@ -30,9 +31,13 @@ assert.equal(run('ensureTownWings().haggleDone'),true,'Formal mode haggle comple
 c.dispatchTradeShipment('local','venture');
 assert.equal(run('ensureTownWings().shipment.strategy'),'steady','Formal mode dock forces steady strategy');
 
-// 3. Sandbox mode (sandboxSession === true): new magical town art + 2-phase fishing
+// 3. Sandbox mode (sandboxSession === true): new magical town art + Decor Pet Shop + 2-phase fishing
 run("start('normal');sandboxSession=true;coins=500;setSandboxNight(false);renderTown();");
-assert.equal(els.get('townPetHouseBtn').hidden,false,'Pet house button must be visible in sandbox');
+assert.equal(els.get('townDecorShop').title.includes('裝飾寵物店'),true,'Sandbox townDecorShop should be named 裝飾寵物店');
+c.openDecorationShop();
+assert.equal(els.get('decorShopModeTabs').hidden,false,'Sandbox decorShopModeTabs must be visible');
+c.setDecorShopTab('pets');
+assert.equal(els.get('decorPetShopBody').hidden,false,'Pets tab should show decorPetShopBody');
 assert.deepEqual(c.activeTownArtList(),run('GEMINI_SANDBOX_TOWN_ART'),'Sandbox mode must use GEMINI_SANDBOX_TOWN_ART');
 assert.ok(run('GEMINI_SANDBOX_TOWN_ART').every(u=>/^assets\/town\/[0-7]\.[0-9a-f]{12}\.jpg$/.test(u)));
 run('ensureTownWings().westFished=0');
@@ -102,4 +107,17 @@ assert.equal(petRes.xpGain,25);
 assert.ok(petRes.giftText.length>0);
 assert.equal(c.petTownInteract('dog',true).xpGain,0);
 
-console.log('PASS: Round 2 sandbox isolation (formal=original+day/night-fix, sandbox=new-features+8-magical-town-art).');
+// 7. Town pet wandering & valid ground points + Tavern interactive stage
+c.syncTownPetRoster();
+for(const p of c.activeTownPets()){
+ assert.equal(c.petGround(p.point[0],p.point[1]),true,'Pet '+p.kind+' must start on valid petGround');
+}
+run("start('normal');sandboxSession=true;coins=500;ensureTownWings().tavernChatted=[];ensureTownWings().regularGifted=[];ensureTownWings().tavernDiceDone=false");
+const firstReg=c.todayTavernRegulars()[0].id;
+assert.equal(c.chatTavernRegular(firstReg),true);
+assert.equal(c.chatTavernRegular(firstReg),false,'Chat only once per day per guest');
+assert.equal(c.treatTavernRegular(firstReg,'beer'),true);
+assert.equal(c.playTavernDice(firstReg),true);
+assert.equal(c.playTavernDice(firstReg),false,'Dice only once per day');
+
+console.log('PASS: Round 3 sandbox isolation (Decor Pet Shop, pet wandering, tavern stage, fishing anti-occlusion).');
