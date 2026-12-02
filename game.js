@@ -1463,7 +1463,7 @@ function geminiFountainFXHTML(tier){
  return spr+'<div class="gemini-fountain-water" data-fountain-tier="'+tier+'" aria-hidden="true">'+ripples+jets+'<i></i><i></i><i></i>'+(tier>=1?'<i></i><i></i>':'')+stars+'</div>';
 }
 function geminiTownEffects(){
- return '<div class="gemini-sea-shimmer" aria-hidden="true"></div><div class="gemini-night-lights">'+geminiTownNightArt()+'</div><div class="gemini-fountain-stage" data-fountain-tier="0" aria-hidden="true">'+geminiFountainFXHTML(0)+'</div><div class="gemini-chimney-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-kitchen-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-town-banners" aria-hidden="true"><span class="tb b1"></span><span class="tb b2"></span></div><div class="gemini-sun-dapples" aria-hidden="true"><span></span><span></span></div><div class="gemini-cloud-shadow" aria-hidden="true"></div><div class="gemini-night-skyfx" aria-hidden="true"><span class="town-aurora"></span><i class="town-shooting-star"></i></div><i class="gemini-forge-fire" aria-hidden="true"></i>';
+ return '<div class="gemini-sea-shimmer" aria-hidden="true"></div><div class="gemini-fountain-stage" data-fountain-tier="0" aria-hidden="true">'+geminiFountainFXHTML(0)+'</div><div class="gemini-chimney-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-kitchen-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-town-banners" aria-hidden="true"><span class="tb b1"></span><span class="tb b2"></span></div><div class="gemini-sun-dapples" aria-hidden="true"><span></span><span></span></div><div class="gemini-cloud-shadow" aria-hidden="true"></div><div class="gemini-night-skyfx" aria-hidden="true"><span class="town-aurora"></span><i class="town-shooting-star"></i></div><i class="gemini-forge-fire" aria-hidden="true"></i>';
 }
 function renderGeminiTown(){
  if(!expandedGameEnabled())return;const si=townVisualSeason(),night=isSandboxNight(),p=$('townP'),image=$('geminiTownImage');p.dataset.geminiTown='true';
@@ -1472,6 +1472,11 @@ function renderGeminiTown(){
  $('geminiTownScene').dataset.season=SEASONS[si].id;$('geminiTownScene').dataset.time=night?'night':'day';
  const rear=$('townDecorBack');if(rear.dataset.geminiMask){rear.style.maskImage='';rear.dataset.geminiMask='';}
  if(!$('geminiTownEffects').dataset.built){$('geminiTownEffects').innerHTML=geminiTownEffects();$('geminiTownEffects').dataset.built='1';}
+ const frontLights=$('townNightLightsFront');
+ if(frontLights){
+  if(night&&!frontLights.dataset.built){frontLights.innerHTML=geminiTownNightArt();frontLights.dataset.built='1';}
+  frontLights.hidden=!night;
+ }
  const fTier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier('fountain'):0,fStage=$('geminiTownEffects').querySelector?.('.gemini-fountain-stage');
  if(fStage&&fStage.dataset.fountainTier!==String(fTier)){fStage.dataset.fountainTier=String(fTier);fStage.innerHTML=geminiFountainFXHTML(fTier);}
  GEMINI_TOWN_BUILDINGS.forEach(b=>{const el=$(b.id),[x,y,w,h]=b.box,tier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier(b.kind):0,isPetShop=b.id==='townDecorShop'&&sandboxSession,bName=isPetShop?'裝飾寵物店':b.name,bLabel=isPetShop?'裝飾寵物店，購買裝飾與領養寵物':b.label,tierKey=tier+(isPetShop?'_pets':''),sprUrl=townBuildingSpriteUrl(b.kind,tier);
@@ -1488,11 +1493,18 @@ function clearGeminiTown(){
  $('townP').dataset.geminiTown='false';geminiSnapshotAssets.clear();const rear=$('townDecorBack');rear.style.maskImage='';rear.dataset.geminiMask='';GEMINI_TOWN_BUILDINGS.forEach(b=>{const el=$(b.id);for(const key of ['left','top','width','height'])el.style[key]='';el.title='';el.dataset.landmarkTier='0';el.querySelector?.('.gemini-building-sprite')?.remove();});
 }
 function geminiTownGuestPoint(i,night){
- // Coordinates mark the visitor's feet, stepped back cleanly from the Forge & Kitchen doorways.
- const line=night?[[255,207],[242,218],[230,230],[220,243],[215,258],[222,274],[234,289],[238,304]]:[[253,407],[238,412],[223,418],[209,426],[196,438],[187,452],[182,468],[179,484]];
- return line[i]||[177,Math.min(600,514+(i-line.length)*18)];
+ // Coordinates mark the visitor's feet along stone paths, clear of grass and fountain.
+ const line=night
+  ?[[254,202],[242,217],[232,234],[226,253],[236,274],[238,296],[232,318],[216,338]]
+  :[[254,398],[236,403],[218,407],[198,410],[182,424],[180,446],[180,468],[180,490]];
+ return line[i]||[180,Math.min(600,514+(i-line.length)*18)];
 }
-function geminiTownGuestRoute(i,night){const line=Array.from({length:Math.max(8,i+1)},(_,j)=>geminiTownGuestPoint(j,night));return [[177,650],[177,500],...(night?[[177,362],[218,335],[235,313]]:[]),...line.slice(i).reverse()];}
+function geminiTownGuestRoute(i,night){
+ const line=Array.from({length:Math.max(8,i+1)},(_,j)=>geminiTownGuestPoint(j,night));
+ if(night)return [[180,625],[180,540],[180,440],[180,355],...line.slice(i).reverse()];
+ if(i<=3)return [[180,625],[180,560],[180,485],[180,412],...line.slice(i,4).reverse()];
+ return [[180,625],[180,560],...line.slice(i).reverse()];
+}
 function townBackgroundFountainBlocked(x,y){return expandedGameEnabled()&&((x-180)/44)**2+((y-293)/36)**2<=1;}
 function geminiTownSnapshot(items,si,savedHeight){
  const rect=$('townMap').getBoundingClientRect(),H=Number.isFinite(savedHeight)&&savedHeight>=360&&savedHeight<=1000?savedHeight:rect.width>100&&rect.height>200?Math.max(360,Math.min(1000,360*rect.height/rect.width)):620,night=isSandboxNight(),mapIdx=si+(night?4:0),artList=activeTownArtList();
@@ -3712,17 +3724,23 @@ function renderTownPlaza(p,season){
  el.innerHTML=townMasterPlazaArt(p);$('townFurniture').innerHTML='';
 }
 function renderTownWeather(si){
- const el=$('townWeather'),key=si+':'+isSandboxNight();if(el.dataset.season===key)return;el.dataset.season=key;
+ const el=$('townWeather'),night=isSandboxNight(),key=si+':'+night;if(el.dataset.season===key)return;el.dataset.season=key;
  let particles='';
  if(si===3||si===2){const count=si===3?14:8;for(let i=0;i<count;i++)particles+=`<i class="town-weather-particle ${si===3?'town-snow':'town-leaf'}" style="left:${(i*37+13)%100}%;top:-16px;animation-duration:${si===3?11+i%7:13+i%6}s;animation-delay:-${(i*2.7)%19}s;${si===2?'background:'+['#db9741','#c96a36','#e8b756'][i%3]+';':''}scale:${si===3?.55+(i%3)*.25:.7+(i%3)*.2}"></i>`;}
- else if(isSandboxNight()){particles=Array.from({length:10},(_,i)=>'<i class="night-firefly" style="left:'+((i*37+7)%100)+'%;top:'+((i*23+15)%80)+'%;animation-delay:-'+i+'s"></i>').join('');}
- else if(si===1){for(let i=0;i<3;i++)particles+=`<i class="town-weather-particle town-sunray" style="left:${15+i*23}%;animation-delay:-${i%2?7:1}s;animation-duration:${13+i%2*3}s;width:${10+i%3*5}%"></i>`;}
- else{for(let i=0;i<10;i++)particles+=`<i class="town-weather-particle town-petal" style="left:${(i*29+9)%100}%;top:-14px;animation-duration:${10+i%5}s;animation-delay:-${(i*1.9)%12}s;scale:${.65+(i%3)*.2}"></i>`;}
+ else if(!night&&si===1){for(let i=0;i<3;i++)particles+=`<i class="town-weather-particle town-sunray" style="left:${15+i*23}%;animation-delay:-${i%2?7:1}s;animation-duration:${13+i%2*3}s;width:${10+i%3*5}%"></i>`;}
+ else if(!night){for(let i=0;i<10;i++)particles+=`<i class="town-weather-particle town-petal" style="left:${(i*29+9)%100}%;top:-14px;animation-duration:${10+i%5}s;animation-delay:-${(i*1.9)%12}s;scale:${.65+(i%3)*.2}"></i>`;}
+ if(night){
+  particles+=Array.from({length:14},(_,i)=>{
+   const sz=3+(i%4),tone=(i%2===0?'is-gold':'is-cyan')+(i%3===0?' is-big':'');
+   return '<i class="night-firefly '+tone+'" style="left:'+((i*37+7)%96+2)+'%;top:'+((i*23+12)%82+6)+'%;width:'+sz+'px;height:'+sz+'px;animation-delay:-'+(i*.8)+'s"></i>';
+  }).join('');
+ }
  el.innerHTML=particles;
 }
 function seasonalCompassHTML(){return '';}
 
 function renderTown(){
+ document.body?.classList?.toggle?.('is-pixel-ui',!!sandboxSession);
  const si=townVisualSeason(),p=nightTownPalette(TOWN_SEASONS[si]),s=SEASONS[si],night=isSandboxNight(),remaining=night?(kitchen?.orders.length||0)+(kitchen?.queue.length||0):orders.length+dq.length;
  $('sandboxNextDay').hidden=!sandboxSession;$('sandboxTag').innerHTML=sandboxSession?pxIcon('test')+' 後台獨立進度':'';$('townP').dataset.season=s.id;$('townP').dataset.sandbox=sandboxSession?'true':'false';$('townStats').innerHTML=pxIcon('coin')+' '+(sandboxSession?'∞':coins)+(sandboxSession?' '+pxIcon('skill')+'∞':' '+pxIcon('star')+score())+' '+pxHearts(lives,3,false);
  $('townSeason').innerHTML=pxSeasonIcon(si)+' '+s.name+' · 第'+day+'天'+(night?'黑夜 · 餐廳':'白天 · '+(typeof isForgeEnabled==='function'&&!isForgeEnabled()?'餐廳':'冶煉廠'))+'營業';
@@ -6960,90 +6978,72 @@ function wingModalSceneArt(mode,night=false){
 }
 
 function petCozySVG(kind){
- const shadow='<ellipse cx="32" cy="57" rx="18" ry="4" fill="#18221c" opacity=".28"/>';
+ const shadow='<ellipse cx="16" cy="29" rx="11" ry="2" fill="#18221c" opacity=".32"/>';
  if(kind==='owl'){
-  return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 64 64" aria-hidden="true">'+shadow+'<g class="pet-body">'
-   +'<path fill="#4a3b69" d="M16 26c-4 3-6 10-4 17l6-3zM48 26c4 3 6 10 4 17l-6-3z"/>'
-   +'<ellipse cx="32" cy="36" rx="16" ry="18" fill="#6f5b99" stroke="#31254a" stroke-width="2"/>'
-   +'<path fill="#524178" d="M19 14l7 6 6-3 6 3 7-6-2 10H21z"/>'
-   +'<ellipse cx="32" cy="41" rx="10.5" ry="11" fill="#f3e7c8"/>'
-   +'<path fill="#d4b375" d="M27 36l2 3-2 3-2-3zM37 36l2 3-2 3-2-3zM32 42l2.5 3.5-2.5 3.5-2.5-3.5z"/>'
-   +'<circle cx="25" cy="26" r="6.5" fill="#fff5db" stroke="#31254a" stroke-width="1.6"/>'
-   +'<circle cx="39" cy="26" r="6.5" fill="#fff5db" stroke="#31254a" stroke-width="1.6"/>'
-   +'<circle cx="25.5" cy="26" r="3.4" fill="#1f2338"/><circle cx="38.5" cy="26" r="3.4" fill="#1f2338"/>'
-   +'<circle cx="24.2" cy="24.5" r="1.4" fill="#fff"/><circle cx="37.2" cy="24.5" r="1.4" fill="#fff"/>'
-   +'<path fill="#f2b249" stroke="#31254a" stroke-width="1.4" d="M29 29h6l-3 5z"/>'
-   +'<path fill="#e394a6" opacity=".6" d="M18 30h4v2.5h-4zM42 30h4v2.5h-4z"/>'
-   +'<path fill="#e89c38" stroke="#31254a" stroke-width="1.4" d="M23 53h5v4h-5zM36 53h5v4h-5z"/>'
+  return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">'+shadow+'<g class="pet-body">'
+   +'<path fill="#2d2247" d="M7 6h4v2h10V6h4v4h-1v3h2v8h-2v4h-2v2H10v-2H8v-4H6v-8h2v-3H7z"/>'
+   +'<path fill="#6d5996" d="M8 7h2v2h12V7h2v4h-1v3h1v6h-2v4H10v-4H8v-6h1v-3H8z"/>'
+   +'<path fill="#4a3a6e" d="M7 14h2v5H7zM23 14h2v5h-2zM12 8h8v2h-8z"/>'
+   +'<path fill="#f5e9cc" d="M9 11h5v5H9zM18 11h5v5h-5zM11 17h10v6H11z"/>'
+   +'<path fill="#d4b375" d="M13 18h2v2h-2zM17 18h2v2h-2zM15 20h2v2h-2z"/>'
+   +'<path fill="#1e2236" d="M11 12h2v3h-2zM19 12h2v3h-2z"/>'
+   +'<path fill="#ffffff" d="M11 12h1v1h-1zM19 12h1v1h-1z"/>'
+   +'<path fill="#f2b249" d="M15 14h2v3h-2zM11 25h3v3h-3zM18 25h3v3h-3z"/>'
+   +'<path fill="#e394a6" d="M9 15h2v1H9zM21 15h2v1h-2z"/>'
    +'</g></svg>';
  }
  if(kind==='fox'){
-  return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 64 64" aria-hidden="true">'+shadow+'<g class="pet-body">'
-   +'<path fill="#d95826" stroke="#3d1c12" stroke-width="2" d="M40 44c9-1 16-7 15-16-4 3-9 4-13 6z"/>'
-   +'<path fill="#fff3d6" d="M51 29c2 3 2 7-1 10-2-3-2-6 1-10z"/>'
-   +'<path fill="#e66a2e" stroke="#3d1c12" stroke-width="2" d="M20 34h24v18H20z"/>'
-   +'<ellipse cx="32" cy="44" rx="8" ry="8" fill="#fff2d6"/>'
-   +'<path fill="#c4451f" stroke="#3d1c12" stroke-width="2" d="M16 10l9 8-9 5zM48 10l-9 8 9 5z"/>'
-   +'<path fill="#ffad85" d="M18 13l4 4-4 2zM46 13l-4 4 4 2z"/>'
-   +'<ellipse cx="32" cy="25" rx="14" ry="11.5" fill="#eb6e30" stroke="#3d1c12" stroke-width="2"/>'
-   +'<path fill="#fff3d6" d="M19 26c3 6 9 9 13 9s10-3 13-9c-4 1-8 0-13-4-5 4-9 5-13 4z"/>'
-   +'<circle cx="25.5" cy="24" r="2.8" fill="#231815"/><circle cx="38.5" cy="24" r="2.8" fill="#231815"/>'
-   +'<circle cx="24.5" cy="22.8" r="1.1" fill="#fff"/><circle cx="37.5" cy="22.8" r="1.1" fill="#fff"/>'
-   +'<ellipse cx="32" cy="28" rx="2.5" ry="1.8" fill="#231815"/>'
-   +'<path fill="#c93636" stroke="#3d1c12" stroke-width="1.4" d="M22 34h20v4H22z"/>'
-   +'<circle cx="32" cy="38" r="2.6" fill="#ffd866" stroke="#3d1c12" stroke-width="1.2"/>'
-   +'<g class="pet-feet"><rect x="21" y="50" width="7" height="7" rx="2" fill="#4f2116"/><rect x="36" y="50" width="7" height="7" rx="2" fill="#4f2116"/></g>'
+  return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">'+shadow+'<g class="pet-body">'
+   +'<path fill="#3d1c12" d="M7 4h4v4h10V4h4v7h-1v4h4v5h-2v3h-2v5h-5v-2h-6v2H8v-5H6v-9h2v-3H7z"/>'
+   +'<path fill="#d95826" d="M22 15h5v4h-3v4h-2z"/>'
+   +'<path fill="#fff3d6" d="M25 15h2v3h-2z"/>'
+   +'<path fill="#e86c30" d="M8 5h2v4h12V5h2v7h-1v11H9V12H8z"/>'
+   +'<path fill="#ffad85" d="M9 6h1v3H9zM22 6h1v3h-1z"/>'
+   +'<path fill="#fff3d6" d="M9 14h4v3h6v-3h4v3h-2v5H11v-5H9z"/>'
+   +'<path fill="#231815" d="M11 11h2v3h-2zM19 11h2v3h-2zM15 14h2v2h-2z"/>'
+   +'<path fill="#ffffff" d="M11 11h1v1h-1zM19 11h1v1h-1z"/>'
+   +'<path fill="#c93636" d="M10 18h12v2H10z"/>'
+   +'<path fill="#ffd866" d="M15 19h2v2h-2z"/>'
+   +'<g class="pet-feet"><path fill="#4f2116" d="M9 24h4v4H9zM19 24h4v4h-4z"/></g>'
    +'</g></svg>';
  }
  if(kind==='rabbit'){
-  return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 64 64" aria-hidden="true">'+shadow+'<g class="pet-body">'
-   +'<circle cx="46" cy="46" r="5" fill="#fffaf0" stroke="#4c4842" stroke-width="1.8"/>'
-   +'<ellipse cx="24" cy="14" rx="4.5" ry="11" fill="#f7f3ea" stroke="#4c4842" stroke-width="2"/>'
-   +'<ellipse cx="40" cy="14" rx="4.5" ry="11" fill="#f7f3ea" stroke="#4c4842" stroke-width="2"/>'
-   +'<ellipse cx="24" cy="14.5" rx="2" ry="7" fill="#f2a9b5"/><ellipse cx="40" cy="14.5" rx="2" ry="7" fill="#f2a9b5"/>'
-   +'<ellipse cx="32" cy="42" rx="13.5" ry="12" fill="#f7f3ea" stroke="#4c4842" stroke-width="2"/>'
-   +'<ellipse cx="32" cy="27" rx="13" ry="10.5" fill="#faf7f0" stroke="#4c4842" stroke-width="2"/>'
-   +'<circle cx="26" cy="26" r="2.7" fill="#2b2626"/><circle cx="38" cy="26" r="2.7" fill="#2b2626"/>'
-   +'<circle cx="25" cy="24.8" r="1.1" fill="#fff"/><circle cx="37" cy="24.8" r="1.1" fill="#fff"/>'
-   +'<ellipse cx="22" cy="29.5" rx="2.5" ry="1.5" fill="#f5a6b8" opacity=".75"/><ellipse cx="42" cy="29.5" rx="2.5" ry="1.5" fill="#f5a6b8" opacity=".75"/>'
-   +'<ellipse cx="32" cy="29" rx="2.2" ry="1.5" fill="#eb8a9b"/>'
-   +'<path fill="#6bbf68" stroke="#2c4f2b" stroke-width="1.3" d="M23 36h18v4H23z"/>'
-   +'<circle cx="41" cy="19" r="3" fill="#7be077" stroke="#2c4f2b" stroke-width="1.2"/>'
-   +'<g class="pet-feet"><rect x="21" y="51" width="8" height="5" rx="2.5" fill="#e6e0d4" stroke="#4c4842" stroke-width="1.5"/><rect x="35" y="51" width="8" height="5" rx="2.5" fill="#e6e0d4" stroke="#4c4842" stroke-width="1.5"/></g>'
+  return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">'+shadow+'<g class="pet-body">'
+   +'<path fill="#4c4842" d="M9 2h4v9h6V2h4v10h1v11h2v4h-3v2h-5v-2h-4v2H9v-3H7V12h2z"/>'
+   +'<path fill="#f7f3ea" d="M10 3h2v9h8V3h2v10h1v13H9V13h1zM23 22h2v3h-2z"/>'
+   +'<path fill="#f2a9b5" d="M11 4h1v6h-1zM20 4h1v6h-1zM9 16h2v1H9zM21 16h2v1h-2zM15 15h2v2h-2z"/>'
+   +'<path fill="#2b2626" d="M11 13h2v3h-2zM19 13h2v3h-2z"/>'
+   +'<path fill="#ffffff" d="M11 13h1v1h-1zM19 13h1v1h-1z"/>'
+   +'<path fill="#6bbf68" d="M10 18h12v2H10zM21 9h3v3h-3z"/>'
+   +'<path fill="#a3f09c" d="M22 10h1v1h-1z"/>'
+   +'<g class="pet-feet"><path fill="#e6e0d4" d="M10 26h4v2h-4zM18 26h4v2h-4z"/></g>'
    +'</g></svg>';
  }
  if(kind==='dog'){
-  return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 64 64" aria-hidden="true">'+shadow+'<g class="pet-body">'
-   +'<path fill="#9c6c46" stroke="#362418" stroke-width="2" d="M44 43c5-1 8-5 8-10-3 2-6 3-9 5z"/>'
-   +'<ellipse cx="32" cy="42" rx="14" ry="12" fill="#c79465" stroke="#362418" stroke-width="2"/>'
-   +'<ellipse cx="32" cy="44" rx="8" ry="8" fill="#f2dec0"/>'
-   +'<path fill="#7a5134" stroke="#362418" stroke-width="2" d="M14 21c-2 6-1 13 3 15l5-9zM50 21c2 6 1 13-3 15l-5-9z"/>'
-   +'<ellipse cx="32" cy="25" rx="13.5" ry="11.5" fill="#cf9c6d" stroke="#362418" stroke-width="2"/>'
-   +'<ellipse cx="32" cy="29" rx="7.5" ry="5.5" fill="#f5e3c6"/>'
-   +'<circle cx="26" cy="23.5" r="2.8" fill="#211814"/><circle cx="38" cy="23.5" r="2.8" fill="#211814"/>'
-   +'<circle cx="25" cy="22.4" r="1.1" fill="#fff"/><circle cx="37" cy="22.4" r="1.1" fill="#fff"/>'
-   +'<ellipse cx="32" cy="27.5" rx="3" ry="2.1" fill="#2e1e19"/>'
-   +'<path fill="#e38695" d="M30.5 31h3v3.5a1.5 1.5 0 0 1-3 0z"/>'
-   +'<path fill="#4a8fc4" stroke="#223e54" stroke-width="1.4" d="M21 34l11 5 11-5v4l-11 5-11-5z"/>'
-   +'<g class="pet-feet"><rect x="21" y="50" width="7.5" height="6.5" rx="2.5" fill="#f2dec0" stroke="#362418" stroke-width="1.5"/><rect x="35.5" y="50" width="7.5" height="6.5" rx="2.5" fill="#f2dec0" stroke="#362418" stroke-width="1.5"/></g>'
+  return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">'+shadow+'<g class="pet-body">'
+   +'<path fill="#362418" d="M8 5h16v4h2v8h-2v6h2v-4h2v6h-4v4h-4v-2h-8v2H8v-6H6V9h2z"/>'
+   +'<path fill="#7a5134" d="M7 10h2v6H7zM23 10h2v6h-2zM24 20h3v3h-3z"/>'
+   +'<path fill="#cf9c6d" d="M9 6h14v17H9z"/>'
+   +'<path fill="#f5e3c6" d="M12 13h8v10h-8zM15 7h2v4h-2z"/>'
+   +'<path fill="#211814" d="M11 10h2v3h-2zM19 10h2v3h-2zM15 13h2v2h-2z"/>'
+   +'<path fill="#ffffff" d="M11 10h1v1h-1zM19 10h1v1h-1z"/>'
+   +'<path fill="#e38695" d="M15 16h2v2h-2z"/>'
+   +'<path fill="#4a8fc4" d="M10 18h12v2H10zM14 20h4v2h-4z"/>'
+   +'<g class="pet-feet"><path fill="#f2dec0" d="M9 24h4v4H9zM19 24h4v4h-4z"/></g>'
    +'</g></svg>';
  }
- return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 64 64" aria-hidden="true">'+shadow+'<g class="pet-body">'
-  +'<path fill="#b8763c" stroke="#382214" stroke-width="2" d="M44 45c7-1 12-7 10-15-3 3-4 8-11 10z"/>'
-  +'<ellipse cx="32" cy="42" rx="13.5" ry="12" fill="#e09e58" stroke="#382214" stroke-width="2"/>'
-  +'<ellipse cx="32" cy="44" rx="7.5" ry="8" fill="#fae2b8"/>'
-  +'<path fill="#d48d48" stroke="#382214" stroke-width="2" d="M18 11l8 7-8 4zM46 11l-8 7 8 4z"/>'
-  +'<path fill="#f0a8a8" d="M20 14l4 3.5-4 2zM44 14l-4 3.5 4 2z"/>'
-  +'<ellipse cx="32" cy="26" rx="13.5" ry="11" fill="#e6a662" stroke="#382214" stroke-width="2"/>'
-  +'<path fill="#b87235" d="M30 16h4v4h-4zM26 17h2v3h-2zM36 17h2v3h-2z"/>'
-  +'<circle cx="25.5" cy="25" r="2.8" fill="#202b2e"/><circle cx="38.5" cy="25" r="2.8" fill="#202b2e"/>'
-  +'<circle cx="24.5" cy="23.8" r="1.1" fill="#fff"/><circle cx="37.5" cy="23.8" r="1.1" fill="#fff"/>'
-  +'<ellipse cx="21.5" cy="28.5" rx="2.3" ry="1.4" fill="#f09292" opacity=".7"/><ellipse cx="42.5" cy="28.5" rx="2.3" ry="1.4" fill="#f09292" opacity=".7"/>'
-  +'<path fill="#52322e" d="M30.5 27.5h3l-1.5 2z"/>'
-  +'<path stroke="#52322e" stroke-width="1.5" stroke-linecap="round" d="M16 26h5M16 29h5M43 26h5M43 29h5"/>'
-  +'<path fill="#d95b38" stroke="#382214" stroke-width="1.4" d="M21 34h22v4H21z"/>'
-  +'<circle cx="32" cy="39" r="3" fill="#ffd866" stroke="#382214" stroke-width="1.3"/>'
-  +'<g class="pet-feet"><rect x="21" y="50" width="7.5" height="6.5" rx="2.5" fill="#fae2b8" stroke="#382214" stroke-width="1.5"/><rect x="35.5" y="50" width="7.5" height="6.5" rx="2.5" fill="#fae2b8" stroke="#382214" stroke-width="1.5"/></g>'
+ return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">'+shadow+'<g class="pet-body">'
+  +'<path fill="#382214" d="M7 5h4v3h10V5h4v12h-1v6h2v-5h2v7h-4v4h-4v-2h-8v2H8v-6H7V12z"/>'
+  +'<path fill="#b8763c" d="M24 19h3v4h-3zM15 7h2v3h-2z"/>'
+  +'<path fill="#e6a662" d="M8 6h2v4h12V6h2v16H8z"/>'
+  +'<path fill="#f0a8a8" d="M9 7h1v3H9zM22 7h1v3h-1zM9 14h2v1H9zM21 14h2v1h-2z"/>'
+  +'<path fill="#fae2b8" d="M11 14h10v9H11z"/>'
+  +'<path fill="#202b2e" d="M11 11h2v3h-2zM19 11h2v3h-2z"/>'
+  +'<path fill="#ffffff" d="M11 11h1v1h-1zM19 11h1v1h-1z"/>'
+  +'<path fill="#52322e" d="M15 13h2v2h-2zM5 13h3v1H5zM24 13h3v1h-3z"/>'
+  +'<path fill="#d95b38" d="M10 17h12v2H10z"/>'
+  +'<path fill="#ffd866" d="M15 18h2v2h-2z"/>'
+  +'<g class="pet-feet"><path fill="#fae2b8" d="M9 24h4v4H9zM19 24h4v4h-4z"/></g>'
   +'</g></svg>';
 }
 /* ==========================================================================
@@ -8662,7 +8662,7 @@ function restartSandboxFromScratch(){
 }
 function enterSandboxSession(){
  if(sandboxSession){showTown();return;}
- sandboxProfile={playerName,avatar:normalizeAvatar(playerAvatar),muted,hi,recs:JSON.parse(JSON.stringify(recs)),saves:JSON.parse(JSON.stringify(saves)),weapons:[...weaponAlbum],blueprints:[...legendBlueprints],legends:[...legendCollection]};sandboxEpoch++;sandboxStorage.clear();sandboxSession=true;
+ sandboxProfile={playerName,avatar:normalizeAvatar(playerAvatar),muted,hi,recs:JSON.parse(JSON.stringify(recs)),saves:JSON.parse(JSON.stringify(saves)),weapons:[...weaponAlbum],blueprints:[...legendBlueprints],legends:[...legendCollection]};sandboxEpoch++;sandboxStorage.clear();sandboxSession=true;document.body.classList.toggle('is-pixel-ui',true);
  $('title').style.display='none';cheat.m=true;cheat.s=true;start('normal',{test:true});
  skills.mm=1;coins=1e12;sp=9999;cityRevision++;seasonNoticePending=false;closeP('seasonP');render();showTown();toast('🧪 後台測試 · 無限金錢與冶煉技能點 · 測試進度獨立保存');
 }
@@ -8684,7 +8684,7 @@ function finishSandbox(){
  if(reviewSaveTimer!==null){clearTimeout(reviewSaveTimer);reviewSaveTimer=null;}
  $('reviewProgressP').style.display='none';clearKitchenPreview(false);
  if(!sandboxSession)return;
- sandboxNight=false;kitchen=null;cancelKitchenDrag();$("kitchenP").hidden=true;$("kitchenModal").hidden=true;weaponMastery=new Map();stopCityAnimals();cancelCityPresetSave();sandboxEpoch++;sandboxStorage.clear();cityThumbnailCache.clear();cityPreviewCache.clear();cityPreviewRequest++;sandboxSession=false;
+ sandboxNight=false;kitchen=null;cancelKitchenDrag();$("kitchenP").hidden=true;$("kitchenModal").hidden=true;weaponMastery=new Map();stopCityAnimals();cancelCityPresetSave();sandboxEpoch++;sandboxStorage.clear();cityThumbnailCache.clear();cityPreviewCache.clear();cityPreviewRequest++;sandboxSession=false;document.body.classList.toggle('is-pixel-ui',false);
  if(sandboxProfile){playerName=sandboxProfile.playerName;playerAvatar=normalizeAvatar(sandboxProfile.avatar);muted=sandboxProfile.muted;hi=sandboxProfile.hi;recs=sandboxProfile.recs;saves=sandboxProfile.saves;weaponAlbum.clear();sandboxProfile.weapons.forEach(k=>weaponAlbum.add(k));legendBlueprints.clear();sandboxProfile.blueprints.forEach(k=>legendBlueprints.add(k));legendCollection.clear();sandboxProfile.legends.forEach(k=>legendCollection.add(k));}sandboxProfile=null;
  cheat.m=false;cheat.s=false;testRun=false;active=false;runId=0;day=0;phase='play';coins=0;earned=0;magic=0;all=0;qDone=0;
  best=Array(10).fill(null);g=Array(W*H).fill(null);pack=[];bag=[];hand=null;resetRunCollections();legendDemoBlueprints.clear();legendDemoCollection.clear();legendProjects=[];architect.active=false;architect.placing=null;architect.selected=null;closeCityPanels();

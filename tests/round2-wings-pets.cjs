@@ -120,4 +120,36 @@ assert.equal(c.treatTavernRegular(firstReg,'beer'),true);
 assert.equal(c.playTavernDice(firstReg),true);
 assert.equal(c.playTavernDice(firstReg),false,'Dice only once per day');
 
-console.log('PASS: Round 3 sandbox isolation (Decor Pet Shop, pet wandering, tavern stage, fishing anti-occlusion).');
+// 8. Round 4: is-pixel-ui toggle, 4-season night fireflies, foreground lights, and fountain-safe guest paths
+const bodyClasses=new Set();
+c.document.body.classList={
+ add(...xs){xs.forEach(x=>bodyClasses.add(x));},
+ remove(...xs){xs.forEach(x=>bodyClasses.delete(x));},
+ toggle(x,f){const on=f===undefined?!bodyClasses.has(x):!!f;if(on)bodyClasses.add(x);else bodyClasses.delete(x);return on;},
+ contains(x){return bodyClasses.has(x);}
+};
+run("start('normal');sandboxSession=false;renderTown();");
+assert.equal(c.document.body.classList.contains('is-pixel-ui'),false,'Formal mode must not have is-pixel-ui');
+run("sandboxSession=true;renderTown();");
+assert.equal(c.document.body.classList.contains('is-pixel-ui'),true,'Sandbox mode must enable is-pixel-ui');
+
+run("setSandboxNight(true)");
+for(let si=0;si<4;si++){
+ c.renderTownWeather(si);
+ assert.ok(els.get('townWeather').innerHTML.includes('night-firefly'),`Season ${si} night must render night-firefly particles`);
+}
+c.renderGeminiTown();
+assert.equal(els.get('townNightLightsFront').hidden,false,'Foreground night lights must be visible at night');
+assert.ok(els.get('townNightLightsFront').innerHTML.includes('gemini-lamp-light'),'Foreground night lights must contain lamp glow SVG');
+
+for(const night of [false,true]){
+ for(let i=0;i<8;i++){
+  const route=c.geminiTownGuestRoute(i,night);
+  assert.ok(route.length>=2,'Guest route must have waypoints');
+  for(const [gx,gy] of route){
+   assert.equal(c.townBackgroundFountainBlocked(gx,gy),false,`Guest waypoint [${gx},${gy}] (night=${night}) must avoid fountain`);
+  }
+ }
+}
+
+console.log('PASS: Round 4 sandbox isolation (is-pixel-ui, 4-season fireflies, foreground lights, fountain-safe guest paths).');

@@ -40,7 +40,7 @@ function geminiFountainFXHTML(tier){
  return spr+'<div class="gemini-fountain-water" data-fountain-tier="'+tier+'" aria-hidden="true">'+ripples+jets+'<i></i><i></i><i></i>'+(tier>=1?'<i></i><i></i>':'')+stars+'</div>';
 }
 function geminiTownEffects(){
- return '<div class="gemini-sea-shimmer" aria-hidden="true"></div><div class="gemini-night-lights">'+geminiTownNightArt()+'</div><div class="gemini-fountain-stage" data-fountain-tier="0" aria-hidden="true">'+geminiFountainFXHTML(0)+'</div><div class="gemini-chimney-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-kitchen-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-town-banners" aria-hidden="true"><span class="tb b1"></span><span class="tb b2"></span></div><div class="gemini-sun-dapples" aria-hidden="true"><span></span><span></span></div><div class="gemini-cloud-shadow" aria-hidden="true"></div><div class="gemini-night-skyfx" aria-hidden="true"><span class="town-aurora"></span><i class="town-shooting-star"></i></div><i class="gemini-forge-fire" aria-hidden="true"></i>';
+ return '<div class="gemini-sea-shimmer" aria-hidden="true"></div><div class="gemini-fountain-stage" data-fountain-tier="0" aria-hidden="true">'+geminiFountainFXHTML(0)+'</div><div class="gemini-chimney-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-kitchen-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-town-banners" aria-hidden="true"><span class="tb b1"></span><span class="tb b2"></span></div><div class="gemini-sun-dapples" aria-hidden="true"><span></span><span></span></div><div class="gemini-cloud-shadow" aria-hidden="true"></div><div class="gemini-night-skyfx" aria-hidden="true"><span class="town-aurora"></span><i class="town-shooting-star"></i></div><i class="gemini-forge-fire" aria-hidden="true"></i>';
 }
 function renderGeminiTown(){
  if(!expandedGameEnabled())return;const si=townVisualSeason(),night=isSandboxNight(),p=$('townP'),image=$('geminiTownImage');p.dataset.geminiTown='true';
@@ -49,6 +49,11 @@ function renderGeminiTown(){
  $('geminiTownScene').dataset.season=SEASONS[si].id;$('geminiTownScene').dataset.time=night?'night':'day';
  const rear=$('townDecorBack');if(rear.dataset.geminiMask){rear.style.maskImage='';rear.dataset.geminiMask='';}
  if(!$('geminiTownEffects').dataset.built){$('geminiTownEffects').innerHTML=geminiTownEffects();$('geminiTownEffects').dataset.built='1';}
+ const frontLights=$('townNightLightsFront');
+ if(frontLights){
+  if(night&&!frontLights.dataset.built){frontLights.innerHTML=geminiTownNightArt();frontLights.dataset.built='1';}
+  frontLights.hidden=!night;
+ }
  const fTier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier('fountain'):0,fStage=$('geminiTownEffects').querySelector?.('.gemini-fountain-stage');
  if(fStage&&fStage.dataset.fountainTier!==String(fTier)){fStage.dataset.fountainTier=String(fTier);fStage.innerHTML=geminiFountainFXHTML(fTier);}
  GEMINI_TOWN_BUILDINGS.forEach(b=>{const el=$(b.id),[x,y,w,h]=b.box,tier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier(b.kind):0,isPetShop=b.id==='townDecorShop'&&sandboxSession,bName=isPetShop?'裝飾寵物店':b.name,bLabel=isPetShop?'裝飾寵物店，購買裝飾與領養寵物':b.label,tierKey=tier+(isPetShop?'_pets':''),sprUrl=townBuildingSpriteUrl(b.kind,tier);
@@ -65,11 +70,18 @@ function clearGeminiTown(){
  $('townP').dataset.geminiTown='false';geminiSnapshotAssets.clear();const rear=$('townDecorBack');rear.style.maskImage='';rear.dataset.geminiMask='';GEMINI_TOWN_BUILDINGS.forEach(b=>{const el=$(b.id);for(const key of ['left','top','width','height'])el.style[key]='';el.title='';el.dataset.landmarkTier='0';el.querySelector?.('.gemini-building-sprite')?.remove();});
 }
 function geminiTownGuestPoint(i,night){
- // Coordinates mark the visitor's feet, stepped back cleanly from the Forge & Kitchen doorways.
- const line=night?[[255,207],[242,218],[230,230],[220,243],[215,258],[222,274],[234,289],[238,304]]:[[253,407],[238,412],[223,418],[209,426],[196,438],[187,452],[182,468],[179,484]];
- return line[i]||[177,Math.min(600,514+(i-line.length)*18)];
+ // Coordinates mark the visitor's feet along stone paths, clear of grass and fountain.
+ const line=night
+  ?[[254,202],[242,217],[232,234],[226,253],[236,274],[238,296],[232,318],[216,338]]
+  :[[254,398],[236,403],[218,407],[198,410],[182,424],[180,446],[180,468],[180,490]];
+ return line[i]||[180,Math.min(600,514+(i-line.length)*18)];
 }
-function geminiTownGuestRoute(i,night){const line=Array.from({length:Math.max(8,i+1)},(_,j)=>geminiTownGuestPoint(j,night));return [[177,650],[177,500],...(night?[[177,362],[218,335],[235,313]]:[]),...line.slice(i).reverse()];}
+function geminiTownGuestRoute(i,night){
+ const line=Array.from({length:Math.max(8,i+1)},(_,j)=>geminiTownGuestPoint(j,night));
+ if(night)return [[180,625],[180,540],[180,440],[180,355],...line.slice(i).reverse()];
+ if(i<=3)return [[180,625],[180,560],[180,485],[180,412],...line.slice(i,4).reverse()];
+ return [[180,625],[180,560],...line.slice(i).reverse()];
+}
 function townBackgroundFountainBlocked(x,y){return expandedGameEnabled()&&((x-180)/44)**2+((y-293)/36)**2<=1;}
 function geminiTownSnapshot(items,si,savedHeight){
  const rect=$('townMap').getBoundingClientRect(),H=Number.isFinite(savedHeight)&&savedHeight>=360&&savedHeight<=1000?savedHeight:rect.width>100&&rect.height>200?Math.max(360,Math.min(1000,360*rect.height/rect.width)):620,night=isSandboxNight(),mapIdx=si+(night?4:0),artList=activeTownArtList();

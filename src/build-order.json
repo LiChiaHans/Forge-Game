@@ -165,7 +165,8 @@
     "src/styles/40-town-wings.css",
     "src/styles/41-ui-polish-pass.css",
     "src/styles/42-art-mastery-pass.css",
-    "src/styles/43-overhaul-hud-counter-exp.css"
+    "src/styles/43-overhaul-hud-counter-exp.css",
+    "src/styles/44-pixel-ui-theme.css"
   ],
   "workers": [
     "src/workers/media-cache.js"

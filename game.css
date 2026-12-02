@@ -6134,3 +6134,170 @@ button,a,select,input{-webkit-tap-highlight-color:transparent}
 .low-effects #kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh.critical,
 .low-effects #kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh.is-warn,
 .low-effects #kitchenP[data-workshop="kitchen"] .kc .kitchen-fresh.is-critical{animation:none!important}
+/* ==========================================================================
+   Round 4: Unified Retro-RPG Pixel UI Design System (body.is-pixel-ui)
+   Strictly scoped to sandboxSession === true; formal mode stays untouched.
+   ========================================================================== */
+
+/* 1. Global Pixel Crispness & Hard-Edge Pixel Shadows */
+body.is-pixel-ui #townP img,
+body.is-pixel-ui #townP svg,
+body.is-pixel-ui #app svg,
+body.is-pixel-ui #kitchenP svg,
+body.is-pixel-ui .hp svg,
+body.is-pixel-ui .hp img,
+body.is-pixel-ui .player-avatar svg,
+body.is-pixel-ui .town-pet-art{
+ image-rendering:pixelated
+}
+
+/* 2. Stepped Pixel Borders & Hard Shadows on HUDs, Counters & Boards */
+body.is-pixel-ui #app>.bar>span,
+body.is-pixel-ui #app>.bar>#srv,
+body.is-pixel-ui #kitchenP header>b,
+body.is-pixel-ui #kitchenP header>span,
+body.is-pixel-ui #townP #townStats,
+body.is-pixel-ui #townP #townSeason,
+body.is-pixel-ui #coin,
+body.is-pixel-ui #lv,
+body.is-pixel-ui #kitchenMoney{
+ border-radius:2px!important;
+ border-width:2px!important;
+ box-shadow:inset 0 2px 0 #fff2c433,inset 0 -2px 0 #00000055,2px 2px 0 #090c12!important
+}
+
+body.is-pixel-ui #orders,
+body.is-pixel-ui #kitchenOrders,
+body.is-pixel-ui #grid,
+body.is-pixel-ui #kitchenGrid,
+body.is-pixel-ui #q,
+body.is-pixel-ui #tools,
+body.is-pixel-ui #handSlot,
+body.is-pixel-ui #pack,
+body.is-pixel-ui #kitchenQueue,
+body.is-pixel-ui #kitchenProcesses,
+body.is-pixel-ui #kitchenHand,
+body.is-pixel-ui #kitchenFridge,
+body.is-pixel-ui #msg,
+body.is-pixel-ui #kitchenMessage{
+ border-radius:2px!important;
+ box-shadow:inset 0 2px 0 #fff1c028,inset 0 -3px 0 #080b1088,3px 3px 0 #080b10!important
+}
+
+body.is-pixel-ui #grid>.c,
+body.is-pixel-ui #kitchenGrid>.kc,
+body.is-pixel-ui .workshop-order,
+body.is-pixel-ui .workshop-order-details{
+ border-radius:2px!important;
+ box-shadow:inset 0 2px 0 #ffffff18,2px 2px 0 #080b10aa!important
+}
+
+/* 3. Retro RPG 3D Beveled Pixel Buttons with 2px Press Sink */
+body.is-pixel-ui button:not(.town-pet):not(.town-building):not(#townExpedition):not(#townFestivalBoard):not(.town-road-arrow):not(#townAvatar){
+ border-radius:2px!important;
+ border-width:2px!important;
+ box-shadow:inset 0 2px 0 #fff4d23a,inset 0 -3px 0 #00000058,2px 2px 0 #090c11!important;
+ text-shadow:1px 1px 0 #140f0c;
+ transition:transform .06s steps(2,end),box-shadow .06s steps(2,end),filter .08s linear!important
+}
+body.is-pixel-ui button:not(.town-pet):not(.town-building):not(#townExpedition):not(#townFestivalBoard):not(.town-road-arrow):not(#townAvatar):active:not(:disabled){
+ transform:translate(1px,2px)!important;
+ box-shadow:inset 0 2px 0 #00000055,0 0 0 #090c11!important
+}
+
+/* 4. Pixel Corner-Rivet Modals (.hp, .kitchen-modal>div, #petHouseP, #decorShopP, #townWingP, #expeditionP) */
+body.is-pixel-ui .hp,
+body.is-pixel-ui .kitchen-modal>div{
+ border-radius:3px!important;
+ border:2px solid #d9b05b!important;
+ background-image:
+  radial-gradient(circle at 7px 7px,#ffe99e 0 1.5px,#594122 1.5px 3px,transparent 3px),
+  radial-gradient(circle at calc(100% - 7px) 7px,#ffe99e 0 1.5px,#594122 1.5px 3px,transparent 3px),
+  radial-gradient(circle at 7px calc(100% - 7px),#ffe99e 0 1.5px,#594122 1.5px 3px,transparent 3px),
+  radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#ffe99e 0 1.5px,#594122 1.5px 3px,transparent 3px),
+  linear-gradient(180deg,#293430 0%,#1a2220 60%,#121817 100%)!important;
+ box-shadow:inset 0 0 0 3px #121716,inset 0 0 0 5px #8c6d3855,4px 4px 0 #06080a!important
+}
+
+body.is-pixel-ui .tw-row,
+body.is-pixel-ui .tw-item,
+body.is-pixel-ui .tw-catch-banner,
+body.is-pixel-ui .tw-barter-box,
+body.is-pixel-ui .fish-reel-stage,
+body.is-pixel-ui .caravan-haggle-card,
+body.is-pixel-ui .caravan-urgent-card,
+body.is-pixel-ui .dock-forecast-pill,
+body.is-pixel-ui .dock-event-card,
+body.is-pixel-ui .tavern-stage,
+body.is-pixel-ui .tavern-dialogue-box,
+body.is-pixel-ui .tavern-dice-box,
+body.is-pixel-ui .pet-card,
+body.is-pixel-ui .decor-card,
+body.is-pixel-ui #expeditionMonster,
+body.is-pixel-ui #expeditionWeapons,
+body.is-pixel-ui .exp-weapon,
+body.is-pixel-ui #expeditionArena,
+body.is-pixel-ui .dig-cell{
+ border-radius:2px!important;
+ box-shadow:inset 0 2px 0 #ffffff18,2px 2px 0 #080b0e!important
+}
+
+body.is-pixel-ui .pet-avatar-box,
+body.is-pixel-ui .decor-thumb,
+body.is-pixel-ui .tw-portrait,
+body.is-pixel-ui .mi-art-stage,
+body.is-pixel-ui .exp-monster-art{
+ border-radius:2px!important;
+ box-shadow:inset 0 0 0 2px #141a18,2px 2px 0 #080b0e!important
+}
+
+/* 5. Pixel-Segmented Progress Bars */
+body.is-pixel-ui .ws-fever-track,
+body.is-pixel-ui .fish-progress-track,
+body.is-pixel-ui .fish-chest-track,
+body.is-pixel-ui .caravan-patience-bar,
+body.is-pixel-ui .pet-xp-bar,
+body.is-pixel-ui .lm-progress,
+body.is-pixel-ui .fish-reel-bar,
+body.is-pixel-ui .fish-tension-track{
+ border-radius:2px!important;
+ border-width:2px!important
+}
+body.is-pixel-ui .ws-fever-track>i,
+body.is-pixel-ui .fish-progress-fill,
+body.is-pixel-ui .fish-chest-fill,
+body.is-pixel-ui .caravan-patience-fill,
+body.is-pixel-ui .pet-xp-bar>i,
+body.is-pixel-ui .lm-progress>i{
+ border-radius:0!important;
+ background-image:repeating-linear-gradient(90deg,transparent 0 6px,#00000038 6px 8px)!important
+}
+
+/* 6. Pixel Badges & Pills */
+body.is-pixel-ui .pet-lv-pill,
+body.is-pixel-ui .pet-bonus-tag,
+body.is-pixel-ui .caravan-round-pill,
+body.is-pixel-ui .fish-reel-rarity,
+body.is-pixel-ui .town-zone-dots,
+body.is-pixel-ui .town-zone-dots button,
+body.is-pixel-ui .decor-shop-mode-tabs,
+body.is-pixel-ui .ws-contract-chip,
+body.is-pixel-ui .board-float-tag,
+body.is-pixel-ui .ws-micro-banner{
+ border-radius:2px!important
+}
+
+/* 7. Night Lights & Fireflies Strictly Above Town Guests (#townQueue z:3, #townPets z:4) */
+#townNightLightsFront,
+.gemini-night-lights.is-foreground{
+ position:absolute;inset:0;pointer-events:none;z-index:7!important;
+ mix-blend-mode:screen
+}
+#townWeather{z-index:8!important}
+#townP .night-firefly{
+ border-radius:50%;
+ box-shadow:0 0 6px 2px currentColor,0 0 12px 3px currentColor
+}
+#townP .night-firefly.is-gold{color:#ffe678;background:#fff7bd}
+#townP .night-firefly.is-cyan{color:#78f2e8;background:#dcfffb}
+#townP .night-firefly.is-big{width:4px!important;height:4px!important}
