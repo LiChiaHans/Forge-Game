@@ -588,18 +588,19 @@ function stepFishingFrame(dtMs){
  fishGame.fishTimer-=dtMs;
  if(fishGame.fishTimer<=0){
   fishGame.fishDir=Math.random()<.5?-1:1;
-  fishGame.fishTimer=r===0?1900+rnd(600):r===1?1400+rnd(600):1100+rnd(700);
-  if(r>=2&&Math.random()<.55)fishGame.dashLeft=450;
+  fishGame.fishTimer=fishGame.isKing?1500+rnd(701):r===0?1900+rnd(600):r===1?1400+rnd(600):1100+rnd(700);
+  if(fishGame.isKing&&Math.random()<.55)fishGame.dashLeft=320;
+  else if(!fishGame.isKing&&r>=2&&Math.random()<.55)fishGame.dashLeft=450;
  }
- let spd=fishGame.isKing?48*1.9:r===0?18:r===1?33:48;
- if(fishGame.dashLeft>0){fishGame.dashLeft=Math.max(0,fishGame.dashLeft-dtMs);spd*=fishGame.isKing?1.9:1.7;}
+ let spd=fishGame.isKing?42:r===0?18:r===1?33:48;
+ if(fishGame.dashLeft>0){fishGame.dashLeft=Math.max(0,fishGame.dashLeft-dtMs);spd*=fishGame.isKing?1.35:1.7;}
  fishGame.fishPos+=fishGame.fishDir*spd*dt;
  if(fishGame.fishPos<=4){fishGame.fishPos=4;fishGame.fishDir=1;}
  if(fishGame.fishPos>=96){fishGame.fishPos=96;fishGame.fishDir=-1;}
  const inZone=fishGame.fishPos>=fishGame.barPos&&fishGame.fishPos<=fishGame.barPos+fishGame.barSize;
  fishGame.totalMs+=dtMs;
- if(inZone){fishGame.inZoneMs+=dtMs;fishGame.progress=Math.min(100,fishGame.progress+24*dt);}
- else{fishGame.progress=Math.max(0,fishGame.progress-18*dt);}
+ if(inZone){fishGame.inZoneMs+=dtMs;fishGame.progress=Math.min(100,fishGame.progress+(fishGame.isKing?25:24)*dt);}
+ else{fishGame.progress=Math.max(0,fishGame.progress-(fishGame.isKing?12:18)*dt);}
  if(fishGame.chestActive){
   fishGame.chestTimer-=dtMs;
   if(fishGame.chestPos>=fishGame.barPos&&fishGame.chestPos<=fishGame.barPos+fishGame.barSize)fishGame.chestHoldMs+=dtMs;
@@ -640,10 +641,10 @@ function startFishingPhaseB(){
  fishGame.biteTimer=0;fishGame.missTimer=0;fishGame.biteReady=false;
  fishGame.phase='reel';
  const r=fishGame.targetFish?.rarity||0;
- fishGame.barSize=fishGame.isKing?14:(r===0?28:r===1?22:17)+(fishBait==='star'?4:0);
+ fishGame.barSize=fishGame.isKing?(fishBait==='star'?25:22):(r===0?28:r===1?22:17)+(fishBait==='star'?4:0);
  fishGame.barPos=Math.max(0,Math.min(100-fishGame.barSize,50-fishGame.barSize/2));
  fishGame.barVel=0;fishGame.fishPos=50;fishGame.fishDir=Math.random()<.5?-1:1;fishGame.fishTimer=900;fishGame.dashLeft=0;
- fishGame.progress=28;fishGame.inZoneMs=0;fishGame.totalMs=0;
+ fishGame.progress=fishGame.isKing?35:28;fishGame.inZoneMs=0;fishGame.totalMs=0;
  fishGame.chestActive=fishBait==='magnet'||Math.random()<.25;
  fishGame.chestPos=18+rnd(64);fishGame.chestTimer=2200;fishGame.chestHoldMs=0;
  fishGame.lastTs=0;
@@ -1331,7 +1332,7 @@ function renderTownWingModal({perfectCatch=null,newCatch=false,digReveal=[],cros
   }
   const kingCard=sandboxSession&&!fishGame.active?'<div class="fish-king-card">'
    +'<div class="fish-king-card-head"><b>'+pxIcon('trophy')+' 季節魚王挑戰</b><span class="fish-king-badge">'+(w.fishKingDone?'今日已領賞':'每日限領 1 次')+'</span></div>'
-   +'<p>窄綠區（14%）＋高速突衝（×1.9）！成功制霸獎勵 '+pxIcon('coin')+'+420＋稀有花種與高階鮮魚！</p>'
+   +'<p>綠區 22%・急衝挑戰（×1.35）！成功制霸獎勵 '+pxIcon('coin')+'+420＋稀有花種與高階鮮魚！</p>'
    +'<button type="button" class="tw-big-btn is-gold" onclick="startFishKingChallenge()" '+(w.fishKingDone?'disabled':'')+'>'+(w.fishKingDone?'✓ 今日魚王已制霸':pxIcon('fishing')+' 挑戰季節魚王')+'</button>'
    +'</div>':'';
   body.innerHTML=sceneHdr

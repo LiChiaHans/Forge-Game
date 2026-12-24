@@ -1,5 +1,5 @@
 const GREENHOUSE_ART={"interior":"assets/greenhouse/greenhouse.1631eba6d696.webp"};
-const GREENHOUSE_SANDBOX_ART={"interior":"assets/greenhouse/greenhouse_sb.2a0a804ca27d.jpg"};
+const GREENHOUSE_SANDBOX_ART={"interior":"assets/greenhouse/greenhouse_sb.647ac1400279.jpg","transition":"assets/greenhouse/greenhouse_trans_sb.707c82f0fdf1.jpg"};
 const PREP_BOARD_ART={"0":"assets/prepared/grain-board.8a96f7ccff88.webp","1":"assets/prepared/meat-board.65f743e73e52.webp","2":"assets/prepared/vegetable-board.d930a25bad04.webp"};
 function gardenPlantSVG(element,age=0){
  const p=ELEMENTS[element],stage=Math.max(0,Math.min(3,Math.floor(age))),soil='<path fill="#26342b" d="M17 62h61v7H17z"/><path fill="#493626" d="M22 62h51v5H22z"/><path fill="#8a6440" d="M25 63h5v2h-5zM42 65h4v2h-4zM63 63h5v2h-5z"/>',pot='<path fill="#293d32" opacity=".3" d="M24 88h48v3H24zM18 85h59v3H18z"/><path fill="#71402c" d="M25 64h48l-6 21H31z"/><path fill="#bd7547" d="M28 67h40l-4 15H33z"/><path fill="#df9d60" d="M29 68h8v11h-4zM37 79h25v3H37z"/><path fill="#965331" d="M63 68h7l-5 15h-5zM43 71h2v7h-2zM53 72h2v6h-2z"/><path fill="#e6ad6c" d="M28 64h40v4H28z"/><path fill="#743e29" d="M17 58h61v8H17z"/><path fill="#d78c50" d="M19 59h57v4H19zM21 64h53v3H21z"/><path fill="#f0bd7b" d="M21 59h51v2H21zM20 61h4v3h-4z"/>'+soil;

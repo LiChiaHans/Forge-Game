@@ -184,7 +184,8 @@ run("ensureTownWings().fishKingDone=false;");
 assert.equal(c.startFishKingChallenge(),true);
 assert.equal(run('fishGame.isKing'),true);
 run('fishGame.biteReady=true');c.pullFishingLine();
-assert.equal(run('fishGame.barSize'),14,'Fish King barSize must be 14');
+assert.equal(run('fishGame.barSize'),22,'Fish King barSize must be 22');
+assert.equal(run('fishGame.progress'),35,'Fish King initial progress must be 35');
 run('fishGame.barPos=43;fishGame.fishPos=50;fishGame.progress=95');
 let kingRes='reeling';for(let s=0;s<15&&kingRes==='reeling';s++){run('fishGame.barPos=43;fishGame.fishPos=50');kingRes=c.stepFishingFrame(50);}
 assert.equal(kingRes,'caught');
@@ -211,7 +212,7 @@ assert.ok(!c.wingModalSceneArt('fishing',false).includes('fishing_sb'));
 run("start('normal');sandboxSession=true;syncWorkshopLook();renderGreenhousePanel();");
 assert.equal(els.get('app').dataset.wallArt,'forge17sb','Sandbox forge uses Nano Banana forge_sb');
 assert.equal(els.get('kitchenP').dataset.wallArt,'kitchen17sb','Sandbox kitchen uses Nano Banana kitchen_sb');
-assert.ok(ghArtVal.includes('greenhouse_sb.2a0a804ca27d.jpg'),'Sandbox greenhouse uses Nano Banana greenhouse_sb');
+assert.ok(ghArtVal.includes('greenhouse_sb.647ac1400279.jpg'),'Sandbox greenhouse uses Nano Banana greenhouse_sb');
 assert.ok(c.wingModalSceneArt('fishing',false).includes('fishing_sb.207631f29837.jpg'));
 assert.ok(c.wingModalSceneArt('tavern',false).includes('tavern_sb.0f1dc442c24f.jpg'));
 assert.ok(c.wingModalSceneArt('caravan',false).includes('caravan_sb.8603de7bcc9c.jpg'));
@@ -231,7 +232,7 @@ assert.equal(els.get('townSandboxStrip').hidden,false,'Sandbox strip must be vis
 assert.ok(els.get('townArchitectBtn').innerHTML.includes('佈置'),'Sandbox architect button shows label');
 assert.ok(c.sceneTransitionArtUrl('forge').includes('forge_sb'));
 assert.ok(c.sceneTransitionArtUrl('kitchen').includes('kitchen_sb'));
-assert.ok(c.sceneTransitionArtUrl('greenhouse').includes('greenhouse_sb'));
+assert.ok(c.sceneTransitionArtUrl('greenhouse').includes('greenhouse_trans_sb.707c82f0fdf1.jpg'));
 
 // Lead pet +25% bonus, mood, daily errand, dual-tier treats
 const baseCatSale=0.03;
@@ -244,4 +245,14 @@ assert.equal(c.ensurePetsState().owned.cat.lv,2,'Special treat (+115 XP) levels 
 assert.equal(c.dispatchPetErrand('dog'),true);
 assert.equal(c.dispatchPetErrand('dog'),false,'Errand only once per day');
 
-console.log('PASS: Round 5 sandbox isolation (no text-shadow, borderless stickers, art transitions, top-right UI, redesigned pets).');
+// Round 6: Nano Banana pet sprites + lead banner XP bar + formal isolation
+assert.ok(c.petCozySVG('cat').includes('pet_cat_sb.b0af0502692b.webp')&&c.petCozySVG('cat').includes('<img'),'Sandbox cat uses transparent WebP');
+assert.ok(c.petCozySVG('dog').includes('pet_dog_sb.e0e8984e1c66.webp'),'Sandbox dog uses transparent WebP');
+assert.ok(c.petCozySVG('rabbit').includes('pet_rabbit_sb.f7ddb3ee2aa2.webp'),'Sandbox rabbit uses transparent WebP');
+assert.ok(c.petCozySVG('owl').includes('<svg')&&c.petCozySVG('fox').includes('<svg'),'Owl and fox retain petCozySVG');
+c.renderPetHouse();
+assert.ok(els.get('decorPetShopBody').innerHTML.includes('pet-lead-banner')&&els.get('decorPetShopBody').innerHTML.includes('pet-xp-bar'),'Lead banner includes XP bar');
+run("sandboxSession=false;");
+assert.ok(c.petArt('cat').includes('<svg')&&!c.petArt('cat').includes('pet_cat_sb'),'Formal mode keeps SVG pet art');
+
+console.log('PASS: Round 5/6 sandbox isolation (no text-shadow, borderless stickers, art transitions, top-right UI, redesigned pets, Nano Banana sprites).');

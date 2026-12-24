@@ -160,7 +160,9 @@ function wingModalSceneArt(mode,night=false){
  return '<div class="tw-scene-banner" data-scene="'+mode+'" data-time="'+timeAttr+'"><img src="'+url+'" alt="" decoding="async"></div>';
 }
 
+const PET_SANDBOX_ART={"cat":"assets/town/pet_cat_sb.b0af0502692b.webp","dog":"assets/town/pet_dog_sb.e0e8984e1c66.webp","rabbit":"assets/town/pet_rabbit_sb.f7ddb3ee2aa2.webp"};
 function petCozySVG(kind){
+ if(typeof sandboxSession!=='undefined'&&sandboxSession&&PET_SANDBOX_ART[kind])return '<img class="town-pet-art pet-cozy-art" src="'+PET_SANDBOX_ART[kind]+'" alt="">';
  const shadow='<ellipse cx="16" cy="29" rx="11" ry="2" fill="#18221c" opacity=".32"/>';
  if(kind==='owl'){
   return '<svg class="town-pet-art pet-cozy-svg" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">'+shadow+'<g class="pet-body">'

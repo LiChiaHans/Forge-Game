@@ -6289,8 +6289,58 @@ body.is-pixel-ui .fish-chest-fill,
 body.is-pixel-ui .caravan-patience-fill,
 body.is-pixel-ui .pet-xp-bar>i,
 body.is-pixel-ui .lm-progress>i{
- border-radius:0!important;
- background-image:repeating-linear-gradient(90deg,transparent 0 6px,#00000038 6px 8px)!important
+ border-radius:0!important
+}
+body.is-pixel-ui .ws-fever-track>i{
+ background-color:#e89b32;
+ background-image:repeating-linear-gradient(90deg,transparent 0 7px,#00000030 7px 9px),linear-gradient(90deg,#d96b27 0%,#f5b842 60%,#fff09e 100%)!important
+}
+body.is-pixel-ui .fish-progress-fill{
+ background-color:#44c47a;
+ background-image:repeating-linear-gradient(90deg,transparent 0 7px,#00000028 7px 9px),linear-gradient(90deg,#39b870,#7ef2a8)!important
+}
+body.is-pixel-ui .fish-progress-fill.is-low{
+ background-color:#e05444;
+ background-image:repeating-linear-gradient(90deg,transparent 0 7px,#00000028 7px 9px),linear-gradient(90deg,#d9483b,#ff8566)!important
+}
+body.is-pixel-ui .fish-chest-fill{
+ background-color:#e8b638;
+ background-image:repeating-linear-gradient(90deg,transparent 0 7px,#00000028 7px 9px),linear-gradient(90deg,#d99a26,#ffe67a)!important
+}
+body.is-pixel-ui .caravan-patience-fill{
+ background-color:#76d97e;
+ background-image:repeating-linear-gradient(90deg,transparent 0 7px,#00000028 7px 9px),linear-gradient(90deg,#e05848,#f2b844 55%,#76d97e)!important
+}
+body.is-pixel-ui .lm-progress>i{
+ background-color:#e5b248;
+ background-image:repeating-linear-gradient(90deg,transparent 0 7px,#00000028 7px 9px),linear-gradient(90deg,#c88f32,#ffe286)!important
+}
+body.is-pixel-ui .pet-xp-bar{
+ position:relative!important;height:20px!important;min-height:20px!important;
+ margin:5px 0 6px!important;border:2px solid #8a6c3c!important;
+ background:#141c18!important;overflow:hidden!important
+}
+body.is-pixel-ui .pet-xp-bar>i{
+ display:block;height:100%;
+ background-color:#4eb876!important;
+ background-image:repeating-linear-gradient(90deg,transparent 0 8px,#00000028 8px 10px),linear-gradient(90deg,#52c97c 0%,#f5cf5b 100%)!important;
+ transition:width .22s ease
+}
+body.is-pixel-ui .pet-xp-bar>span{
+ position:absolute;inset:0;z-index:2;
+ display:flex;align-items:center;justify-content:center;
+ font-size:11px;font-weight:900;line-height:1;color:#ffffff!important;
+ text-shadow:0 1px 2px #050a07ee!important;pointer-events:none;white-space:nowrap
+}
+
+/* HD Art Rendering for Scene Transition Backdrops & Nano Banana Pet Sprites */
+#sceneTransition.has-art-backdrop{
+ image-rendering:auto!important
+}
+body.is-pixel-ui .pet-avatar-box img,
+body.is-pixel-ui #townPets .town-pet-art,
+body.is-pixel-ui .pet-assist-banner .pet-assist-ico img{
+ width:92%;height:92%;object-fit:contain;image-rendering:auto!important;display:block
 }
 
 /* 6. Pixel Badges & Pills */

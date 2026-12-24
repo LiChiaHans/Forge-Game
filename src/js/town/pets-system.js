@@ -273,12 +273,14 @@ function closePetHouse(){
 
 function renderPetHouse(target){
  const body=target||$('decorPetShopBody');if(!body)return;
- const p=ensurePetsState(),pb=petBonuses(),leadDef=PET_DEFS.find(d=>d.id===p.leadPet)||PET_DEFS[0],leadSt=p.owned[leadDef.id]||{lv:1,mood:80};
+ const p=ensurePetsState(),pb=petBonuses(),leadDef=PET_DEFS.find(d=>d.id===p.leadPet)||PET_DEFS[0],leadSt=p.owned[leadDef.id]||{lv:1,xp:0,mood:80};
+ const leadReq=petNextXp(leadSt.lv),leadPct=leadSt.lv>=5?100:Math.min(100,Math.round((leadSt.xp||0)/leadReq*100));
  const sprite=id=>typeof petCozySVG==='function'?petCozySVG(id):petArt(id);
  const leadBanner='<div class="pet-lead-banner">'
   +'<div class="pet-avatar-box">'+sprite(leadDef.id)+'</div>'
   +'<div class="pet-lead-copy"><div class="pet-lead-head"><span class="pet-lead-tag">⭐ 隨行夥伴 +25%</span><b>'+leadDef.name+'</b> <span class="pet-lv-pill">Lv '+leadSt.lv+'</span> <span class="pet-mood-pill">'+petMoodLabel(leadSt.mood)+'</span></div>'
-  +'<small>'+petEffectSummary(leadDef,leadSt.lv)+'</small></div>'
+  +'<small>'+petEffectSummary(leadDef,leadSt.lv)+'</small>'
+  +'<div class="pet-xp-bar"><i style="width:'+leadPct+'%"></i><span>'+(leadSt.lv>=5?'MAX 滿級':'XP '+(leadSt.xp||0)+' / '+leadReq)+'</span></div></div>'
   +'</div>';
  const summary='<div class="pet-bonus-summary">'
   +'<span>'+pxIcon('architect')+' 冶煉 +'+Math.round(pb.forgeSale*100)+'%</span>'
@@ -306,7 +308,7 @@ function renderPetHouse(target){
    +'<b>'+def.name+' <span class="pet-lv-pill">Lv '+st.lv+'/5</span> <span class="pet-mood-pill">'+petMoodLabel(st.mood)+'</span></b>'
    +'<small class="pet-bonus-tag">'+petEffectSummary(def,st.lv)+'</small>'
    +'<div class="pet-skill-box">'+def.skill+'</div>'
-   +'<div class="pet-xp-bar"><i style="width:'+pct+'%"></i><span>'+(st.lv>=5?'MAX':'XP '+st.xp+'/'+req)+'</span></div>'
+   +'<div class="pet-xp-bar"><i style="width:'+pct+'%"></i><span>'+(st.lv>=5?'MAX 滿級':'XP '+st.xp+' / '+req)+'</span></div>'
    +'</div>'
    +'<div class="pet-actions"><div class="pet-care-grid">'
    +'<button type="button" class="tw-act" onclick="petLove(\''+def.id+'\');renderPetHouse()" '+(petted?'disabled':'')+'>'+(petted?'✓ 已撫摸':'💕 撫摸')+'</button>'

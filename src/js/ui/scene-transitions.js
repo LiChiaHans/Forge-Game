@@ -8,7 +8,7 @@ function sceneTransitionArtUrl(sceneType){
  if(!sandboxSession)return '';
  if(sceneType==='forge'&&typeof WORKSHOP_SANDBOX_ART!=='undefined')return WORKSHOP_SANDBOX_ART.forge||'';
  if(sceneType==='kitchen'&&typeof WORKSHOP_SANDBOX_ART!=='undefined')return WORKSHOP_SANDBOX_ART.kitchen||'';
- if(sceneType==='greenhouse'&&typeof GREENHOUSE_SANDBOX_ART!=='undefined')return GREENHOUSE_SANDBOX_ART.interior||'';
+ if(sceneType==='greenhouse'&&typeof GREENHOUSE_SANDBOX_ART!=='undefined')return GREENHOUSE_SANDBOX_ART.transition||GREENHOUSE_SANDBOX_ART.interior||'';
  return '';
 }
 function performSceneTransition(name,action,force=false){

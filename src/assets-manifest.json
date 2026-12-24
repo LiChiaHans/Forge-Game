@@ -2657,9 +2657,16 @@
   {
     "id": "sandbox_greenhouse_interior",
     "group": "GREENHOUSE_SANDBOX_ART",
-    "url": "assets/greenhouse/greenhouse_sb.2a0a804ca27d.jpg",
-    "sha256": "2a0a804ca27d14d39b9db0488a54a5935df2ba72819f88797f50cdffcc9936a4",
-    "bytes": 98047
+    "url": "assets/greenhouse/greenhouse_sb.647ac1400279.jpg",
+    "sha256": "647ac1400279139bb3129c804f2459dd367a3f9c7078936375a51fb5126e5033",
+    "bytes": 231959
+  },
+  {
+    "id": "sandbox_greenhouse_transition",
+    "group": "GREENHOUSE_SANDBOX_ART",
+    "url": "assets/greenhouse/greenhouse_trans_sb.707c82f0fdf1.jpg",
+    "sha256": "707c82f0fdf108251aa4232016c59407cb7d3848b432eade5bd268bb27da277c",
+    "bytes": 373571
   },
   {
     "id": "sandbox_wing_modal_tavern",
@@ -2681,5 +2688,26 @@
     "url": "assets/wings/caravan_sb.8603de7bcc9c.jpg",
     "sha256": "8603de7bcc9ce0737a364b39c05492a6b93fcc9d4154ab7fcdf68c105687d1dc",
     "bytes": 72586
+  },
+  {
+    "id": "sandbox_pet_cat",
+    "group": "PET_SANDBOX_ART",
+    "url": "assets/town/pet_cat_sb.b0af0502692b.webp",
+    "sha256": "b0af0502692b6836e5aa8acc45fd98844babab8d25fb911f76ef8d4f5313bcf8",
+    "bytes": 11284
+  },
+  {
+    "id": "sandbox_pet_dog",
+    "group": "PET_SANDBOX_ART",
+    "url": "assets/town/pet_dog_sb.e0e8984e1c66.webp",
+    "sha256": "e0e8984e1c668f675ea77aaccb6fbd5d92e1d5b004991ebc6048f877882f1f9c",
+    "bytes": 11198
+  },
+  {
+    "id": "sandbox_pet_rabbit",
+    "group": "PET_SANDBOX_ART",
+    "url": "assets/town/pet_rabbit_sb.f7ddb3ee2aa2.webp",
+    "sha256": "f7ddb3ee2aa22a3fc527350a8afe272314f88f0298081c962513e9e962b84028",
+    "bytes": 9468
   }
 ]
