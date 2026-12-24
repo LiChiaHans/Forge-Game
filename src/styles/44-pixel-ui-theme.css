@@ -458,6 +458,7 @@ body.is-pixel-ui #architectPanel{
 .pet-actions,
 .pet-shop-cozy .pet-actions,
 #decorShopP .pet-actions{
+ grid-column:1 / -1!important;
  display:flex!important;flex-direction:column!important;gap:6px!important;width:100%!important
 }
 .pet-care-grid{
