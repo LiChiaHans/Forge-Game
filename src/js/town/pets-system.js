@@ -81,9 +81,82 @@ function petGrantXp(id,amount){
  if(st.lv>=5)st.xp=0;
  if(leveled){
   workshopToolSound('upgrade');
-  toast('🐾 '+def.name+' 升至 Lv '+st.lv+'！'+petEffectSummary(def,st.lv));
+  if(typeof spawnPixelSparkleBurst==='function')spawnPixelSparkleBurst($('decorShopP')?.style.display==='flex'?$('decorPetShopBody'):null);
+  toast(pxIcon('star')+' '+def.name+' 升至 Lv '+st.lv+'！'+petEffectSummary(def,st.lv));
  }
  return leveled;
+}
+
+let petAssistTimer=null,petAssistUsed={forgeDay:0,kitchenDay:0,battleId:null};
+function spawnPixelSparkleBurst(target=null){
+ if(!sandboxSession||typeof document==='undefined'||lowEffects||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ const host=target&&typeof target.appendChild==='function'?target:document.body;
+ if(!host)return;
+ const node=document.createElement('div');
+ node.className='pixel-sparkle-burst';
+ node.setAttribute('aria-hidden','true');
+ node.innerHTML=Array.from({length:8},(_,i)=>{
+  const a=(i/8)*Math.PI*2,dx=Math.round(Math.cos(a)*28),dy=Math.round(Math.sin(a)*24);
+  return '<i style="--dx:'+dx+'px;--dy:'+dy+'px;--d:'+(i*25)+'ms"></i>';
+ }).join('');
+ if(host===document.body){node.style.position='fixed';node.style.left='50%';node.style.top='42%';}
+ host.appendChild(node);
+ setTimeout(()=>node.remove(),760);
+}
+
+function showPetAssistBanner(petId,title,desc){
+ if(!sandboxSession||typeof document==='undefined')return;
+ const box=$('petAssistBanner');if(!box)return;
+ if(petAssistTimer!==null){clearTimeout(petAssistTimer);petAssistTimer=null;}
+ const art=typeof petCozySVG==='function'?petCozySVG(petId):(typeof petArt==='function'?petArt(petId):'');
+ box.innerHTML='<span class="pet-assist-ico">'+art+'</span><div class="pet-assist-copy"><b>'+esc(title)+'</b><small>'+esc(desc)+'</small></div>';
+ box.hidden=false;
+ spawnPixelSparkleBurst(box);
+ petAssistTimer=setTimeout(()=>{box.hidden=true;petAssistTimer=null;},2200);
+}
+
+function triggerPetAssist(context,payload=null){
+ if(!sandboxSession||day<1)return false;
+ const p=ensurePetsState();
+ if(context==='forge'){
+  if(petAssistUsed.forgeDay===day||!p.owned.cat)return false;
+  const hot=heat.map((h,i)=>({h,i})).filter(x=>x.h>0).sort((a,b)=>b.h-a.h);
+  if(!hot.length)return false;
+  petAssistUsed.forgeDay=day;
+  const count=p.owned.cat.lv>=3?2:1,cooled=hot.slice(0,count);
+  cooled.forEach(x=>{heat[x.i]=Math.max(0,heat[x.i]-1);});
+  showPetAssistBanner('cat','鍛爐貓 · 火候加持','替最熱 '+cooled.length+' 格降溫 1 階！');
+  return true;
+ }
+ if(context==='kitchen'){
+  if(petAssistUsed.kitchenDay===day||!p.owned.rabbit||!kitchen)return false;
+  const dishes=kitchen.g.filter(w=>w?.k==='w');
+  if(!dishes.length)return false;
+  petAssistUsed.kitchenDay=day;
+  const bonus=p.owned.rabbit.lv>=3?5:3;
+  dishes.forEach(w=>{w.fresh=(w.fresh||0)+bonus;});
+  showPetAssistBanner('rabbit','溫室兔 · 保鮮露珠','全盤料理保鮮 +'+bonus+' 步！');
+  return true;
+ }
+ if(context==='expedition'&&payload){
+  if(petAssistUsed.battleId===payload)return false;
+  const hasFox=!!p.owned.fox,hasDog=!!p.owned.dog;
+  if(!hasFox&&!hasDog)return false;
+  petAssistUsed.battleId=payload;
+  if(hasFox&&(!hasDog||Math.random()<.5)){
+   const dmg=Math.max(8,Math.round(payload.stats.atk*(p.owned.fox.lv>=3?.65:.45)));
+   payload.enemyHp=Math.max(1,payload.enemyHp-dmg);
+   payload.log.push({actor:'hero',text:'🦊 熔岩小狐火焰連擊！造成 '+dmg+' 點額外傷害！'});
+   showPetAssistBanner('fox','熔岩小狐 · 炎牙助陣','開場火焰連擊造成 '+dmg+' 點傷害！');
+   return true;
+  }
+  const shieldGain=Math.max(10,Math.round(payload.hpMax*.12));
+  payload.shield=(payload.shield||0)+shieldGain;
+  payload.log.push({actor:'hero',text:'🐶 牧羊犬堅盾守護！賦予 +'+shieldGain+' 點額外護盾！'});
+  showPetAssistBanner('dog','牧羊犬 · 堅盾守護','開場賦予 +'+shieldGain+' 點額外護盾！');
+  return true;
+ }
+ return false;
 }
 
 function adoptPet(id){

@@ -6,7 +6,12 @@ function playFx(evs){
 }
 $("grid").onclick=e=>{
   const d=e.target.closest(".c");
-  if(!d||busy)return;clearPrediction();if(forgeSettlementPending()){renderForgeSettlement();return;}
+  if(!d)return;
+  if(busy){
+    if(sandboxSession&&typeof fastForwardWorkshopMerges==='function')fastForwardWorkshopMerges('forge');
+    return;
+  }
+  clearPrediction();if(forgeSettlementPending()){renderForgeSettlement();return;}
   const i=+d.dataset.i,c=g[i];
   if(isOff(i))return;
   const bp=blueprintSlotAt(i);if(bp){openBlueprintProject(bp.project.uid);return;}
@@ -25,7 +30,7 @@ $("grid").onclick=e=>{
   settle();
 };
 function settle(){
- burnLeaves();justHeated.clear();checkWait();const evs=fx;fx=[];hold=new Set();shown=new Map();render();
+ burnLeaves();justHeated.clear();checkWait();const evs=fx;fx=[];hold=new Set();shown=new Map();if(sandboxSession&&typeof triggerPetAssist==='function')triggerPetAssist('forge');render();
  const playback=evs.length?playFx(evs):null,exit=exitMs,epoch=forgeFeedbackEpoch;exitMs=0;lead=0;busy=!!(playback||exit);
  const finish=()=>{if(epoch!==forgeFeedbackEpoch)return;busy=false;saveNow();if(hold.size||shown.size){hold=new Set();shown=new Map();render();}if(lives<=0)gameOver('生命用完了。');else if(!orders.length)endDay();else if(over())gameOver('棋盤已無法操作。');};
  if(playback)playback.promise.then(finish);else gameTimeout(finish,exit);

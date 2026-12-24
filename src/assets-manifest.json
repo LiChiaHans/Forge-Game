@@ -2531,9 +2531,9 @@
   {
     "id": "sandbox_wing_west_0",
     "group": "TOWN_WING_SANDBOX_ART",
-    "url": "assets/town/west_sb_0.a3a5fed1fc70.jpg",
-    "sha256": "a3a5fed1fc7053b4e5393311aa6bf96dc2ca6af2f82162b4c7af8407951deabd",
-    "bytes": 166699
+    "url": "assets/town/west_sb_0.be068c0e1c1e.jpg",
+    "sha256": "be068c0e1c1e50481123c9880a721ed821b775a2e904a7428fc6de36ae971ec4",
+    "bytes": 177845
   },
   {
     "id": "sandbox_wing_west_1",
@@ -2559,9 +2559,9 @@
   {
     "id": "sandbox_wing_west_4",
     "group": "TOWN_WING_SANDBOX_ART",
-    "url": "assets/town/west_sb_4.61264a06e1a6.jpg",
-    "sha256": "61264a06e1a63648867a7d4474c5ba97c706a8586eeb1c3d23e804d5e22e0879",
-    "bytes": 117726
+    "url": "assets/town/west_sb_4.3ec5b5fec19a.jpg",
+    "sha256": "3ec5b5fec19a48460753ed12a936bf23b2e4e407622f7e81ec9e66e58a070c91",
+    "bytes": 149043
   },
   {
     "id": "sandbox_wing_west_5",
@@ -2587,9 +2587,9 @@
   {
     "id": "sandbox_wing_east_0",
     "group": "TOWN_WING_SANDBOX_ART",
-    "url": "assets/town/east_sb_0.c65837c88325.jpg",
-    "sha256": "c65837c8832522382e80b16c13847833b2643c5f2c94875572c3367525b18a5c",
-    "bytes": 162199
+    "url": "assets/town/east_sb_0.da040977cc7c.jpg",
+    "sha256": "da040977cc7cfd4fde99c037ec0a8ab876af9145015346147b2e9b191b9b4e62",
+    "bytes": 185806
   },
   {
     "id": "sandbox_wing_east_1",
@@ -2615,9 +2615,9 @@
   {
     "id": "sandbox_wing_east_4",
     "group": "TOWN_WING_SANDBOX_ART",
-    "url": "assets/town/east_sb_4.0c0bb299f4a3.jpg",
-    "sha256": "0c0bb299f4a3e3953ceeae82c930976848b5d4f9ed579bbde1dc2087fabe097a",
-    "bytes": 114989
+    "url": "assets/town/east_sb_4.8ccf94839a8c.jpg",
+    "sha256": "8ccf94839a8c1d845d0ac6591d8dbc7538f10c0d1b5f658557b0740621e36ac8",
+    "bytes": 148009
   },
   {
     "id": "sandbox_wing_east_5",

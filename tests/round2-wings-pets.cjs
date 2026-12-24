@@ -152,4 +152,46 @@ for(const night of [false,true]){
  }
 }
 
-console.log('PASS: Round 4 sandbox isolation (is-pixel-ui, 4-season fireflies, foreground lights, fountain-safe guest paths).');
+// 9. v2.0: fast-forward merge, pet workshop/expedition assist, 5-heart VIP, Fish King & formal isolation
+run("start('normal');sandboxSession=false;heat[0]=5;");
+assert.equal(c.triggerPetAssist('forge'),false,'Pet assist must not trigger in formal mode');
+assert.equal(run('heat[0]'),5);
+assert.equal(c.claimTavernVip(c.todayTavernRegulars()[0].id),false,'VIP must be blocked in formal mode');
+assert.equal(c.startFishKingChallenge(),false,'Fish King must be blocked in formal mode');
+
+run("start('normal');sandboxSession=true;coins=500;heat[0]=5;heat[1]=3;");
+assert.equal(c.triggerPetAssist('forge'),true,'Cat forge assist should trigger in sandbox');
+assert.equal(run('heat[0]'),4,'Hottest cell should cool by 1');
+assert.equal(c.triggerPetAssist('forge'),false,'Forge assist only once per day');
+
+run("setSandboxNight(true);startKitchenNight(true);ensurePetsState().owned.rabbit={lv:3,xp:0,petDay:0};kitchen.g[0]={k:'w',c:0,t:0,fresh:10};");
+assert.equal(c.triggerPetAssist('kitchen'),true,'Rabbit kitchen assist should trigger in sandbox');
+assert.equal(run('kitchen.g[0].fresh'),15,'Lv3 rabbit should add +5 freshness');
+assert.equal(c.triggerPetAssist('kitchen'),false,'Kitchen assist only once per night');
+
+const battleMock={stats:{atk:100},hpMax:200,shield:0,enemyHp:500,log:[]};
+assert.equal(c.triggerPetAssist('expedition',battleMock),true,'Expedition pet assist should trigger once');
+assert.ok(battleMock.shield>0||battleMock.enemyHp<500,'Expedition assist should grant shield or deal damage');
+assert.equal(c.triggerPetAssist('expedition',battleMock),false,'Expedition assist only once per battle');
+
+run("const r=todayTavernRegulars()[0].id;ensureTownWings().regulars[r]=5;ensureTownWings().tavernVipDone=false;");
+const vipCoins=run('coins');
+assert.equal(c.claimTavernVip(run('todayTavernRegulars()[0].id')),true);
+assert.equal(run('coins'),vipCoins+270);
+assert.equal(c.claimTavernVip(run('todayTavernRegulars()[0].id')),false,'VIP only once per day');
+
+run("ensureTownWings().fishKingDone=false;");
+assert.equal(c.startFishKingChallenge(),true);
+assert.equal(run('fishGame.isKing'),true);
+run('fishGame.biteReady=true');c.pullFishingLine();
+assert.equal(run('fishGame.barSize'),14,'Fish King barSize must be 14');
+run('fishGame.barPos=43;fishGame.fishPos=50;fishGame.progress=95');
+let kingRes='reeling';for(let s=0;s<15&&kingRes==='reeling';s++){run('fishGame.barPos=43;fishGame.fishPos=50');kingRes=c.stepFishingFrame(50);}
+assert.equal(kingRes,'caught');
+assert.equal(run('ensureTownWings().fishKingDone'),true);
+
+const sbWing=run('TOWN_WING_SANDBOX_ART');
+assert.equal(sbWing.west_0,'assets/town/west_sb_0.be068c0e1c1e.jpg');
+assert.equal(sbWing.east_4,'assets/town/east_sb_4.8ccf94839a8c.jpg');
+
+console.log('PASS: v2.0 sandbox isolation (fast-forward, pet assists, 5-heart VIP, Fish King, 4 AI spring wing arts).');

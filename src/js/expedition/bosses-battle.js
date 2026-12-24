@@ -149,6 +149,7 @@ function beginExpedition(confirmed=false){
   const okOff=sameBag?consumeExpeditionWeapon({...offhandChosen,key:'bag:'+(Number(offhandChosen.key.split(':')[1])>(Number(chosen.key.split(':')[1]))?Number(offhandChosen.key.split(':')[1])-1:Number(offhandChosen.key.split(':')[1]))}):consumeExpeditionWeapon(offhandChosen);
  }
  battleUserPaused=false;battleLastAdvance=0;expeditionFoodOpen=false;stopExpeditionPlayback();expeditionState.attempts++;expeditionState.lastBattle={...b,stage:expeditionStage,gold:0,loot:null,first:true,day};expeditionSelected='';expeditionOffhand='';expeditionBattleStep=0;
+ if(sandboxSession&&typeof triggerPetAssist==='function')triggerPetAssist('expedition',expeditionState.lastBattle);
  // Save the consumed weapon before the first action. Reload/exit never refunds it or grants an unearned reward.
  saveNow();if(sandboxSession)saveReviewProgress();render();$('expeditionSetup').hidden=true;$('expeditionBattle').hidden=false;renderExpeditionBattle();
  expeditionTimer=setInterval(advanceExpeditionBattle,420);startExpeditionFeedbackClock();

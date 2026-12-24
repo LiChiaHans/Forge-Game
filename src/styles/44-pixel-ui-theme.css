@@ -57,16 +57,19 @@ body.is-pixel-ui .workshop-order-details{
 }
 
 /* 3. Retro RPG 3D Beveled Pixel Buttons with 2px Press Sink */
-body.is-pixel-ui button:not(.town-pet):not(.town-building):not(#townExpedition):not(#townFestivalBoard):not(.town-road-arrow):not(#townAvatar){
+body.is-pixel-ui button:not(.town-pet):not(.town-building):not(#townExpedition):not(#townFestivalBoard):not(.town-road-arrow):not(#townAvatar):not(.town-wing-spot):not(#townChest){
  border-radius:2px!important;
  border-width:2px!important;
  box-shadow:inset 0 2px 0 #fff4d23a,inset 0 -3px 0 #00000058,2px 2px 0 #090c11!important;
  text-shadow:1px 1px 0 #140f0c;
  transition:transform .06s steps(2,end),box-shadow .06s steps(2,end),filter .08s linear!important
 }
-body.is-pixel-ui button:not(.town-pet):not(.town-building):not(#townExpedition):not(#townFestivalBoard):not(.town-road-arrow):not(#townAvatar):active:not(:disabled){
+body.is-pixel-ui button:not(.town-pet):not(.town-building):not(#townExpedition):not(#townFestivalBoard):not(.town-road-arrow):not(#townAvatar):not(.town-wing-spot):not(#townChest):active:not(:disabled){
  transform:translate(1px,2px)!important;
  box-shadow:inset 0 2px 0 #00000055,0 0 0 #090c11!important
+}
+body.is-pixel-ui .town-wing-spot{
+ border:0!important;background:transparent!important;box-shadow:none!important
 }
 
 /* 4. Pixel Corner-Rivet Modals (.hp, .kitchen-modal>div, #petHouseP, #decorShopP, #townWingP, #expeditionP) */
@@ -150,9 +153,158 @@ body.is-pixel-ui .board-float-tag,
 body.is-pixel-ui .ws-micro-banner{
  border-radius:2px!important
 }
-body.is-pixel-ui #decorShopP #decorShopTabs button{
- font-size:11px!important;padding:5px 2px!important;white-space:nowrap
+body.is-pixel-ui #decorShopP #decorShopTabs{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important
 }
+body.is-pixel-ui #decorShopP #decorShopTabs button{
+ display:flex!important;align-items:center!important;justify-content:center!important;gap:2px!important;
+ min-width:0!important;min-height:42px!important;
+ font-size:10px!important;line-height:1.15!important;padding:4px 2px!important;
+ white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important;letter-spacing:-.2px
+}
+body.is-pixel-ui .hp .pri,
+body.is-pixel-ui .hp .exp-wide,
+body.is-pixel-ui .hp .town-dialog-actions button,
+body.is-pixel-ui .city-modal .hp>button:not(.modal-x),
+body.is-pixel-ui #townWingP .tw-big-btn,
+body.is-pixel-ui #townWingP .tw-act{
+ min-height:42px!important
+}
+
+/* 8. Unified Ground Contact Shadows & Day/Night Ambient Glow */
+body.is-pixel-ui #townP .gemini-building-sprite,
+body.is-pixel-ui #townP .town-building>svg,
+body.is-pixel-ui #townP #townExpedition>svg{
+ filter:drop-shadow(0 5px 4px #080c09aa) drop-shadow(0 1px 0 #ffdba02e)
+}
+body.is-pixel-ui #townP[data-time="night"] .gemini-building-sprite,
+body.is-pixel-ui #townP[data-time="night"] .town-building>svg,
+body.is-pixel-ui #townP[data-time="night"] #townExpedition>svg{
+ filter:drop-shadow(0 5px 5px #03060ccc) drop-shadow(0 0 8px #7eb8ff44)
+}
+body.is-pixel-ui #townP #townPets .town-pet,
+body.is-pixel-ui #townP #townQueue .town-visitor{
+ filter:drop-shadow(0 3px 2px #070b08b8) drop-shadow(0 0 4px #ffdf9a26)
+}
+body.is-pixel-ui #townP[data-time="night"] #townPets .town-pet,
+body.is-pixel-ui #townP[data-time="night"] #townQueue .town-visitor{
+ filter:drop-shadow(0 3px 3px #02050acc) drop-shadow(0 0 6px #82c4ff44)
+}
+
+/* 9. Unified Wood-Grain & Brass Corner-Rivet Modal Headers & Tab Pills */
+body.is-pixel-ui #sk .hp>h2,
+body.is-pixel-ui #weaponAlbumP .hp>h2,
+body.is-pixel-ui #greenhouseP .hp>h2,
+body.is-pixel-ui #expeditionP .hp h2,
+body.is-pixel-ui #decorShopP .hp>h2,
+body.is-pixel-ui #decorInventoryP .hp>h2,
+body.is-pixel-ui #cityLayoutsP .hp>h2,
+body.is-pixel-ui #townWingP .hp>h2,
+body.is-pixel-ui #petHouseP .hp>h2{
+ padding:6px 38px 8px!important;margin:0 0 10px!important;
+ border-bottom:2px solid #cfa557!important;
+ background:linear-gradient(180deg,#523620 0%,#382314 100%)!important;
+ box-shadow:inset 0 2px 0 #ffdca038,0 2px 0 #090c11!important;
+ border-radius:2px!important;color:#ffeab0!important;text-shadow:1px 1px 0 #140b05!important
+}
+body.is-pixel-ui .tc-tabs button,
+body.is-pixel-ui #archiveCategories button,
+body.is-pixel-ui .food-filter-row button,
+body.is-pixel-ui #sk .skr button{
+ min-height:42px!important;border-radius:2px!important
+}
+
+/* 10. v2.0 Feature Cards: Pet Assist Banner, Fish King Card, Tavern VIP Card & Pixel Sparkle Burst */
+.pet-assist-banner{
+ position:fixed;left:50%;top:max(54px,calc(env(safe-area-inset-top) + 48px));
+ transform:translateX(-50%);z-index:93;pointer-events:none;
+ display:flex;align-items:center;gap:9px;
+ max-width:min(368px,calc(100vw - 20px));padding:7px 12px;
+ border:2px solid #ffe07d;border-radius:2px;
+ background:linear-gradient(180deg,#3d2b1bf5,#24180ef8);
+ box-shadow:inset 0 2px 0 #fff1b83a,3px 3px 0 #080b10,0 0 16px #ffb83855;
+ color:#fff4cf;animation:petAssistPop .24s steps(4,end) both
+}
+.pet-assist-banner .pet-assist-ico{
+ width:38px;height:38px;flex:none;display:flex;align-items:center;justify-content:center;
+ border:2px solid #d4a652;border-radius:2px;background:#1b130d
+}
+.pet-assist-banner .pet-assist-ico svg{width:34px;height:34px;display:block;image-rendering:pixelated}
+.pet-assist-banner .pet-assist-copy{min-width:0;display:grid;gap:2px}
+.pet-assist-banner b{font-size:12.5px;color:#ffe484;line-height:1.2}
+.pet-assist-banner small{font-size:11px;color:#f2e4c4;line-height:1.25}
+@keyframes petAssistPop{
+ 0%{opacity:0;transform:translate(-50%,-10px) scale(.9)}
+ 100%{opacity:1;transform:translate(-50%,0) scale(1)}
+}
+
+.fish-king-card{
+ margin:8px 0 10px;padding:10px 11px;border-radius:2px;
+ border:2px solid #ffd459;
+ background:
+  radial-gradient(ellipse at 50% 0%,#ffd85926 0%,transparent 65%),
+  linear-gradient(180deg,#2a2414,#1a170d);
+ box-shadow:inset 0 2px 0 #fff1b833,3px 3px 0 #080b10
+}
+.fish-king-card-head{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px
+}
+.fish-king-card-head b{font-size:13.5px;color:#ffe885;display:inline-flex;align-items:center;gap:4px}
+.fish-king-badge{
+ padding:2px 7px;border:1px solid #ffd459;border-radius:2px;
+ background:#573e14;color:#fff4c2;font-size:10.5px;font-weight:900
+}
+.fish-king-card p{margin:0 0 8px;font-size:11.5px;line-height:1.45;color:#e6dec5}
+.fish-king-card button{width:100%;min-height:42px!important;font-size:13px!important;font-weight:900!important}
+
+.tavern-vip-card{
+ margin:8px 0 10px;padding:10px 11px;border-radius:2px;
+ border:2px solid #ffbe5c;
+ background:
+  radial-gradient(ellipse at 50% 0%,#ff9e3d28 0%,transparent 65%),
+  linear-gradient(180deg,#3d2419,#24140d);
+ box-shadow:inset 0 2px 0 #ffdca038,3px 3px 0 #080b10,0 0 14px #ff9e3d33
+}
+.tavern-vip-card-head{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px
+}
+.tavern-vip-card-head b{font-size:13.5px;color:#ffe48f;display:inline-flex;align-items:center;gap:4px}
+.tavern-vip-card p{margin:0 0 8px;font-size:11.5px;line-height:1.45;color:#f2dfc4}
+.tavern-vip-card button{width:100%;min-height:42px!important;font-size:13px!important;font-weight:900!important}
+
+.pixel-sparkle-burst{
+ position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);
+ width:14px;height:14px;pointer-events:none;z-index:180
+}
+.pixel-sparkle-burst i{
+ position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;
+ background:#ffe878;box-shadow:0 0 0 1px #3b240b;
+ animation:pixelSparkleFly .52s steps(6,end) forwards
+}
+.pixel-sparkle-burst i:nth-child(2){background:#9cf5ff;animation-delay:30ms}
+.pixel-sparkle-burst i:nth-child(3){background:#fff8d6;animation-delay:60ms}
+.pixel-sparkle-burst i:nth-child(4){background:#ffae6b;animation-delay:40ms}
+.pixel-sparkle-burst i:nth-child(5){background:#a8ffb8;animation-delay:75ms}
+.pixel-sparkle-burst i:nth-child(6){background:#ffe878;animation-delay:20ms}
+.pixel-sparkle-burst i:nth-child(1){--sx:-44px;--sy:-34px}
+.pixel-sparkle-burst i:nth-child(2){--sx:42px;--sy:-30px}
+.pixel-sparkle-burst i:nth-child(3){--sx:0px;--sy:-52px}
+.pixel-sparkle-burst i:nth-child(4){--sx:-48px;--sy:18px}
+.pixel-sparkle-burst i:nth-child(5){--sx:46px;--sy:20px}
+.pixel-sparkle-burst i:nth-child(6){--sx:0px;--sy:44px}
+@keyframes pixelSparkleFly{
+ 0%{opacity:1;transform:translate(0,0) scale(1)}
+ 70%{opacity:1;transform:translate(var(--sx,0),var(--sy,-30px)) scale(1.25)}
+ 100%{opacity:0;transform:translate(var(--sx,0),calc(var(--sy,-30px) + 8px)) scale(.4)}
+}
+
+@media(prefers-reduced-motion:reduce){
+ .pet-assist-banner,.pixel-sparkle-burst,.pixel-sparkle-burst i{animation:none!important;display:none!important}
+}
+.low-effects .pet-assist-banner,.low-effects .pixel-sparkle-burst,.low-effects .pixel-sparkle-burst i{
+ animation:none!important
+}
+.low-effects .pixel-sparkle-burst{display:none!important}
 
 /* 7. Night Lights & Fireflies Strictly Above Town Guests (#townQueue z:3, #townPets z:4) */
 #townNightLightsFront,
