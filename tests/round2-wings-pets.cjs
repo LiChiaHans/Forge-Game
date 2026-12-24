@@ -98,7 +98,7 @@ assert.equal(c.adoptPet('owl'),false,'Cannot adopt same pet twice');
 c.feedPet('cat');c.feedPet('cat');
 assert.equal(c.ensurePetsState().owned.cat.lv,2);
 const pb=c.petBonuses();
-assert.equal(pb.forgeSale,0.05,'Lv 2 cat gives +5% forgeSale');
+assert.equal(pb.forgeSale,0.0625,'Lv 2 lead cat gives +6.25% forgeSale');
 assert.equal(pb.enchantGold,1,'Lv 1 fox gives +1 enchantGold');
 assert.equal(pb.kitchenFresh,2,'Lv 1 rabbit gives +2 kitchenFresh');
 assert.ok(c.contractBonuses().battleAtk>=0.03,'Fox should boost contractBonuses.battleAtk');
@@ -198,7 +198,7 @@ assert.equal(sbWing.east_4,'assets/town/east_sb_4.8ccf94839a8c.jpg');
 const fs=require('node:fs');
 const pixelCss=fs.readFileSync(__dirname+'/../src/styles/44-pixel-ui-theme.css','utf8');
 assert.ok(pixelCss.includes('.pet-assist-banner[hidden]')&&pixelCss.includes('.ws-micro-banner[hidden]'),'CSS must hide [hidden] and :empty banners');
-assert.ok(pixelCss.includes(':not(.es-guest-npc)')&&/body\.is-pixel-ui \.es-guest-npc\s*\{\s*border:\s*0!important/.test(pixelCss),'CSS must exclude .es-guest-npc from button borders');
+assert.ok(pixelCss.includes(':not(.es-guest-npc)')&&/body\.is-pixel-ui \.es-guest-npc(?:,\s*body\.is-pixel-ui \.town-sticker)?\s*\{\s*border:\s*0!important/.test(pixelCss),'CSS must exclude .es-guest-npc from button borders');
 
 let ghArtVal='';
 els.get('greenhouseP').querySelector=()=>({style:{setProperty(k,v){if(k==='--greenhouse-art')ghArtVal=v;}}});
@@ -217,4 +217,31 @@ assert.ok(c.wingModalSceneArt('tavern',false).includes('tavern_sb.0f1dc442c24f.j
 assert.ok(c.wingModalSceneArt('caravan',false).includes('caravan_sb.8603de7bcc9c.jpg'));
 assert.ok(c.wingModalSceneArt('depot',false).includes('caravan_sb.8603de7bcc9c.jpg'));
 
-console.log('PASS: v2.0 + Nano Banana 6 scenes sandbox isolation & CSS bugfixes.');
+// 11. Round 5: text-shadow:none, .town-sticker borderless, #decorShopP [hidden], art transition, top-right UI, and pet redesign
+assert.ok(pixelCss.includes('text-shadow:none!important'),'CSS must disable text-shadow in pixel UI');
+assert.ok(pixelCss.includes(':not(.town-sticker)')&&pixelCss.includes('.town-sticker'),'CSS must exclude .town-sticker from button borders');
+assert.ok(pixelCss.includes('#decorShopP [hidden]{display:none!important}'),'CSS must force [hidden] inside #decorShopP');
+
+run("start('normal');sandboxSession=false;renderTown();");
+assert.equal(els.get('townSandboxStrip').hidden,true,'Sandbox strip must be hidden in formal mode');
+assert.equal(c.sceneTransitionArtUrl('forge'),'','Formal mode transition has no art backdrop');
+
+run("start('normal');sandboxSession=true;coins=5000;renderTown();");
+assert.equal(els.get('townSandboxStrip').hidden,false,'Sandbox strip must be visible in sandbox mode');
+assert.ok(els.get('townArchitectBtn').innerHTML.includes('佈置'),'Sandbox architect button shows label');
+assert.ok(c.sceneTransitionArtUrl('forge').includes('forge_sb'));
+assert.ok(c.sceneTransitionArtUrl('kitchen').includes('kitchen_sb'));
+assert.ok(c.sceneTransitionArtUrl('greenhouse').includes('greenhouse_sb'));
+
+// Lead pet +25% bonus, mood, daily errand, dual-tier treats
+const baseCatSale=0.03;
+assert.equal(c.petBonuses().forgeSale,Math.round(baseCatSale*1.25*10000)/10000,'Default leadPet cat gets +25% bonus');
+assert.equal(c.setLeadPet('dog'),true);
+assert.equal(c.petBonuses().forgeSale,baseCatSale,'Non-lead cat reverts to base bonus');
+assert.equal(c.feedPet('cat','special'),true);
+assert.equal(c.ensurePetsState().owned.cat.mood,100,'Special treat sets mood to 100');
+assert.equal(c.ensurePetsState().owned.cat.lv,2,'Special treat (+115 XP) levels Lv1 cat to Lv2');
+assert.equal(c.dispatchPetErrand('dog'),true);
+assert.equal(c.dispatchPetErrand('dog'),false,'Errand only once per day');
+
+console.log('PASS: Round 5 sandbox isolation (no text-shadow, borderless stickers, art transitions, top-right UI, redesigned pets).');

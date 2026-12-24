@@ -16,7 +16,7 @@ function render(){
   $("ctn").innerHTML=pxIcon('play')+" 繼續遊戲"+(saves.length?"（"+saves.length+"）":"");
   $("ctn").disabled=!saves.length;
   $("lv").innerHTML=pxHearts(lives,3,true);
-  $("mu").innerHTML=pxIcon(muted?'sound_off':'sound_on');$("townMute").innerHTML=pxIcon(muted?'sound_off':'sound_on');$("townMute").setAttribute("aria-label",muted?"開啟音效":"關閉音效");
+  $("mu").innerHTML=pxIcon(muted?'sound_off':'sound_on');$("townMute").innerHTML=(sandboxSession?pxIcon(muted?'sound_off':'sound_on')+' 音效':pxIcon(muted?'sound_off':'sound_on'));$("townMute").setAttribute("aria-label",muted?"開啟音效":"關閉音效");
   $("spb").hidden=false;
   $("spb").innerHTML=pxIcon('skill')+"技能";
   if(day===0){

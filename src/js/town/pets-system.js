@@ -4,25 +4,30 @@
 
 const PET_DEFS=[
  {id:'cat',name:'鍛爐貓',role:'冶煉夥伴',cost:0,initial:true,
+  skill:'火候加持：冶煉過熱格出現時，免費為最熱 1 格（Lv3+ 為 2 格）降溫 1 階。',
   desc:'冶煉武器售價 +3/5/7/9/12% · 鍛造狂熱充能 +4/8/12/16/20%',
   effects:{forgeSale:[.03,.05,.07,.09,.12],forgeFever:[.04,.08,.12,.16,.20]}},
  {id:'dog',name:'牧羊犬',role:'護衛與商隊夥伴',cost:0,initial:true,
+  skill:'堅盾守護：遠征開場賦予 +12% 最大生命護盾。',
   desc:'遠征防禦 +3/5/7/10/13% · 商隊收益 +3/5/7/9/12%',
   effects:{expDef:[.03,.05,.07,.10,.13],trade:[.03,.05,.07,.09,.12]}},
  {id:'owl',name:'秘法貓頭鷹',role:'溪畔與餐廳夥伴',cost:260,initial:false,
+  skill:'星夜尋蹤：派遣尋寶帶回稀有元素花種與溪畔金幣。',
   desc:'釣魚稀有率 +4/7/10/13/16% · 餐廳售價 +3/5/7/9/12%',
   effects:{fishRare:[.04,.07,.10,.13,.16],kitchenSale:[.03,.05,.07,.09,.12]}},
  {id:'fox',name:'熔岩小狐',role:'戰鬥與附魔夥伴',cost:360,initial:false,
+  skill:'炎牙助陣：遠征開場發動火焰連擊，造成大量額外傷害。',
   desc:'遠征攻擊 +3/5/7/10/13% · 附魔額外金幣 +1/2/3/4/5',
   effects:{expAtk:[.03,.05,.07,.10,.13],enchantGold:[1,2,3,4,5]}},
  {id:'rabbit',name:'溫室兔',role:'料理與保鮮夥伴',cost:320,initial:false,
+  skill:'保鮮露珠：餐廳有完成料理時，全盤料理保鮮 +3 步（Lv3+ 為 +5 步）。',
   desc:'料理保鮮 +2/4/6/8/10 步 · 餐廳狂熱充能 +4/8/12/16/20%',
   effects:{kitchenFresh:[2,4,6,8,10],kitchenFever:[.04,.08,.12,.16,.20]}}
 ];
 const PET_XP_REQ=[0,100,160,240,340];
 
 function freshPetsState(){
- return {day:0,giftCount:0,owned:{cat:{lv:1,xp:0,petDay:0},dog:{lv:1,xp:0,petDay:0}}};
+ return {day:0,giftCount:0,leadPet:'cat',errandDay:0,owned:{cat:{lv:1,xp:0,petDay:0,mood:80},dog:{lv:1,xp:0,petDay:0,mood:80}}};
 }
 
 function ensurePetsState(){
@@ -32,14 +37,17 @@ function ensurePetsState(){
  const p=m.pets;
  if(!p.owned||typeof p.owned!=='object')p.owned={};
  for(const def of PET_DEFS){
-  if(def.initial&&!p.owned[def.id])p.owned[def.id]={lv:1,xp:0,petDay:0};
+  if(def.initial&&!p.owned[def.id])p.owned[def.id]={lv:1,xp:0,petDay:0,mood:80};
   if(p.owned[def.id]){
    const st=p.owned[def.id];
    st.lv=Math.max(1,Math.min(5,Math.floor(Number(st.lv)||1)));
    st.xp=Math.max(0,Math.floor(Number(st.xp)||0));
    st.petDay=Math.max(0,Math.floor(Number(st.petDay)||0));
+   st.mood=Number.isFinite(Number(st.mood))?Math.max(0,Math.min(100,Math.floor(Number(st.mood)))):80;
   }
  }
+ if(!p.leadPet||!p.owned[p.leadPet])p.leadPet='cat';
+ p.errandDay=Math.max(0,Math.floor(Number(p.errandDay)||0));
  if(p.day!==day){p.day=day;p.giftCount=0;}
  p.giftCount=Math.max(0,Math.floor(Number(p.giftCount)||0));
  return p;
@@ -47,6 +55,7 @@ function ensurePetsState(){
 
 function petFeedCost(lv){return 80+40*(Math.max(1,lv)-1);}
 function petNextXp(lv){return lv>=5?0:(PET_XP_REQ[lv]||340);}
+function petMoodLabel(mood=80){return mood>=85?'🌟 興高采烈':mood>=60?'💛 親暱撒嬌':'😊 精神飽滿';}
 
 function petBonuses(){
  const out={forgeSale:0,forgeFever:0,expDef:0,trade:0,fishRare:0,kitchenSale:0,expAtk:0,enchantGold:0,kitchenFresh:0,kitchenFever:0};
@@ -55,9 +64,24 @@ function petBonuses(){
  for(const def of PET_DEFS){
   const st=p.owned[def.id];if(!st)continue;
   const idx=Math.max(0,Math.min(4,st.lv-1));
-  for(const [k,arr] of Object.entries(def.effects))out[k]+=arr[idx]||0;
+  const leadMult=p.leadPet===def.id?1.25:1;
+  for(const [k,arr] of Object.entries(def.effects)){
+   const val=(arr[idx]||0)*leadMult;
+   out[k]+=Number.isInteger(arr[idx])?Math.round(val):Math.round(val*10000)/10000;
+  }
  }
  return out;
+}
+function setLeadPet(id){
+ if(!sandboxSession||day<1)return false;
+ const p=ensurePetsState(),def=PET_DEFS.find(x=>x.id===id);
+ if(!def||!p.owned[id])return false;
+ p.leadPet=id;
+ workshopToolSound('clean');
+ if(typeof hapticPulse==='function')hapticPulse(10);
+ toast('⭐ 已將「'+def.name+'」設為隨行夥伴（全局加成 +25%）！');
+ renderPetHouse();render();if($('townP').style.display==='flex')renderTown();saveNow();
+ return true;
 }
 function petGlobalBonuses(){return petBonuses();}
 
@@ -175,17 +199,41 @@ function adoptPet(id){
  return true;
 }
 
-function feedPet(id){
+function feedPet(id,tier='daily'){
  if(day<1)return false;
  const p=ensurePetsState(),st=p.owned[id],def=PET_DEFS.find(x=>x.id===id);
- if(!st||!def||st.lv>=5)return false;
- const cost=petFeedCost(st.lv);
+ if(!st||!def)return false;
+ const isSpecial=tier==='special';
+ if(st.lv>=5&&!isSpecial)return false;
+ const baseCost=petFeedCost(st.lv),cost=isSpecial?baseCost*2:baseCost;
  if(!sandboxSession&&coins<cost){toast('金幣不足 '+cost+'，無法餵食「'+def.name+'」。');return false;}
  if(!sandboxSession)coins-=cost;
- const leveled=petGrantXp(id,50);
+ const xpGain=isSpecial?115:50;
+ st.mood=isSpecial?100:Math.min(100,(st.mood||80)+15);
+ const leveled=petGrantXp(id,xpGain);
  if(!leveled)workshopToolSound('clean');
- if(typeof hapticPulse==='function')hapticPulse(10);
- toast('🍖 餵食 '+def.name+'（+50 XP）'+(leveled?' · 升級了！':''));
+ if(typeof hapticPulse==='function')hapticPulse(isSpecial?20:10);
+ toast((isSpecial?'✨ 星露特調 ':'🍖 日常點心 ')+'餵食 '+def.name+'（+'+xpGain+' XP · 心情 '+st.mood+'）'+(leveled?' · 升級了！':''));
+ renderPetHouse();render();if($('townP').style.display==='flex')renderTown();saveNow();
+ return true;
+}
+
+function dispatchPetErrand(id){
+ if(!sandboxSession||day<1)return false;
+ const p=ensurePetsState(),st=p.owned[id],def=PET_DEFS.find(x=>x.id===id);
+ if(!st||!def||p.errandDay===day){toast('今日寵物派遣尋寶已完成，明天再派吧！');return false;}
+ p.errandDay=day;
+ st.mood=Math.min(100,(st.mood||80)+10);
+ let loot='';
+ if(id==='cat'){bag.push({k:'u'});coins+=40;loot='礦石升級＋💰40';}
+ else if(id==='dog'){coins+=120;loot='商隊金幣 💰120';}
+ else if(id==='owl'){const e=ELEMENT_IDS[rnd(ELEMENT_IDS.length)];seedStock[e]=(seedStock[e]||0)+1;coins+=50;loot=ELEMENTS[e].name+'花種＋💰50';}
+ else if(id==='fox'){const e=ELEMENT_IDS[rnd(ELEMENT_IDS.length)];bag.push({k:'ess',element:e});coins+=40;loot=ELEMENTS[e].name+'精華＋💰40';}
+ else{if(!kitchen)kitchen=freshKitchen();kitchen.bag.push({k:'spice',spice:'herb'});addWorkshopFever('kitchen',25);loot='香草調味包＋餐廳狂熱 +25%';}
+ workshopToolSound('upgrade');
+ if(typeof hapticPulse==='function')hapticPulse([18,35,24]);
+ if(typeof spawnPixelSparkleBurst==='function')spawnPixelSparkleBurst($('decorPetShopBody'));
+ toast('🧭 '+def.name+' 尋寶歸來！帶回 '+loot+'！');
  renderPetHouse();render();if($('townP').style.display==='flex')renderTown();saveNow();
  return true;
 }
@@ -196,6 +244,7 @@ function petTownInteract(id,forceGift=false){
  let xpGain=0,giftText='';
  if(day>0&&st.petDay!==day){
   st.petDay=day;
+  st.mood=Math.min(100,(st.mood||80)+20);
   xpGain=25;
   petGrantXp(id,xpGain);
   if(p.giftCount<3&&(forceGift||Math.random()<0.35)){
@@ -224,37 +273,50 @@ function closePetHouse(){
 
 function renderPetHouse(target){
  const body=target||$('decorPetShopBody');if(!body)return;
- const p=ensurePetsState(),pb=petBonuses();
- const summary='<div class="pet-bonus-summary">'
-  +'<span>⚒冶煉 +'+Math.round(pb.forgeSale*100)+'%</span>'
-  +'<span>🍲餐廳 +'+Math.round(pb.kitchenSale*100)+'%</span>'
-  +'<span>🧊保鮮 +'+pb.kitchenFresh+'步</span>'
-  +'<span>⚔遠征 +'+Math.round(pb.expAtk*100)+'%/🛡+'+Math.round(pb.expDef*100)+'%</span>'
-  +'<span>🎣稀有 +'+Math.round(pb.fishRare*100)+'%</span>'
-  +'<span>📦商隊 +'+Math.round(pb.trade*100)+'%</span>'
+ const p=ensurePetsState(),pb=petBonuses(),leadDef=PET_DEFS.find(d=>d.id===p.leadPet)||PET_DEFS[0],leadSt=p.owned[leadDef.id]||{lv:1,mood:80};
+ const sprite=id=>typeof petCozySVG==='function'?petCozySVG(id):petArt(id);
+ const leadBanner='<div class="pet-lead-banner">'
+  +'<div class="pet-avatar-box">'+sprite(leadDef.id)+'</div>'
+  +'<div class="pet-lead-copy"><div class="pet-lead-head"><span class="pet-lead-tag">⭐ 隨行夥伴 +25%</span><b>'+leadDef.name+'</b> <span class="pet-lv-pill">Lv '+leadSt.lv+'</span> <span class="pet-mood-pill">'+petMoodLabel(leadSt.mood)+'</span></div>'
+  +'<small>'+petEffectSummary(leadDef,leadSt.lv)+'</small></div>'
   +'</div>';
+ const summary='<div class="pet-bonus-summary">'
+  +'<span>'+pxIcon('architect')+' 冶煉 +'+Math.round(pb.forgeSale*100)+'%</span>'
+  +'<span>'+pxIcon('dish')+' 餐廳 +'+Math.round(pb.kitchenSale*100)+'%</span>'
+  +'<span>'+pxIcon('winter')+' 保鮮 +'+pb.kitchenFresh+'步</span>'
+  +'<span>'+pxIcon('sword')+' 遠征 +'+Math.round(pb.expAtk*100)+'%/'+Math.round(pb.expDef*100)+'%</span>'
+  +'<span>'+pxIcon('fishing')+' 稀有 +'+Math.round(pb.fishRare*100)+'%</span>'
+  +'<span>'+pxIcon('chest')+' 商隊 +'+Math.round(pb.trade*100)+'%</span>'
+  +'</div>';
+ const errandUsed=day>0&&p.errandDay===day;
  const cards=PET_DEFS.map(def=>{
   const st=p.owned[def.id];
   if(!st){
    return '<div class="pet-card is-locked">'
-    +'<div class="pet-avatar-box">'+petArt(def.id)+'</div>'
-    +'<div class="pet-card-info"><b>'+def.name+' <small>'+def.role+'</small></b><p class="pet-bonus-tag">'+def.desc+'</p></div>'
+    +'<div class="pet-avatar-box">'+sprite(def.id)+'</div>'
+    +'<div class="pet-card-info"><b>'+def.name+' <small>'+def.role+'</small></b><p class="pet-bonus-tag">'+def.desc+'</p><div class="pet-skill-box">'+def.skill+'</div></div>'
     +'<div class="pet-actions"><button type="button" class="tw-act" onclick="adoptPet(\''+def.id+'\')" '+(!sandboxSession&&coins<def.cost?'disabled':'')+'>領養 💰'+def.cost+'</button></div>'
     +'</div>';
   }
   const req=petNextXp(st.lv),pct=st.lv>=5?100:Math.min(100,Math.round(st.xp/req*100));
-  const cost=petFeedCost(st.lv),petted=day>0&&st.petDay===day;
-  return '<div class="pet-card is-active">'
-   +'<div class="pet-avatar-box">'+petArt(def.id)+'</div>'
+  const cost=petFeedCost(st.lv),spCost=cost*2,petted=day>0&&st.petDay===day,isLead=p.leadPet===def.id;
+  return '<div class="pet-card is-active'+(isLead?' is-lead':'')+'">'
+   +'<div class="pet-avatar-box">'+sprite(def.id)+'</div>'
    +'<div class="pet-card-info">'
-   +'<b>'+def.name+' <span class="pet-lv-pill">Lv '+st.lv+'/5</span></b>'
+   +'<b>'+def.name+' <span class="pet-lv-pill">Lv '+st.lv+'/5</span> <span class="pet-mood-pill">'+petMoodLabel(st.mood)+'</span></b>'
    +'<small class="pet-bonus-tag">'+petEffectSummary(def,st.lv)+'</small>'
+   +'<div class="pet-skill-box">'+def.skill+'</div>'
    +'<div class="pet-xp-bar"><i style="width:'+pct+'%"></i><span>'+(st.lv>=5?'MAX':'XP '+st.xp+'/'+req)+'</span></div>'
    +'</div>'
-   +'<div class="pet-actions">'
-   +'<button type="button" class="tw-act" onclick="petLove(\''+def.id+'\');renderPetHouse()" '+(petted?'disabled':'')+'>'+(petted?'已撫摸':'💕 撫摸')+'</button>'
-   +(st.lv>=5?'<button type="button" class="tw-act" disabled>已滿級</button>':'<button type="button" class="tw-act is-feed" onclick="feedPet(\''+def.id+'\')" '+(!sandboxSession&&coins<cost?'disabled':'')+'>🍖 💰'+cost+'</button>')
-   +'</div></div>';
+   +'<div class="pet-actions"><div class="pet-care-grid">'
+   +'<button type="button" class="tw-act" onclick="petLove(\''+def.id+'\');renderPetHouse()" '+(petted?'disabled':'')+'>'+(petted?'✓ 已撫摸':'💕 撫摸')+'</button>'
+   +'<button type="button" class="tw-act" onclick="dispatchPetErrand(\''+def.id+'\')" '+(errandUsed?'disabled':'')+'>'+(errandUsed?'✓ 今日已尋寶':'🧭 派遣尋寶')+'</button>'
+   +'<button type="button" class="tw-act" onclick="setLeadPet(\''+def.id+'\')" '+(isLead?'disabled':'')+'>'+(isLead?'⭐ 隨行中':'設為隨行')+'</button>'
+   +'</div>'
+   +'<div class="pet-treat-row">'
+   +(st.lv>=5?'<button type="button" class="tw-act" disabled>已滿級</button>':'<button type="button" class="tw-act is-feed" onclick="feedPet(\''+def.id+'\',\'daily\')" '+(!sandboxSession&&coins<cost?'disabled':'')+'>🍖 日常點心 +50XP</button>')
+   +'<button type="button" class="tw-act is-feed" onclick="feedPet(\''+def.id+'\',\'special\')" '+(!sandboxSession&&coins<spCost?'disabled':'')+'>✨ 星露特調 +115XP</button>'
+   +'</div></div></div>';
  }).join('');
- body.innerHTML='<p class="tc-intro">寵物在小鎮自由散步並提供全局加成！每日每隻免費撫摸 1 次（+25 XP，機率贈送小禮物，每日最多 3 次禮物）。持有 💰'+(sandboxSession?'∞':coins)+'</p>'+summary+'<div class="pet-card-grid">'+cards+'</div>';
+ body.innerHTML=leadBanner+summary+'<div class="pet-card-grid">'+cards+'</div>';
 }

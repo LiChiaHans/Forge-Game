@@ -43,5 +43,9 @@ function enterTownForge(){
  if(typeof isForgeEnabled==='function'&&!isForgeEnabled()){toast('餐廳模式未開放冶煉廠。');return;}
  startTownForge();
 }
+function enterTownGreenhouse(){
+ if(sandboxSession)return performSceneTransition('晨露溫室',()=>openP('greenhouseP'));
+ openP('greenhouseP');
+}
 function townNextAction(){enterTownForge();}
 function visitTrainingFromGame(){if(day===0){openSkills(false);return;}openLearnedForgeSkills();}

@@ -1300,7 +1300,10 @@ function nightSkyArt(si){
 }
 function renderTownNight(){
  
- $('townReviewSave22').hidden=day<1;$('townReviewSave22').setAttribute('aria-label',sandboxSession?'後台測試進度':'遊戲進度與備份');const night=isSandboxNight(),si=townVisualSeason();$('townP').dataset.time=night?'night':'day';$('sandboxNightToggle').hidden=!sandboxSession;$('sandboxNightToggle').innerHTML=night?pxIcon('sun')+' 白天':pxIcon('moon')+' 夜晚';const kitchenOn=typeof isKitchenEnabled!=='function'||isKitchenEnabled();$('townKitchen').hidden=false;$('townKitchen').classList.toggle('is-mode-disabled',!kitchenOn);$('townKitchen').disabled=!kitchenOn;$('townKitchen').setAttribute('aria-disabled',String(!kitchenOn));if($('townKitchen').dataset.built!==String(si)){$('townKitchen').innerHTML=kitchenHouseArt();$('townKitchen').dataset.built=String(si);}$('townKitchen').setAttribute('aria-label',night?'廚房餐廳，開始晚餐營業':'廚房餐廳，晚間營業');
+ const strip=$('townSandboxStrip');if(strip)strip.hidden=!sandboxSession;
+ $('townReviewSave22').hidden=!sandboxSession&&day<1;$('townReviewSave22').setAttribute('aria-label',sandboxSession?'後台測試進度':'遊戲進度與備份');$('townReviewSave22').innerHTML=sandboxSession?pxIcon('test')+' 進度':pxIcon('save');const night=isSandboxNight(),si=townVisualSeason();$('townP').dataset.time=night?'night':'day';$('sandboxNightToggle').hidden=!sandboxSession;$('sandboxNightToggle').innerHTML=night?pxIcon('sun')+' 切白天':pxIcon('moon')+' 切夜晚';
+ if($('townAmbient'))$('townAmbient').innerHTML=sandboxSession?pxIcon('ambient')+' 音場':pxIcon('ambient');
+ if($('townHomeBtn'))$('townHomeBtn').innerHTML=sandboxSession?pxIcon('home')+' 首頁':pxIcon('home');const kitchenOn=typeof isKitchenEnabled!=='function'||isKitchenEnabled();$('townKitchen').hidden=false;$('townKitchen').classList.toggle('is-mode-disabled',!kitchenOn);$('townKitchen').disabled=!kitchenOn;$('townKitchen').setAttribute('aria-disabled',String(!kitchenOn));if($('townKitchen').dataset.built!==String(si)){$('townKitchen').innerHTML=kitchenHouseArt();$('townKitchen').dataset.built=String(si);}$('townKitchen').setAttribute('aria-label',night?'廚房餐廳，開始晚餐營業':'廚房餐廳，晚間營業');
  const key=si+':'+night;if($('townNightSky').dataset.key!==key){$('townNightSky').innerHTML=night?nightSkyArt(si):'';$('townNightSky').dataset.key=key;}$('townSeason').innerHTML=pxSeasonIcon(si)+' '+SEASONS[si].name+' · 第'+day+'天'+(night?'黑夜 · 餐廳營業':'白天 · 冶煉廠營業');
  for(const id of ['townArchive','townForge','townShop','townTraining','townDecorShop','townGreenhouse']){const el=$(id),existing=el.querySelector('.night-house-glow');if(!night)existing?.remove();else if(!existing){const glow=document.createElement('span');glow.className='night-house-glow';el.appendChild(glow);}}
 }
@@ -2963,7 +2966,7 @@ function render(){
   $("ctn").innerHTML=pxIcon('play')+" 繼續遊戲"+(saves.length?"（"+saves.length+"）":"");
   $("ctn").disabled=!saves.length;
   $("lv").innerHTML=pxHearts(lives,3,true);
-  $("mu").innerHTML=pxIcon(muted?'sound_off':'sound_on');$("townMute").innerHTML=pxIcon(muted?'sound_off':'sound_on');$("townMute").setAttribute("aria-label",muted?"開啟音效":"關閉音效");
+  $("mu").innerHTML=pxIcon(muted?'sound_off':'sound_on');$("townMute").innerHTML=(sandboxSession?pxIcon(muted?'sound_off':'sound_on')+' 音效':pxIcon(muted?'sound_off':'sound_on'));$("townMute").setAttribute("aria-label",muted?"開啟音效":"關閉音效");
   $("spb").hidden=false;
   $("spb").innerHTML=pxIcon('skill')+"技能";
   if(day===0){
@@ -3361,25 +3364,30 @@ function renderGreenhouse(p,season){
 
 const PET_DEFS=[
  {id:'cat',name:'鍛爐貓',role:'冶煉夥伴',cost:0,initial:true,
+  skill:'火候加持：冶煉過熱格出現時，免費為最熱 1 格（Lv3+ 為 2 格）降溫 1 階。',
   desc:'冶煉武器售價 +3/5/7/9/12% · 鍛造狂熱充能 +4/8/12/16/20%',
   effects:{forgeSale:[.03,.05,.07,.09,.12],forgeFever:[.04,.08,.12,.16,.20]}},
  {id:'dog',name:'牧羊犬',role:'護衛與商隊夥伴',cost:0,initial:true,
+  skill:'堅盾守護：遠征開場賦予 +12% 最大生命護盾。',
   desc:'遠征防禦 +3/5/7/10/13% · 商隊收益 +3/5/7/9/12%',
   effects:{expDef:[.03,.05,.07,.10,.13],trade:[.03,.05,.07,.09,.12]}},
  {id:'owl',name:'秘法貓頭鷹',role:'溪畔與餐廳夥伴',cost:260,initial:false,
+  skill:'星夜尋蹤：派遣尋寶帶回稀有元素花種與溪畔金幣。',
   desc:'釣魚稀有率 +4/7/10/13/16% · 餐廳售價 +3/5/7/9/12%',
   effects:{fishRare:[.04,.07,.10,.13,.16],kitchenSale:[.03,.05,.07,.09,.12]}},
  {id:'fox',name:'熔岩小狐',role:'戰鬥與附魔夥伴',cost:360,initial:false,
+  skill:'炎牙助陣：遠征開場發動火焰連擊，造成大量額外傷害。',
   desc:'遠征攻擊 +3/5/7/10/13% · 附魔額外金幣 +1/2/3/4/5',
   effects:{expAtk:[.03,.05,.07,.10,.13],enchantGold:[1,2,3,4,5]}},
  {id:'rabbit',name:'溫室兔',role:'料理與保鮮夥伴',cost:320,initial:false,
+  skill:'保鮮露珠：餐廳有完成料理時，全盤料理保鮮 +3 步（Lv3+ 為 +5 步）。',
   desc:'料理保鮮 +2/4/6/8/10 步 · 餐廳狂熱充能 +4/8/12/16/20%',
   effects:{kitchenFresh:[2,4,6,8,10],kitchenFever:[.04,.08,.12,.16,.20]}}
 ];
 const PET_XP_REQ=[0,100,160,240,340];
 
 function freshPetsState(){
- return {day:0,giftCount:0,owned:{cat:{lv:1,xp:0,petDay:0},dog:{lv:1,xp:0,petDay:0}}};
+ return {day:0,giftCount:0,leadPet:'cat',errandDay:0,owned:{cat:{lv:1,xp:0,petDay:0,mood:80},dog:{lv:1,xp:0,petDay:0,mood:80}}};
 }
 
 function ensurePetsState(){
@@ -3389,14 +3397,17 @@ function ensurePetsState(){
  const p=m.pets;
  if(!p.owned||typeof p.owned!=='object')p.owned={};
  for(const def of PET_DEFS){
-  if(def.initial&&!p.owned[def.id])p.owned[def.id]={lv:1,xp:0,petDay:0};
+  if(def.initial&&!p.owned[def.id])p.owned[def.id]={lv:1,xp:0,petDay:0,mood:80};
   if(p.owned[def.id]){
    const st=p.owned[def.id];
    st.lv=Math.max(1,Math.min(5,Math.floor(Number(st.lv)||1)));
    st.xp=Math.max(0,Math.floor(Number(st.xp)||0));
    st.petDay=Math.max(0,Math.floor(Number(st.petDay)||0));
+   st.mood=Number.isFinite(Number(st.mood))?Math.max(0,Math.min(100,Math.floor(Number(st.mood)))):80;
   }
  }
+ if(!p.leadPet||!p.owned[p.leadPet])p.leadPet='cat';
+ p.errandDay=Math.max(0,Math.floor(Number(p.errandDay)||0));
  if(p.day!==day){p.day=day;p.giftCount=0;}
  p.giftCount=Math.max(0,Math.floor(Number(p.giftCount)||0));
  return p;
@@ -3404,6 +3415,7 @@ function ensurePetsState(){
 
 function petFeedCost(lv){return 80+40*(Math.max(1,lv)-1);}
 function petNextXp(lv){return lv>=5?0:(PET_XP_REQ[lv]||340);}
+function petMoodLabel(mood=80){return mood>=85?'🌟 興高采烈':mood>=60?'💛 親暱撒嬌':'😊 精神飽滿';}
 
 function petBonuses(){
  const out={forgeSale:0,forgeFever:0,expDef:0,trade:0,fishRare:0,kitchenSale:0,expAtk:0,enchantGold:0,kitchenFresh:0,kitchenFever:0};
@@ -3412,9 +3424,24 @@ function petBonuses(){
  for(const def of PET_DEFS){
   const st=p.owned[def.id];if(!st)continue;
   const idx=Math.max(0,Math.min(4,st.lv-1));
-  for(const [k,arr] of Object.entries(def.effects))out[k]+=arr[idx]||0;
+  const leadMult=p.leadPet===def.id?1.25:1;
+  for(const [k,arr] of Object.entries(def.effects)){
+   const val=(arr[idx]||0)*leadMult;
+   out[k]+=Number.isInteger(arr[idx])?Math.round(val):Math.round(val*10000)/10000;
+  }
  }
  return out;
+}
+function setLeadPet(id){
+ if(!sandboxSession||day<1)return false;
+ const p=ensurePetsState(),def=PET_DEFS.find(x=>x.id===id);
+ if(!def||!p.owned[id])return false;
+ p.leadPet=id;
+ workshopToolSound('clean');
+ if(typeof hapticPulse==='function')hapticPulse(10);
+ toast('⭐ 已將「'+def.name+'」設為隨行夥伴（全局加成 +25%）！');
+ renderPetHouse();render();if($('townP').style.display==='flex')renderTown();saveNow();
+ return true;
 }
 function petGlobalBonuses(){return petBonuses();}
 
@@ -3532,17 +3559,41 @@ function adoptPet(id){
  return true;
 }
 
-function feedPet(id){
+function feedPet(id,tier='daily'){
  if(day<1)return false;
  const p=ensurePetsState(),st=p.owned[id],def=PET_DEFS.find(x=>x.id===id);
- if(!st||!def||st.lv>=5)return false;
- const cost=petFeedCost(st.lv);
+ if(!st||!def)return false;
+ const isSpecial=tier==='special';
+ if(st.lv>=5&&!isSpecial)return false;
+ const baseCost=petFeedCost(st.lv),cost=isSpecial?baseCost*2:baseCost;
  if(!sandboxSession&&coins<cost){toast('金幣不足 '+cost+'，無法餵食「'+def.name+'」。');return false;}
  if(!sandboxSession)coins-=cost;
- const leveled=petGrantXp(id,50);
+ const xpGain=isSpecial?115:50;
+ st.mood=isSpecial?100:Math.min(100,(st.mood||80)+15);
+ const leveled=petGrantXp(id,xpGain);
  if(!leveled)workshopToolSound('clean');
- if(typeof hapticPulse==='function')hapticPulse(10);
- toast('🍖 餵食 '+def.name+'（+50 XP）'+(leveled?' · 升級了！':''));
+ if(typeof hapticPulse==='function')hapticPulse(isSpecial?20:10);
+ toast((isSpecial?'✨ 星露特調 ':'🍖 日常點心 ')+'餵食 '+def.name+'（+'+xpGain+' XP · 心情 '+st.mood+'）'+(leveled?' · 升級了！':''));
+ renderPetHouse();render();if($('townP').style.display==='flex')renderTown();saveNow();
+ return true;
+}
+
+function dispatchPetErrand(id){
+ if(!sandboxSession||day<1)return false;
+ const p=ensurePetsState(),st=p.owned[id],def=PET_DEFS.find(x=>x.id===id);
+ if(!st||!def||p.errandDay===day){toast('今日寵物派遣尋寶已完成，明天再派吧！');return false;}
+ p.errandDay=day;
+ st.mood=Math.min(100,(st.mood||80)+10);
+ let loot='';
+ if(id==='cat'){bag.push({k:'u'});coins+=40;loot='礦石升級＋💰40';}
+ else if(id==='dog'){coins+=120;loot='商隊金幣 💰120';}
+ else if(id==='owl'){const e=ELEMENT_IDS[rnd(ELEMENT_IDS.length)];seedStock[e]=(seedStock[e]||0)+1;coins+=50;loot=ELEMENTS[e].name+'花種＋💰50';}
+ else if(id==='fox'){const e=ELEMENT_IDS[rnd(ELEMENT_IDS.length)];bag.push({k:'ess',element:e});coins+=40;loot=ELEMENTS[e].name+'精華＋💰40';}
+ else{if(!kitchen)kitchen=freshKitchen();kitchen.bag.push({k:'spice',spice:'herb'});addWorkshopFever('kitchen',25);loot='香草調味包＋餐廳狂熱 +25%';}
+ workshopToolSound('upgrade');
+ if(typeof hapticPulse==='function')hapticPulse([18,35,24]);
+ if(typeof spawnPixelSparkleBurst==='function')spawnPixelSparkleBurst($('decorPetShopBody'));
+ toast('🧭 '+def.name+' 尋寶歸來！帶回 '+loot+'！');
  renderPetHouse();render();if($('townP').style.display==='flex')renderTown();saveNow();
  return true;
 }
@@ -3553,6 +3604,7 @@ function petTownInteract(id,forceGift=false){
  let xpGain=0,giftText='';
  if(day>0&&st.petDay!==day){
   st.petDay=day;
+  st.mood=Math.min(100,(st.mood||80)+20);
   xpGain=25;
   petGrantXp(id,xpGain);
   if(p.giftCount<3&&(forceGift||Math.random()<0.35)){
@@ -3581,39 +3633,52 @@ function closePetHouse(){
 
 function renderPetHouse(target){
  const body=target||$('decorPetShopBody');if(!body)return;
- const p=ensurePetsState(),pb=petBonuses();
- const summary='<div class="pet-bonus-summary">'
-  +'<span>⚒冶煉 +'+Math.round(pb.forgeSale*100)+'%</span>'
-  +'<span>🍲餐廳 +'+Math.round(pb.kitchenSale*100)+'%</span>'
-  +'<span>🧊保鮮 +'+pb.kitchenFresh+'步</span>'
-  +'<span>⚔遠征 +'+Math.round(pb.expAtk*100)+'%/🛡+'+Math.round(pb.expDef*100)+'%</span>'
-  +'<span>🎣稀有 +'+Math.round(pb.fishRare*100)+'%</span>'
-  +'<span>📦商隊 +'+Math.round(pb.trade*100)+'%</span>'
+ const p=ensurePetsState(),pb=petBonuses(),leadDef=PET_DEFS.find(d=>d.id===p.leadPet)||PET_DEFS[0],leadSt=p.owned[leadDef.id]||{lv:1,mood:80};
+ const sprite=id=>typeof petCozySVG==='function'?petCozySVG(id):petArt(id);
+ const leadBanner='<div class="pet-lead-banner">'
+  +'<div class="pet-avatar-box">'+sprite(leadDef.id)+'</div>'
+  +'<div class="pet-lead-copy"><div class="pet-lead-head"><span class="pet-lead-tag">⭐ 隨行夥伴 +25%</span><b>'+leadDef.name+'</b> <span class="pet-lv-pill">Lv '+leadSt.lv+'</span> <span class="pet-mood-pill">'+petMoodLabel(leadSt.mood)+'</span></div>'
+  +'<small>'+petEffectSummary(leadDef,leadSt.lv)+'</small></div>'
   +'</div>';
+ const summary='<div class="pet-bonus-summary">'
+  +'<span>'+pxIcon('architect')+' 冶煉 +'+Math.round(pb.forgeSale*100)+'%</span>'
+  +'<span>'+pxIcon('dish')+' 餐廳 +'+Math.round(pb.kitchenSale*100)+'%</span>'
+  +'<span>'+pxIcon('winter')+' 保鮮 +'+pb.kitchenFresh+'步</span>'
+  +'<span>'+pxIcon('sword')+' 遠征 +'+Math.round(pb.expAtk*100)+'%/'+Math.round(pb.expDef*100)+'%</span>'
+  +'<span>'+pxIcon('fishing')+' 稀有 +'+Math.round(pb.fishRare*100)+'%</span>'
+  +'<span>'+pxIcon('chest')+' 商隊 +'+Math.round(pb.trade*100)+'%</span>'
+  +'</div>';
+ const errandUsed=day>0&&p.errandDay===day;
  const cards=PET_DEFS.map(def=>{
   const st=p.owned[def.id];
   if(!st){
    return '<div class="pet-card is-locked">'
-    +'<div class="pet-avatar-box">'+petArt(def.id)+'</div>'
-    +'<div class="pet-card-info"><b>'+def.name+' <small>'+def.role+'</small></b><p class="pet-bonus-tag">'+def.desc+'</p></div>'
+    +'<div class="pet-avatar-box">'+sprite(def.id)+'</div>'
+    +'<div class="pet-card-info"><b>'+def.name+' <small>'+def.role+'</small></b><p class="pet-bonus-tag">'+def.desc+'</p><div class="pet-skill-box">'+def.skill+'</div></div>'
     +'<div class="pet-actions"><button type="button" class="tw-act" onclick="adoptPet(\''+def.id+'\')" '+(!sandboxSession&&coins<def.cost?'disabled':'')+'>領養 💰'+def.cost+'</button></div>'
     +'</div>';
   }
   const req=petNextXp(st.lv),pct=st.lv>=5?100:Math.min(100,Math.round(st.xp/req*100));
-  const cost=petFeedCost(st.lv),petted=day>0&&st.petDay===day;
-  return '<div class="pet-card is-active">'
-   +'<div class="pet-avatar-box">'+petArt(def.id)+'</div>'
+  const cost=petFeedCost(st.lv),spCost=cost*2,petted=day>0&&st.petDay===day,isLead=p.leadPet===def.id;
+  return '<div class="pet-card is-active'+(isLead?' is-lead':'')+'">'
+   +'<div class="pet-avatar-box">'+sprite(def.id)+'</div>'
    +'<div class="pet-card-info">'
-   +'<b>'+def.name+' <span class="pet-lv-pill">Lv '+st.lv+'/5</span></b>'
+   +'<b>'+def.name+' <span class="pet-lv-pill">Lv '+st.lv+'/5</span> <span class="pet-mood-pill">'+petMoodLabel(st.mood)+'</span></b>'
    +'<small class="pet-bonus-tag">'+petEffectSummary(def,st.lv)+'</small>'
+   +'<div class="pet-skill-box">'+def.skill+'</div>'
    +'<div class="pet-xp-bar"><i style="width:'+pct+'%"></i><span>'+(st.lv>=5?'MAX':'XP '+st.xp+'/'+req)+'</span></div>'
    +'</div>'
-   +'<div class="pet-actions">'
-   +'<button type="button" class="tw-act" onclick="petLove(\''+def.id+'\');renderPetHouse()" '+(petted?'disabled':'')+'>'+(petted?'已撫摸':'💕 撫摸')+'</button>'
-   +(st.lv>=5?'<button type="button" class="tw-act" disabled>已滿級</button>':'<button type="button" class="tw-act is-feed" onclick="feedPet(\''+def.id+'\')" '+(!sandboxSession&&coins<cost?'disabled':'')+'>🍖 💰'+cost+'</button>')
-   +'</div></div>';
+   +'<div class="pet-actions"><div class="pet-care-grid">'
+   +'<button type="button" class="tw-act" onclick="petLove(\''+def.id+'\');renderPetHouse()" '+(petted?'disabled':'')+'>'+(petted?'✓ 已撫摸':'💕 撫摸')+'</button>'
+   +'<button type="button" class="tw-act" onclick="dispatchPetErrand(\''+def.id+'\')" '+(errandUsed?'disabled':'')+'>'+(errandUsed?'✓ 今日已尋寶':'🧭 派遣尋寶')+'</button>'
+   +'<button type="button" class="tw-act" onclick="setLeadPet(\''+def.id+'\')" '+(isLead?'disabled':'')+'>'+(isLead?'⭐ 隨行中':'設為隨行')+'</button>'
+   +'</div>'
+   +'<div class="pet-treat-row">'
+   +(st.lv>=5?'<button type="button" class="tw-act" disabled>已滿級</button>':'<button type="button" class="tw-act is-feed" onclick="feedPet(\''+def.id+'\',\'daily\')" '+(!sandboxSession&&coins<cost?'disabled':'')+'>🍖 日常點心 +50XP</button>')
+   +'<button type="button" class="tw-act is-feed" onclick="feedPet(\''+def.id+'\',\'special\')" '+(!sandboxSession&&coins<spCost?'disabled':'')+'>✨ 星露特調 +115XP</button>'
+   +'</div></div></div>';
  }).join('');
- body.innerHTML='<p class="tc-intro">寵物在小鎮自由散步並提供全局加成！每日每隻免費撫摸 1 次（+25 XP，機率贈送小禮物，每日最多 3 次禮物）。持有 💰'+(sandboxSession?'∞':coins)+'</p>'+summary+'<div class="pet-card-grid">'+cards+'</div>';
+ body.innerHTML=leadBanner+summary+'<div class="pet-card-grid">'+cards+'</div>';
 }
 
 
@@ -3878,6 +3943,10 @@ function returnToTown(){if(busy){say('請等這次合成完成，再返回城鎮
 function enterTownForge(){
  if(typeof isForgeEnabled==='function'&&!isForgeEnabled()){toast('餐廳模式未開放冶煉廠。');return;}
  startTownForge();
+}
+function enterTownGreenhouse(){
+ if(sandboxSession)return performSceneTransition('晨露溫室',()=>openP('greenhouseP'));
+ openP('greenhouseP');
 }
 function townNextAction(){enterTownForge();}
 function visitTrainingFromGame(){if(day===0){openSkills(false);return;}openLearnedForgeSkills();}
@@ -5829,7 +5898,7 @@ function toggleArchitect(){if(architect.active){confirmCityEdit();return;}if(typ
 function setArchitectSeason(){if(architect.active)toast('只能編輯目前的'+cityContextLabel()+'造景。');}
 function renderArchitect(){
  const selected=architect.active?selectedCityItem():null;
- $('townArchitectBtn').innerHTML=pxIcon(architect.active?'check':'architect');$('townArchitectBtn').setAttribute('aria-label',architect.active?'完成城鎮佈置':'開啟建築師');$('townArchitectBtn').setAttribute('aria-pressed',String(architect.active));$('architectBar').hidden=!architect.active;
+ $('townArchitectBtn').innerHTML=pxIcon(architect.active?'check':'architect')+(sandboxSession?(architect.active?' 完成':' 佈置'):'');$('townArchitectBtn').setAttribute('aria-label',architect.active?'完成城鎮佈置':'開啟建築師');$('townArchitectBtn').setAttribute('aria-pressed',String(architect.active));$('architectBar').hidden=!architect.active;
  $('architectPanel').hidden=!selected||!!architect.drag?.moved;
  $('architectPanel').dataset.dock=selected&&selected.y>=50?'top':'bottom';
  const mapRect=$('townMap').getBoundingClientRect(),townRect=$('townP').getBoundingClientRect();$('architectPanel').style.setProperty('--architect-map-top',Math.max(0,mapRect.top-townRect.top)+'px');
@@ -5877,13 +5946,23 @@ function renderDecorationShop(){
  }
  const showPets=sandboxSession&&decorShopTab==='pets';
  if(shopEl?.classList)shopEl.classList.toggle('is-pet-mode',showPets);
- $('decorShopSummary').hidden=showPets;$('decorShopTabs').hidden=showPets;$('decorShopNotice').hidden=showPets;$('decorShopGrid').hidden=showPets;
+ $('decorShopSummary').hidden=showPets;$('decorShopTabs').hidden=showPets;$('decorShopTabs').style.display=showPets?'none':'';$('decorShopNotice').hidden=showPets;$('decorShopGrid').hidden=showPets;
  if(petBody)petBody.hidden=!showPets;
  if(showPets&&typeof renderPetHouse==='function'){renderPetHouse(petBody);return;}
  $('decorShopSummary').textContent=(sandboxSession?'🧪 無限金錢':'持有 '+coins+' 金幣')+' · '+cityContextLabel(si,night)+(disc?' · 🏅 造景章 -'+disc+'%':'')+(lmDisc?' · 🎨 工藝行 -'+lmDisc+'%':'');
  $('decorShopTabs').innerHTML=SEASONS.flatMap((s,i)=>[false,true].map(n=>'<button data-shop-season="'+i+'" data-shop-night="'+n+'" aria-pressed="'+(i===si&&n===night)+'">'+s.icon+s.name+' '+(n?'🌙 夜晚':'☀ 白天')+'</button>')).join('');
  $('decorShopNotice').textContent=canBuy?'此類裝飾只用於'+cityContextLabel(si,night)+'，購買後到建築師收藏放置。':'目前僅能購買'+cityContextLabel()+'的裝飾；可先欣賞其他時段。';
- $('decorShopGrid').innerHTML=DECOR_CATALOG.filter(d=>decorMatchesContext(d,si,night)).map(d=>{const p=decorPrice(d),owned=cityState.owned[d.id]||0;return '<article class="decor-card'+(owned>0?' is-owned':'')+'"><div class="decor-thumb">'+decorSVG(d.id,si,'shop-'+d.id)+'</div><b>'+d.name+'</b><small>擁有 '+owned+' · 最多放 '+cityPlacementLimit(d.id)+'</small><button data-buy-decor="'+d.id+'" '+(!canBuy||!sandboxSession&&coins<p?'disabled':'')+'>💰 '+p+' 購買</button></article>';}).join('');
+ $('decorShopGrid').innerHTML=DECOR_CATALOG.filter(d=>decorMatchesContext(d,si,night)).map(d=>{const p=decorPrice(d),owned=cityState.owned[d.id]||0,quickBtn=sandboxSession&&owned>0&&cityContextEditable()?'<button type="button" class="decor-quick-place" onclick="quickPlaceDecoration(\''+d.id+'\')">馬上佈置</button>':'';return '<article class="decor-card'+(owned>0?' is-owned':'')+'"><div class="decor-thumb">'+decorSVG(d.id,si,'shop-'+d.id)+'</div><b>'+d.name+'</b><small>擁有 '+owned+' · 最多放 '+cityPlacementLimit(d.id)+'</small><button data-buy-decor="'+d.id+'" '+(!canBuy||!sandboxSession&&coins<p?'disabled':'')+'>💰 '+p+' 購買</button>'+quickBtn+'</article>';}).join('');
+}
+function quickPlaceDecoration(id){
+ if(!sandboxSession||!DECOR_BY_ID.has(id))return false;
+ closeP('decorShopP');
+ if(typeof townZone!=='undefined'&&townZone!=='center')setTownZone('center');
+ if(!architect.active){beginCityEdit();renderTown();renderArchitect();}
+ if(cityAvailable(id)<1){toast('此裝飾已達目前時段可擺放上限，請先至建築師調整。');return false;}
+ architect.placing=id;architect.selected=null;renderArchitect();
+ toast('輕點城鎮地面即可放置「'+DECOR_BY_ID.get(id).name+'」！');
+ return true;
 }
 function buyDecoration(id){
  const d=DECOR_BY_ID.get(id);if(!d||!sandboxSession&&!decorMatchesContext(d))return false;const cost=decorPrice(d);
@@ -8908,8 +8987,15 @@ function openP(id){if((id==='shopP'||id==='greenhouseP')&&typeof isForgeEnabled=
 function closeP(id){$(id).style.display="none"}let sceneTransitionCurrent='遊戲首頁',sceneTransitionRun=null,sceneTransitionApplying=false;
 function finishSceneTransition(run){
  if(sceneTransitionRun!==run)return;sceneTransitionRun=null;clearTimeout(run.timer);for(const animation of run.animations){animation.onfinish=null;animation.oncancel=null;animation.cancel?.();}
- const cover=$('sceneTransition');cover.hidden=true;cover.style.opacity='';cover.removeAttribute?.('aria-busy');
+ const cover=$('sceneTransition');cover.hidden=true;cover.style.opacity='';cover.style.removeProperty?.('background-image');cover.style.backgroundImage='';cover.classList?.remove?.('has-art-backdrop');cover.onclick=null;cover.removeAttribute?.('aria-busy');
  if(run.next)performSceneTransition(run.next.name,run.next.action,run.next.force);
+}
+function sceneTransitionArtUrl(sceneType){
+ if(!sandboxSession)return '';
+ if(sceneType==='forge'&&typeof WORKSHOP_SANDBOX_ART!=='undefined')return WORKSHOP_SANDBOX_ART.forge||'';
+ if(sceneType==='kitchen'&&typeof WORKSHOP_SANDBOX_ART!=='undefined')return WORKSHOP_SANDBOX_ART.kitchen||'';
+ if(sceneType==='greenhouse'&&typeof GREENHOUSE_SANDBOX_ART!=='undefined')return GREENHOUSE_SANDBOX_ART.interior||'';
+ return '';
 }
 function performSceneTransition(name,action,force=false){
  const cover=$('sceneTransition'),reduced=lowEffects||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -8917,13 +9003,33 @@ function performSceneTransition(name,action,force=false){
  if(booting||sceneTransitionApplying||reduced||typeof cover.animate!=='function'||typeof cover.getAnimations!=='function'||!force&&!sceneTransitionRun&&sceneTransitionCurrent===name){const result=action();sceneTransitionCurrent=name;return result;}
  if(sceneTransitionRun){if(sceneTransitionRun.name!==name)sceneTransitionRun.next={name,action,force};return;}
  const run={name,animations:[],timer:null,next:null,switched:false};sceneTransitionRun=run;
- const sceneType=/冶煉|鍛造/.test(name)?'forge':/餐廳|廚房/.test(name)?'kitchen':/城鎮/.test(name)?'town':'default';
- cover.dataset.scene=sceneType;cover.textContent='進入'+name;cover.hidden=false;cover.style.opacity='0';cover.setAttribute('aria-busy','true');cover.focus?.({preventScroll:true});
+ const sceneType=/冶煉|鍛造/.test(name)?'forge':/餐廳|廚房/.test(name)?'kitchen':/溫室/.test(name)?'greenhouse':/城鎮/.test(name)?'town':'default';
+ const artUrl=sceneTransitionArtUrl(sceneType);
+ cover.dataset.scene=sceneType;
+ if(artUrl){
+  cover.classList?.add?.('has-art-backdrop');
+  if(cover.style.setProperty)cover.style.setProperty('background-image','url("'+artUrl+'")','important');
+  else cover.style.backgroundImage='url("'+artUrl+'")';
+  cover.innerHTML='<div class="scene-trans-plate"><b class="scene-trans-title">進入'+name+'</b><small class="scene-trans-skip">輕點跳過</small></div>';
+ }else{
+  cover.classList?.remove?.('has-art-backdrop');
+  cover.style.removeProperty?.('background-image');
+  cover.style.backgroundImage='';
+  cover.textContent='進入'+name;
+ }
+ cover.hidden=false;cover.style.opacity='0';cover.setAttribute('aria-busy','true');cover.focus?.({preventScroll:true});
+ const fadeOut=()=>{
+  if(sceneTransitionRun!==run)return;
+  clearTimeout(run.timer);
+  const light=cover.animate([{opacity:1},{opacity:0}],{duration:artUrl?220:280,easing:'ease-out',fill:'forwards'});
+  run.animations.push(light);light.onfinish=()=>finishSceneTransition(run);light.oncancel=()=>finishSceneTransition(run);
+ };
+ cover.onclick=artUrl?()=>{if(sceneTransitionRun===run&&run.switched)fadeOut();}:null;
  const dark=cover.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-in',fill:'forwards'});run.animations.push(dark);
  dark.onfinish=()=>{
   if(sceneTransitionRun!==run||run.switched)return;run.switched=true;sceneTransitionApplying=true;
   try{action();sceneTransitionCurrent=name;}catch(error){finishSceneTransition(run);throw error;}finally{sceneTransitionApplying=false;}
-  run.timer=setTimeout(()=>{if(sceneTransitionRun!==run)return;const light=cover.animate([{opacity:1},{opacity:0}],{duration:280,easing:'ease-out',fill:'forwards'});run.animations.push(light);light.onfinish=()=>finishSceneTransition(run);light.oncancel=()=>finishSceneTransition(run);},170);
+  run.timer=setTimeout(fadeOut,artUrl?900:170);
  };
  dark.oncancel=()=>finishSceneTransition(run);
 }

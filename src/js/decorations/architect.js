@@ -13,7 +13,7 @@ function toggleArchitect(){if(architect.active){confirmCityEdit();return;}if(typ
 function setArchitectSeason(){if(architect.active)toast('只能編輯目前的'+cityContextLabel()+'造景。');}
 function renderArchitect(){
  const selected=architect.active?selectedCityItem():null;
- $('townArchitectBtn').innerHTML=pxIcon(architect.active?'check':'architect');$('townArchitectBtn').setAttribute('aria-label',architect.active?'完成城鎮佈置':'開啟建築師');$('townArchitectBtn').setAttribute('aria-pressed',String(architect.active));$('architectBar').hidden=!architect.active;
+ $('townArchitectBtn').innerHTML=pxIcon(architect.active?'check':'architect')+(sandboxSession?(architect.active?' 完成':' 佈置'):'');$('townArchitectBtn').setAttribute('aria-label',architect.active?'完成城鎮佈置':'開啟建築師');$('townArchitectBtn').setAttribute('aria-pressed',String(architect.active));$('architectBar').hidden=!architect.active;
  $('architectPanel').hidden=!selected||!!architect.drag?.moved;
  $('architectPanel').dataset.dock=selected&&selected.y>=50?'top':'bottom';
  const mapRect=$('townMap').getBoundingClientRect(),townRect=$('townP').getBoundingClientRect();$('architectPanel').style.setProperty('--architect-map-top',Math.max(0,mapRect.top-townRect.top)+'px');
@@ -61,13 +61,23 @@ function renderDecorationShop(){
  }
  const showPets=sandboxSession&&decorShopTab==='pets';
  if(shopEl?.classList)shopEl.classList.toggle('is-pet-mode',showPets);
- $('decorShopSummary').hidden=showPets;$('decorShopTabs').hidden=showPets;$('decorShopNotice').hidden=showPets;$('decorShopGrid').hidden=showPets;
+ $('decorShopSummary').hidden=showPets;$('decorShopTabs').hidden=showPets;$('decorShopTabs').style.display=showPets?'none':'';$('decorShopNotice').hidden=showPets;$('decorShopGrid').hidden=showPets;
  if(petBody)petBody.hidden=!showPets;
  if(showPets&&typeof renderPetHouse==='function'){renderPetHouse(petBody);return;}
  $('decorShopSummary').textContent=(sandboxSession?'🧪 無限金錢':'持有 '+coins+' 金幣')+' · '+cityContextLabel(si,night)+(disc?' · 🏅 造景章 -'+disc+'%':'')+(lmDisc?' · 🎨 工藝行 -'+lmDisc+'%':'');
  $('decorShopTabs').innerHTML=SEASONS.flatMap((s,i)=>[false,true].map(n=>'<button data-shop-season="'+i+'" data-shop-night="'+n+'" aria-pressed="'+(i===si&&n===night)+'">'+s.icon+s.name+' '+(n?'🌙 夜晚':'☀ 白天')+'</button>')).join('');
  $('decorShopNotice').textContent=canBuy?'此類裝飾只用於'+cityContextLabel(si,night)+'，購買後到建築師收藏放置。':'目前僅能購買'+cityContextLabel()+'的裝飾；可先欣賞其他時段。';
- $('decorShopGrid').innerHTML=DECOR_CATALOG.filter(d=>decorMatchesContext(d,si,night)).map(d=>{const p=decorPrice(d),owned=cityState.owned[d.id]||0;return '<article class="decor-card'+(owned>0?' is-owned':'')+'"><div class="decor-thumb">'+decorSVG(d.id,si,'shop-'+d.id)+'</div><b>'+d.name+'</b><small>擁有 '+owned+' · 最多放 '+cityPlacementLimit(d.id)+'</small><button data-buy-decor="'+d.id+'" '+(!canBuy||!sandboxSession&&coins<p?'disabled':'')+'>💰 '+p+' 購買</button></article>';}).join('');
+ $('decorShopGrid').innerHTML=DECOR_CATALOG.filter(d=>decorMatchesContext(d,si,night)).map(d=>{const p=decorPrice(d),owned=cityState.owned[d.id]||0,quickBtn=sandboxSession&&owned>0&&cityContextEditable()?'<button type="button" class="decor-quick-place" onclick="quickPlaceDecoration(\''+d.id+'\')">馬上佈置</button>':'';return '<article class="decor-card'+(owned>0?' is-owned':'')+'"><div class="decor-thumb">'+decorSVG(d.id,si,'shop-'+d.id)+'</div><b>'+d.name+'</b><small>擁有 '+owned+' · 最多放 '+cityPlacementLimit(d.id)+'</small><button data-buy-decor="'+d.id+'" '+(!canBuy||!sandboxSession&&coins<p?'disabled':'')+'>💰 '+p+' 購買</button>'+quickBtn+'</article>';}).join('');
+}
+function quickPlaceDecoration(id){
+ if(!sandboxSession||!DECOR_BY_ID.has(id))return false;
+ closeP('decorShopP');
+ if(typeof townZone!=='undefined'&&townZone!=='center')setTownZone('center');
+ if(!architect.active){beginCityEdit();renderTown();renderArchitect();}
+ if(cityAvailable(id)<1){toast('此裝飾已達目前時段可擺放上限，請先至建築師調整。');return false;}
+ architect.placing=id;architect.selected=null;renderArchitect();
+ toast('輕點城鎮地面即可放置「'+DECOR_BY_ID.get(id).name+'」！');
+ return true;
 }
 function buyDecoration(id){
  const d=DECOR_BY_ID.get(id);if(!d||!sandboxSession&&!decorMatchesContext(d))return false;const cost=decorPrice(d);
