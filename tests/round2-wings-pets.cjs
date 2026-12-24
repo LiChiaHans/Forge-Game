@@ -194,4 +194,27 @@ const sbWing=run('TOWN_WING_SANDBOX_ART');
 assert.equal(sbWing.west_0,'assets/town/west_sb_0.be068c0e1c1e.jpg');
 assert.equal(sbWing.east_4,'assets/town/east_sb_4.8ccf94839a8c.jpg');
 
-console.log('PASS: v2.0 sandbox isolation (fast-forward, pet assists, 5-heart VIP, Fish King, 4 AI spring wing arts).');
+// 10. Nano Banana 6 scenes dual-mode isolation + CSS bugfixes verification
+const fs=require('node:fs');
+const pixelCss=fs.readFileSync(__dirname+'/../src/styles/44-pixel-ui-theme.css','utf8');
+assert.ok(pixelCss.includes('.pet-assist-banner[hidden]')&&pixelCss.includes('.ws-micro-banner[hidden]'),'CSS must hide [hidden] and :empty banners');
+assert.ok(pixelCss.includes(':not(.es-guest-npc)')&&/body\.is-pixel-ui \.es-guest-npc\s*\{\s*border:\s*0!important/.test(pixelCss),'CSS must exclude .es-guest-npc from button borders');
+
+let ghArtVal='';
+els.get('greenhouseP').querySelector=()=>({style:{setProperty(k,v){if(k==='--greenhouse-art')ghArtVal=v;}}});
+
+run("start('normal');sandboxSession=false;syncWorkshopLook();renderGreenhousePanel();");
+assert.equal(els.get('app').dataset.wallArt,'forge17','Formal forge uses original interior');
+assert.ok(ghArtVal.includes('greenhouse.1631eba6d696.webp'),'Formal greenhouse uses original interior');
+assert.ok(!c.wingModalSceneArt('fishing',false).includes('fishing_sb'));
+
+run("start('normal');sandboxSession=true;syncWorkshopLook();renderGreenhousePanel();");
+assert.equal(els.get('app').dataset.wallArt,'forge17sb','Sandbox forge uses Nano Banana forge_sb');
+assert.equal(els.get('kitchenP').dataset.wallArt,'kitchen17sb','Sandbox kitchen uses Nano Banana kitchen_sb');
+assert.ok(ghArtVal.includes('greenhouse_sb.2a0a804ca27d.jpg'),'Sandbox greenhouse uses Nano Banana greenhouse_sb');
+assert.ok(c.wingModalSceneArt('fishing',false).includes('fishing_sb.207631f29837.jpg'));
+assert.ok(c.wingModalSceneArt('tavern',false).includes('tavern_sb.0f1dc442c24f.jpg'));
+assert.ok(c.wingModalSceneArt('caravan',false).includes('caravan_sb.8603de7bcc9c.jpg'));
+assert.ok(c.wingModalSceneArt('depot',false).includes('caravan_sb.8603de7bcc9c.jpg'));
+
+console.log('PASS: v2.0 + Nano Banana 6 scenes sandbox isolation & CSS bugfixes.');

@@ -6193,18 +6193,19 @@ body.is-pixel-ui .workshop-order-details{
 }
 
 /* 3. Retro RPG 3D Beveled Pixel Buttons with 2px Press Sink */
-body.is-pixel-ui button:not(.town-pet):not(.town-building):not(#townExpedition):not(#townFestivalBoard):not(.town-road-arrow):not(#townAvatar):not(.town-wing-spot):not(#townChest){
+body.is-pixel-ui button:not(.town-pet):not(.town-building):not(#townExpedition):not(#townFestivalBoard):not(.town-road-arrow):not(#townAvatar):not(.town-wing-spot):not(#townChest):not(.es-guest-npc){
  border-radius:2px!important;
  border-width:2px!important;
  box-shadow:inset 0 2px 0 #fff4d23a,inset 0 -3px 0 #00000058,2px 2px 0 #090c11!important;
  text-shadow:1px 1px 0 #140f0c;
  transition:transform .06s steps(2,end),box-shadow .06s steps(2,end),filter .08s linear!important
 }
-body.is-pixel-ui button:not(.town-pet):not(.town-building):not(#townExpedition):not(#townFestivalBoard):not(.town-road-arrow):not(#townAvatar):not(.town-wing-spot):not(#townChest):active:not(:disabled){
+body.is-pixel-ui button:not(.town-pet):not(.town-building):not(#townExpedition):not(#townFestivalBoard):not(.town-road-arrow):not(#townAvatar):not(.town-wing-spot):not(#townChest):not(.es-guest-npc):active:not(:disabled){
  transform:translate(1px,2px)!important;
  box-shadow:inset 0 2px 0 #00000055,0 0 0 #090c11!important
 }
-body.is-pixel-ui .town-wing-spot{
+body.is-pixel-ui .town-wing-spot,
+body.is-pixel-ui .es-guest-npc{
  border:0!important;background:transparent!important;box-shadow:none!important
 }
 
@@ -6360,6 +6361,10 @@ body.is-pixel-ui #sk .skr button{
  background:linear-gradient(180deg,#3d2b1bf5,#24180ef8);
  box-shadow:inset 0 2px 0 #fff1b83a,3px 3px 0 #080b10,0 0 16px #ffb83855;
  color:#fff4cf;animation:petAssistPop .24s steps(4,end) both
+}
+.pet-assist-banner[hidden],.pet-assist-banner:empty,
+.ws-micro-banner[hidden],.ws-micro-banner:empty{
+ display:none!important
 }
 .pet-assist-banner .pet-assist-ico{
  width:38px;height:38px;flex:none;display:flex;align-items:center;justify-content:center;

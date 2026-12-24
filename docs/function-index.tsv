@@ -197,7 +197,7 @@ townBackgroundFountainBlocked	src/js/town/seasonal-scene.js	85
 geminiTownSnapshot	src/js/town/seasonal-scene.js	86
 cacheSnapshotUrl	src/js/town/seasonal-scene.js	102
 prepareGeminiSnapshot	src/js/town/seasonal-scene.js	108
-syncWorkshopLook	src/js/art/workshop-backgrounds.js	3
+syncWorkshopLook	src/js/art/workshop-backgrounds.js	4
 clearKitchenIngredientFlights	src/js/kitchen/ingredient-flight.js	4
 syncKitchenFlightTargets	src/js/kitchen/ingredient-flight.js	7
 kitchenIngredientLaunch	src/js/kitchen/ingredient-flight.js	10
@@ -388,8 +388,8 @@ packHTML	src/js/forge/inventory-skills.js	15
 openChest	src/js/forge/inventory-skills.js	19
 storeWeapon	src/js/forge/inventory-skills.js	20
 rollOre	src/js/forge/inventory-skills.js	32
-gardenPlantSVG	src/js/art/garden-workshop.js	3
-gardenWasteSVG	src/js/art/garden-workshop.js	26
+gardenPlantSVG	src/js/art/garden-workshop.js	4
+gardenWasteSVG	src/js/art/garden-workshop.js	27
 elementMultiplier	src/js/garden/elements-greenhouse.js	10
 resetEcology	src/js/garden/elements-greenhouse.js	16
 snapshotEcology	src/js/garden/elements-greenhouse.js	17
@@ -861,8 +861,8 @@ relicPuzzleTileStyle	src/js/art/town-wing-art.js	113
 pixelWingItemArt	src/js/art/town-wing-art.js	122
 pixelEmblemArt	src/js/art/town-wing-art.js	126
 pixelSkillArt	src/js/art/town-wing-art.js	144
-wingModalSceneArt	src/js/art/town-wing-art.js	150
-petCozySVG	src/js/art/town-wing-art.js	157
+wingModalSceneArt	src/js/art/town-wing-art.js	155
+petCozySVG	src/js/art/town-wing-art.js	163
 fishStarLevel	src/js/town/town-wings.js	158
 freshTownMuseum	src/js/town/town-wings.js	160
 cleanTownMuseum	src/js/town/town-wings.js	161

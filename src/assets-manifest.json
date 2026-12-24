@@ -2639,5 +2639,47 @@
     "url": "assets/town/east_sb_7.d0f60258539d.jpg",
     "sha256": "d0f60258539dfc99dc0c4b935ac9b306f4c3754623b38c94c523d3b448750e6e",
     "bytes": 134511
+  },
+  {
+    "id": "sandbox_workshop_forge",
+    "group": "WORKSHOP_SANDBOX_ART",
+    "url": "assets/interiors/forge_sb.c8a158c9c8b6.jpg",
+    "sha256": "c8a158c9c8b6834e66594fe642b383642ab9313d1c3c5ad6b9da3a008f697971",
+    "bytes": 111050
+  },
+  {
+    "id": "sandbox_workshop_kitchen",
+    "group": "WORKSHOP_SANDBOX_ART",
+    "url": "assets/interiors/kitchen_sb.82aa3be0d965.jpg",
+    "sha256": "82aa3be0d965ebff8d8e5c4dcf918a8f7a7b7ad9699316b4f4a9bcb503c0d87d",
+    "bytes": 166840
+  },
+  {
+    "id": "sandbox_greenhouse_interior",
+    "group": "GREENHOUSE_SANDBOX_ART",
+    "url": "assets/greenhouse/greenhouse_sb.2a0a804ca27d.jpg",
+    "sha256": "2a0a804ca27d14d39b9db0488a54a5935df2ba72819f88797f50cdffcc9936a4",
+    "bytes": 98047
+  },
+  {
+    "id": "sandbox_wing_modal_tavern",
+    "group": "WING_MODAL_SANDBOX_ART",
+    "url": "assets/wings/tavern_sb.0f1dc442c24f.jpg",
+    "sha256": "0f1dc442c24f6c3bd625b620057b6f3ef4ba795447f632bc823c54bac7b4babc",
+    "bytes": 85723
+  },
+  {
+    "id": "sandbox_wing_modal_fishing",
+    "group": "WING_MODAL_SANDBOX_ART",
+    "url": "assets/wings/fishing_sb.207631f29837.jpg",
+    "sha256": "207631f29837f5b182ac5a1bde2b97697109c358fe928289dee58713cfeb64f8",
+    "bytes": 81718
+  },
+  {
+    "id": "sandbox_wing_modal_caravan",
+    "group": "WING_MODAL_SANDBOX_ART",
+    "url": "assets/wings/caravan_sb.8603de7bcc9c.jpg",
+    "sha256": "8603de7bcc9ce0737a364b39c05492a6b93fcc9d4154ab7fcdf68c105687d1dc",
+    "bytes": 72586
   }
 ]

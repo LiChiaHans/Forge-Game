@@ -147,8 +147,14 @@ function pixelSkillArt(key){
  return _spriteCell(WING_MODAL_ART.skills_sheet,idx,4,4,'is-skill');
 }
 
+const WING_MODAL_SANDBOX_ART={
+ tavern:"assets/wings/tavern_sb.0f1dc442c24f.jpg",
+ fishing:"assets/wings/fishing_sb.207631f29837.jpg",
+ caravan:"assets/wings/caravan_sb.8603de7bcc9c.jpg"
+};
 function wingModalSceneArt(mode,night=false){
- const url=WING_MODAL_ART[mode]||WING_MODAL_ART.fishing;
+ const sbKey=mode==='depot'?'caravan':mode;
+ const url=(sandboxSession&&WING_MODAL_SANDBOX_ART[sbKey])||WING_MODAL_ART[mode]||WING_MODAL_ART.fishing;
  const outdoor=mode==='fishing'||mode==='excavate'||mode==='caravan'||mode==='depot';
  const timeAttr=night&&outdoor?'night':'day';
  return '<div class="tw-scene-banner" data-scene="'+mode+'" data-time="'+timeAttr+'"><img src="'+url+'" alt="" decoding="async"></div>';
