@@ -2723,5 +2723,61 @@
     "url": "assets/town/pet_fox_sb.13a1f2114188.webp",
     "sha256": "13a1f21141886668c9be8812a91b31e316ee0ee9dcfdce922c0b1c2863ff060d",
     "bytes": 12998
+  },
+  {
+    "id": "sandbox_building_forge",
+    "group": "TOWN_BUILDING_SANDBOX_ART",
+    "url": "assets/town/b_forge_sb.7455f4c80f7e.webp",
+    "sha256": "7455f4c80f7eb228f24b4e7b1df5c7432d0124f08e61748e8f6117660c5539fb",
+    "bytes": 34778
+  },
+  {
+    "id": "sandbox_building_kitchen",
+    "group": "TOWN_BUILDING_SANDBOX_ART",
+    "url": "assets/town/b_kitchen_sb.8197722f57c0.webp",
+    "sha256": "8197722f57c07ab8f09b74837cf9f2bdcfd53a7e6b9c1587e0283e7586038ba1",
+    "bytes": 34766
+  },
+  {
+    "id": "sandbox_building_greenhouse",
+    "group": "TOWN_BUILDING_SANDBOX_ART",
+    "url": "assets/town/b_greenhouse_sb.72c036d3bd4d.webp",
+    "sha256": "72c036d3bd4db7f05ebdeed9d61896d2ad5f9e4dab38a297add038778f80c453",
+    "bytes": 40726
+  },
+  {
+    "id": "sandbox_building_archive",
+    "group": "TOWN_BUILDING_SANDBOX_ART",
+    "url": "assets/town/b_archive_sb.085f2a01835b.webp",
+    "sha256": "085f2a01835bf8134cb285e095246e327dbed217d6f2277bdfcc1d658e0f9536",
+    "bytes": 31852
+  },
+  {
+    "id": "sandbox_building_decor",
+    "group": "TOWN_BUILDING_SANDBOX_ART",
+    "url": "assets/town/b_decor_sb.4de1e973f02f.webp",
+    "sha256": "4de1e973f02f925756c30c81bcbaa1299d486d1382f68481153e6d87f847b2b6",
+    "bytes": 45150
+  },
+  {
+    "id": "sandbox_building_training",
+    "group": "TOWN_BUILDING_SANDBOX_ART",
+    "url": "assets/town/b_training_sb.0f0656e2158b.webp",
+    "sha256": "0f0656e2158bc624c1fcec7f96f647ca86ce9ca5f89206b5c8fc16830b54d4f0",
+    "bytes": 36566
+  },
+  {
+    "id": "sandbox_building_expedition",
+    "group": "TOWN_BUILDING_SANDBOX_ART",
+    "url": "assets/town/b_expedition_sb.8f702e0de99d.webp",
+    "sha256": "8f702e0de99dfc04503f5625f56ad3db7db16276f58031825898d6fa2b10d3a4",
+    "bytes": 36786
+  },
+  {
+    "id": "sandbox_building_fountain",
+    "group": "TOWN_BUILDING_SANDBOX_ART",
+    "url": "assets/town/b_fountain_sb.7b7819cf28e4.webp",
+    "sha256": "7b7819cf28e470ea2c22f49118bffe6284ee235d8b4d0041b0bf679f5bcafe41",
+    "bytes": 30620
   }
 ]

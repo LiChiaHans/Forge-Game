@@ -63,7 +63,16 @@ const HUD_PIXEL_ICONS={
  dish:'<path fill="#1e1510" d="M5 2h2v3H5zM9 2h2v3H9zM1 7h14v3h-1v2h-2v2H4v-2H2v-2H1z"/><path fill="#e8dfc8" d="M2 8h12v2h-1v2H3v-2H2z"/><path fill="#d97236" d="M4 8h8v2H4z"/><path fill="#f7c85c" d="M5 12h6v1H5z"/>',
  medal:'<path fill="#1e1510" d="M4 1h8v5h-1v1h1v4h-1v2H9v1H7v-1H5v-2H4V7h1V6H4z"/><path fill="#c93842" d="M5 2h6v4H5z"/><path fill="#f5c84c" d="M5 7h6v4h-1v2H6v-2H5z"/><path fill="#fff3b5" d="M6 8h2v2H6z"/>',
  palette:'<path fill="#1e1510" d="M5 2h6v1h2v2h1v5h-2v2h-2v1H5v-1H3v-2H2V5h1V3h2z"/><path fill="#d4a36a" d="M5 3h6v1h2v5h-2v2H5v-1H3V5h2z"/><path fill="#e84848" d="M5 4h2v2H5z"/><path fill="#4b94e8" d="M9 4h2v2H9z"/><path fill="#58b84e" d="M4 7h2v2H4z"/><path fill="#ffd84d" d="M7 8h2v2H7z"/>',
- bag:'<path fill="#1e1510" d="M5 2h6v2h2v2h1v7h-1v1H3v-1H2V6h1V4h2z"/><path fill="#8c542c" d="M5 3h6v2h2v8H3V5h2z"/><path fill="#b87642" d="M4 6h8v3H4z"/><path fill="#f0c451" d="M7 7h2v3H7z"/>'
+ bag:'<path fill="#1e1510" d="M5 2h6v2h2v2h1v7h-1v1H3v-1H2V6h1V4h2z"/><path fill="#8c542c" d="M5 3h6v2h2v8H3V5h2z"/><path fill="#b87642" d="M4 6h8v3H4z"/><path fill="#f0c451" d="M7 7h2v3H7z"/>',
+ paw:'<path fill="#1e1510" d="M3 3h3v3H3zM7 2h2v3H7zM10 3h3v3h-3zM2 7h3v3H2zM11 7h3v3h-3zM5 8h6v1h1v4h-1v1H5v-1H4V9h1z"/><path fill="#f2b89b" d="M4 4h1v1H4zM7 3h2v1H7zM11 4h1v1h-1zM3 8h1v1H3zM12 8h1v1h-1zM5 9h6v4H5z"/><path fill="#ffd8c4" d="M6 10h4v2H6z"/>',
+ compass:'<path fill="#1e1510" d="M5 1h6v1h2v2h1v8h-1v2h-2v1H5v-1H3v-2H2V4h1V2h2z"/><path fill="#d4a048" d="M5 2h6v1h2v10h-2v1H5v-1H3V3h2z"/><path fill="#1d2f40" d="M5 4h6v8H5zM4 5h8v6H4z"/><path fill="#e85848" d="M8 4h2v2H8zM7 6h2v2H7z"/><path fill="#fff3c4" d="M6 8h2v2H6zM5 10h2v2H5z"/>',
+ gift:'<path fill="#1e1510" d="M4 1h3v2h2V1h3v3h2v3h-1v7H3V7H2V4h2z"/><path fill="#f2c45a" d="M5 2h1v2H5zM10 2h1v2h-1zM7 4h2v9H7z"/><path fill="#d94848" d="M3 5h4v2H3zM9 5h4v2H9zM4 8h3v5H4zM9 8h3v5H9z"/><path fill="#ffe89c" d="M7 5h2v2H7z"/>',
+ meat:'<path fill="#1e1510" d="M2 5h6v1h2v2h4v2h-1v2h-3v-1H8v2H3v-1H2z"/><path fill="#b84232" d="M3 6h5v1h2v4H8v1H3z"/><path fill="#e87a68" d="M4 7h4v2H4z"/><path fill="#f5ead4" d="M10 9h3v2h-3zM5 8h2v2H5z"/>',
+ drink:'<path fill="#1e1510" d="M3 3h8v2h3v6h-3v3H3z"/><path fill="#f2b838" d="M4 6h6v7H4z"/><path fill="#fff8e0" d="M4 4h6v2H4zM5 3h4v1H5z"/><path fill="#d4963a" d="M11 6h2v4h-2z"/><path fill="#ffe885" d="M5 7h2v4H5z"/>',
+ chat:'<path fill="#1e1510" d="M2 2h12v9H7l-3 3v-3H2z"/><path fill="#f5ecd2" d="M3 3h10v7H6l-2 2v-2H3z"/><path fill="#5c6878" d="M5 5h2v2H5zM8 5h2v2H8z"/>',
+ dice:'<path fill="#1e1510" d="M2 2h12v12H2z"/><path fill="#f5eedc" d="M3 3h10v10H3z"/><path fill="#261c18" d="M4 4h2v2H4zM10 4h2v2h-2zM7 7h2v2H7zM4 10h2v2H4zM10 10h2v2h-2z"/>',
+ crown:'<path fill="#1e1510" d="M1 4h2v2h2V4h2v2h2V4h2v2h2V4h2v9H1z"/><path fill="#f2c444" d="M2 5h1v2h2V5h2v2h2V5h2v2h2V5h1v7H2z"/><path fill="#fff3ad" d="M4 8h8v2H4z"/><path fill="#d93848" d="M7 9h2v2H7z"/><path fill="#48b8e8" d="M3 9h2v2H3zM11 9h2v2h-2z"/>',
+ sparkle:'<path fill="#1e1510" d="M7 1h2v4h1v1h4v2h-4v1H9v4H7V9H6V8H2V6h4V5h1z"/><path fill="#ffd84d" d="M7 2h2v4h4v2H9v4H7V8H3V6h4z"/><path fill="#fffbe0" d="M7 5h2v3H7zM6 6h4v2H6z"/>'
 };
 
 function pxIcon(name,cls=''){
@@ -97,8 +106,9 @@ const HUD_EMOJI_TO_PX={
  '🎣':'fishing','⛏':'pickaxe','⚔':'sword','🛡':'shield','💎':'gem',
  '⚡':'bolt','🌿':'leaf','🧪':'test','▶':'play','🔒':'lock',
  '🧩':'puzzle','🍽':'dish','🍲':'dish','🏅':'medal','🎨':'palette',
- '🎒':'bag','🎲':'bolt','🏰':'landmark','🔔':'star','⛲':'landmark',
- '👑':'trophy','🌸':'spring','🎉':'star','🌶':'flame','🥣':'dish','⚒':'architect'
+ '🎒':'bag','🎲':'dice','🏰':'landmark','🔔':'star','⛲':'landmark',
+ '👑':'crown','🌸':'spring','🎉':'star','🌶':'flame','🥣':'dish','⚒':'architect',
+ '🐾':'paw','🧭':'compass','🎁':'gift','🍖':'meat','🍻':'drink','💬':'chat','✨':'sparkle'
 };
 
 function pxIconFor(emojiOrKey,cls=''){
@@ -1461,7 +1471,9 @@ const GEMINI_TOWN_BUILDINGS=[
  {id:'townTraining',kind:'training',name:'星盾訓練所',label:'星盾訓練所，提升技能',box:[.582,.69,.418,.226],sign:[.12,.64,.82,.17],angle:5}
 ];
 const GEMINI_FOUNTAIN_BOX=[.386,.390,.228,.124];
+const TOWN_BUILDING_SANDBOX_ART={"forge":"assets/town/b_forge_sb.7455f4c80f7e.webp","kitchen":"assets/town/b_kitchen_sb.8197722f57c0.webp","greenhouse":"assets/town/b_greenhouse_sb.72c036d3bd4d.webp","archive":"assets/town/b_archive_sb.085f2a01835b.webp","decor":"assets/town/b_decor_sb.4de1e973f02f.webp","training":"assets/town/b_training_sb.0f0656e2158b.webp","expedition":"assets/town/b_expedition_sb.8f702e0de99d.webp","fountain":"assets/town/b_fountain_sb.7b7819cf28e4.webp"};
 function townBuildingSpriteUrl(kind,tier=0){
+ if(sandboxSession&&TOWN_BUILDING_SANDBOX_ART[kind])return TOWN_BUILDING_SANDBOX_ART[kind];
  const lv=Math.max(0,Math.min(3,Math.floor(Number(tier)||0)));
  return TOWN_BUILDING_ART[kind+'_'+lv]||TOWN_BUILDING_ART[kind+'_0']||'';
 }
@@ -1488,7 +1500,7 @@ function geminiFountainFXHTML(tier){
  return spr+'<div class="gemini-fountain-water" data-fountain-tier="'+tier+'" aria-hidden="true">'+ripples+jets+'<i></i><i></i><i></i>'+(tier>=1?'<i></i><i></i>':'')+stars+'</div>';
 }
 function geminiTownEffects(){
- return '<div class="gemini-sea-shimmer" aria-hidden="true"></div><div class="gemini-fountain-stage" data-fountain-tier="0" aria-hidden="true">'+geminiFountainFXHTML(0)+'</div><div class="gemini-chimney-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-kitchen-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-town-banners" aria-hidden="true"><span class="tb b1"></span><span class="tb b2"></span></div><div class="gemini-sun-dapples" aria-hidden="true"><span></span><span></span></div><div class="gemini-cloud-shadow" aria-hidden="true"></div><div class="gemini-night-skyfx" aria-hidden="true"><span class="town-aurora"></span><i class="town-shooting-star"></i></div><i class="gemini-forge-fire" aria-hidden="true"></i>';
+ return '<div class="gemini-sea-shimmer" aria-hidden="true"></div><div class="gemini-fountain-stage" data-fountain-tier="0" aria-hidden="true">'+geminiFountainFXHTML(0)+'</div><div class="gemini-chimney-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-kitchen-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-forge-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="gemini-day-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="gemini-town-banners" aria-hidden="true"><span class="tb b1"></span><span class="tb b2"></span></div><div class="gemini-sun-dapples" aria-hidden="true"><span></span><span></span></div><div class="gemini-cloud-shadow" aria-hidden="true"></div><div class="gemini-night-skyfx" aria-hidden="true"><span class="town-aurora"></span><i class="town-shooting-star"></i></div><i class="gemini-forge-fire" aria-hidden="true"></i>';
 }
 function renderGeminiTown(){
  if(!expandedGameEnabled())return;const si=townVisualSeason(),night=isSandboxNight(),p=$('townP'),image=$('geminiTownImage');p.dataset.geminiTown='true';
@@ -1502,13 +1514,14 @@ function renderGeminiTown(){
   if(night&&!frontLights.dataset.built){frontLights.innerHTML=geminiTownNightArt();frontLights.dataset.built='1';}
   frontLights.hidden=!night;
  }
- const fTier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier('fountain'):0,fStage=$('geminiTownEffects').querySelector?.('.gemini-fountain-stage');
- if(fStage&&fStage.dataset.fountainTier!==String(fTier)){fStage.dataset.fountainTier=String(fTier);fStage.innerHTML=geminiFountainFXHTML(fTier);}
+ const fTier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier('fountain'):0,fKey=(sandboxSession?'sb_':'')+fTier,fStage=$('geminiTownEffects').querySelector?.('.gemini-fountain-stage');
+ if(fStage&&fStage.dataset.fountainTier!==fKey){fStage.dataset.fountainTier=fKey;fStage.innerHTML=geminiFountainFXHTML(fTier);}
  GEMINI_TOWN_BUILDINGS.forEach(b=>{const el=$(b.id),[x,y,w,h]=b.box,tier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier(b.kind):0,isPetShop=b.id==='townDecorShop'&&sandboxSession,bName=isPetShop?'裝飾寵物店':b.name,bLabel=isPetShop?'裝飾寵物店，購買裝飾與領養寵物':b.label,tierKey=tier+(isPetShop?'_pets':''),sprUrl=townBuildingSpriteUrl(b.kind,tier);
   el.style.left=x*100+'%';el.style.top=y*100+'%';el.style.width=w*100+'%';el.style.height=h*100+'%';el.setAttribute('aria-label',bLabel+(tier?'（建築階級 Lv '+tier+'）':''));el.title=bName+(tier?' · Lv '+tier:'');el.dataset.landmarkTier=String(tier);
   let sprEl=el.querySelector?.('.gemini-building-sprite');
   if(!sprEl&&typeof document.createElement==='function'){sprEl=document.createElement('img');sprEl.className='gemini-building-sprite';sprEl.alt='';sprEl.setAttribute('aria-hidden','true');sprEl.decoding='async';el.prepend?el.prepend(sprEl):el.appendChild(sprEl);}
-  if(sprEl&&sprEl.dataset.spriteKey!==b.kind+'_'+tier){sprEl.dataset.spriteKey=b.kind+'_'+tier;sprEl.src=sprUrl;}
+  const sprKey=(sandboxSession?'sb_':'')+b.kind+'_'+tier;
+  if(sprEl&&sprEl.dataset.spriteKey!==sprKey){sprEl.dataset.spriteKey=sprKey;sprEl.src=sprUrl;}
   const [sx,sy,sw,sh]=b.sign,signEl=el.querySelector?.('.gemini-building-sign');
   if(!signEl){el.innerHTML+='<span class="gemini-building-sign" data-gemini-sign="true" data-sign-tier="'+tierKey+'" style="left:'+sx*100+'%;top:'+sy*100+'%;width:'+sw*100+'%;height:'+sh*100+'%;--sign-angle:'+b.angle+'deg">'+geminiTownSignArt(b.kind,bName,tier)+'</span>';}
   else if(signEl.dataset.signTier!==tierKey){signEl.dataset.signTier=tierKey;signEl.innerHTML=geminiTownSignArt(b.kind,bName,tier);}
@@ -3638,7 +3651,7 @@ function renderPetHouse(target){
  const sprite=id=>'<span class="pet-gait">'+(typeof petCozySVG==='function'?petCozySVG(id):petArt(id))+'</span>';
  const leadBanner='<div class="pet-lead-banner">'
   +'<div class="pet-avatar-box">'+sprite(leadDef.id)+'</div>'
-  +'<div class="pet-lead-copy"><div class="pet-lead-head"><span class="pet-lead-tag">⭐ 隨行夥伴 +25%</span><b>'+leadDef.name+'</b> <span class="pet-lv-pill">Lv '+leadSt.lv+'</span> <span class="pet-mood-pill">'+petMoodLabel(leadSt.mood)+'</span></div>'
+  +'<div class="pet-lead-copy"><div class="pet-lead-head"><span class="pet-lead-tag">'+pxIcon('star')+' 隨行夥伴 +25%</span><b>'+leadDef.name+'</b> <span class="pet-lv-pill">Lv '+leadSt.lv+'</span> <span class="pet-mood-pill">'+petMoodLabel(leadSt.mood)+'</span></div>'
   +'<small>'+petEffectSummary(leadDef,leadSt.lv)+'</small>'
   +'<div class="pet-xp-bar"><i style="width:'+leadPct+'%"></i><span>'+(leadSt.lv>=5?'MAX 滿級':'XP '+(leadSt.xp||0)+' / '+leadReq)+'</span></div></div>'
   +'</div>';
@@ -3657,7 +3670,7 @@ function renderPetHouse(target){
    return '<div class="pet-card is-locked">'
     +'<div class="pet-avatar-box">'+sprite(def.id)+'</div>'
     +'<div class="pet-card-info"><b>'+def.name+' <small>'+def.role+'</small></b><p class="pet-bonus-tag">'+def.desc+'</p><div class="pet-skill-box">'+def.skill+'</div></div>'
-    +'<div class="pet-actions"><button type="button" class="tw-act" onclick="adoptPet(\''+def.id+'\')" '+(!sandboxSession&&coins<def.cost?'disabled':'')+'>領養 💰'+def.cost+'</button></div>'
+    +'<div class="pet-actions"><button type="button" class="tw-act" onclick="adoptPet(\''+def.id+'\')" '+(!sandboxSession&&coins<def.cost?'disabled':'')+'>領養 '+pxIcon('coin')+def.cost+'</button></div>'
     +'</div>';
   }
   const req=petNextXp(st.lv),pct=st.lv>=5?100:Math.min(100,Math.round(st.xp/req*100));
@@ -3671,13 +3684,13 @@ function renderPetHouse(target){
    +'<div class="pet-xp-bar"><i style="width:'+pct+'%"></i><span>'+(st.lv>=5?'MAX 滿級':'XP '+st.xp+' / '+req)+'</span></div>'
    +'</div>'
    +'<div class="pet-actions"><div class="pet-care-grid">'
-   +'<button type="button" class="tw-act" onclick="petLove(\''+def.id+'\');renderPetHouse()" '+(petted?'disabled':'')+'>'+(petted?'✓ 已撫摸':'💕 撫摸')+'</button>'
-   +'<button type="button" class="tw-act" onclick="dispatchPetErrand(\''+def.id+'\')" '+(errandUsed?'disabled':'')+'>'+(errandUsed?'✓ 今日已尋寶':'🧭 派遣尋寶')+'</button>'
-   +'<button type="button" class="tw-act" onclick="setLeadPet(\''+def.id+'\')" '+(isLead?'disabled':'')+'>'+(isLead?'⭐ 隨行中':'設為隨行')+'</button>'
+   +'<button type="button" class="tw-act" onclick="petLove(\''+def.id+'\');renderPetHouse()" '+(petted?'disabled':'')+'>'+(petted?pxIcon('check')+' 已撫摸':pxIcon('heart')+' 撫摸')+'</button>'
+   +'<button type="button" class="tw-act" onclick="dispatchPetErrand(\''+def.id+'\')" '+(errandUsed?'disabled':'')+'>'+(errandUsed?pxIcon('check')+' 今日已尋寶':pxIcon('compass')+' 派遣尋寶')+'</button>'
+   +'<button type="button" class="tw-act" onclick="setLeadPet(\''+def.id+'\')" '+(isLead?'disabled':'')+'>'+(isLead?pxIcon('star')+' 隨行中':'設為隨行')+'</button>'
    +'</div>'
    +'<div class="pet-treat-row">'
-   +(st.lv>=5?'<button type="button" class="tw-act" disabled>已滿級</button>':'<button type="button" class="tw-act is-feed" onclick="feedPet(\''+def.id+'\',\'daily\')" '+(!sandboxSession&&coins<cost?'disabled':'')+'>🍖 日常點心 +50XP</button>')
-   +'<button type="button" class="tw-act is-feed" onclick="feedPet(\''+def.id+'\',\'special\')" '+(!sandboxSession&&coins<spCost?'disabled':'')+'>✨ 星露特調 +115XP</button>'
+   +(st.lv>=5?'<button type="button" class="tw-act" disabled>已滿級</button>':'<button type="button" class="tw-act is-feed" onclick="feedPet(\''+def.id+'\',\'daily\')" '+(!sandboxSession&&coins<cost?'disabled':'')+'>'+pxIcon('meat')+' 日常點心 +50XP</button>')
+   +'<button type="button" class="tw-act is-feed" onclick="feedPet(\''+def.id+'\',\'special\')" '+(!sandboxSession&&coins<spCost?'disabled':'')+'>'+pxIcon('sparkle')+' 星露特調 +115XP</button>'
    +'</div></div></div>';
  }).join('');
  body.innerHTML=leadBanner+summary+'<div class="pet-card-grid">'+cards+'</div>';
@@ -5984,7 +5997,7 @@ function renderDecorationShop(){
  $('decorShopSummary').textContent=(sandboxSession?'🧪 無限金錢':'持有 '+coins+' 金幣')+' · '+cityContextLabel(si,night)+(disc?' · 🏅 造景章 -'+disc+'%':'')+(lmDisc?' · 🎨 工藝行 -'+lmDisc+'%':'');
  $('decorShopTabs').innerHTML=SEASONS.flatMap((s,i)=>[false,true].map(n=>'<button data-shop-season="'+i+'" data-shop-night="'+n+'" aria-pressed="'+(i===si&&n===night)+'">'+s.icon+s.name+' '+(n?'🌙 夜晚':'☀ 白天')+'</button>')).join('');
  $('decorShopNotice').textContent=canBuy?'此類裝飾只用於'+cityContextLabel(si,night)+'，購買後到建築師收藏放置。':'目前僅能購買'+cityContextLabel()+'的裝飾；可先欣賞其他時段。';
- $('decorShopGrid').innerHTML=DECOR_CATALOG.filter(d=>decorMatchesContext(d,si,night)).map(d=>{const p=decorPrice(d),owned=cityState.owned[d.id]||0,quickBtn=sandboxSession&&owned>0&&cityContextEditable()?'<button type="button" class="decor-quick-place" onclick="quickPlaceDecoration(\''+d.id+'\')">馬上佈置</button>':'';return '<article class="decor-card'+(owned>0?' is-owned':'')+'"><div class="decor-thumb">'+decorSVG(d.id,si,'shop-'+d.id)+'</div><b>'+d.name+'</b><small>擁有 '+owned+' · 最多放 '+cityPlacementLimit(d.id)+'</small><button data-buy-decor="'+d.id+'" '+(!canBuy||!sandboxSession&&coins<p?'disabled':'')+'>💰 '+p+' 購買</button>'+quickBtn+'</article>';}).join('');
+ $('decorShopGrid').innerHTML=DECOR_CATALOG.filter(d=>decorMatchesContext(d,si,night)).map(d=>{const p=decorPrice(d),owned=cityState.owned[d.id]||0,coinIco=sandboxSession?pxIcon('coin')+' ':'💰 ',quickBtn=sandboxSession&&owned>0&&cityContextEditable()?'<button type="button" class="decor-quick-place" onclick="quickPlaceDecoration(\''+d.id+'\')">馬上佈置</button>':'';return '<article class="decor-card'+(owned>0?' is-owned':'')+'"><div class="decor-thumb">'+decorSVG(d.id,si,'shop-'+d.id)+'</div><b>'+d.name+'</b><small>擁有 '+owned+' · 最多放 '+cityPlacementLimit(d.id)+'</small><button data-buy-decor="'+d.id+'" '+(!canBuy||!sandboxSession&&coins<p?'disabled':'')+'>'+coinIco+p+' 購買</button>'+quickBtn+'</article>';}).join('');
 }
 function quickPlaceDecoration(id){
  if(!sandboxSession||!DECOR_BY_ID.has(id))return false;
@@ -8705,19 +8718,19 @@ function renderTownWingModal({perfectCatch=null,newCatch=false,digReveal=[],cros
     return '<button type="button" class="tavern-guest-chip'+(v.id===activeG.id?' is-active':'')+'" onclick="selectTavernGuest(\''+v.id+'\')">'+(pUrl?'<img src="'+pUrl+'" alt="'+v.name+'" decoding="async">':v.icon)+'<span>'+v.name+'</span></button>';
    }).join('');
    const chatted=w.tavernChatted?.includes(activeG.id),gifted=w.regularGifted.includes(activeG.id);
-   const drinksHtml=TAVERN_DRINKS.map(dr=>'<button type="button" class="tavern-drink-btn tw-act" onclick="treatTavernRegular(\''+activeG.id+'\',\''+dr.id+'\')" '+(gifted?'disabled':'')+'>'+dr.icon+' '+dr.name+'<small>💰'+dr.cost+'</small></button>').join('');
+   const drinksHtml=TAVERN_DRINKS.map(dr=>'<button type="button" class="tavern-drink-btn tw-act" onclick="treatTavernRegular(\''+activeG.id+'\',\''+dr.id+'\')" '+(gifted?'disabled':'')+'>'+pxIconFor(dr.icon)+' '+dr.name+'<small>'+pxIcon('coin')+dr.cost+'</small></button>').join('');
    const vipGuest=visitors.find(v=>(w.regulars[v.id]||0)>=5);
    const vipCard=vipGuest?'<div class="tavern-vip-card">'
     +'<div class="tavern-vip-card-head"><b>'+pxIcon('star')+' '+vipGuest.name+' · 5心秘傳委託</b><span>'+(w.tavernVipDone?'今日已領':'1.5倍 VIP 賞金')+'</span></div>'
     +'<p>滿心摯友專屬彩蛋！每日領取 '+pxIcon('coin')+'270＋'+pxIcon('chest')+' 稀有工坊物資！</p>'
-    +'<button type="button" class="tw-act" onclick="claimTavernVip(\''+vipGuest.id+'\')" '+(w.tavernVipDone?'disabled':'')+'>'+(w.tavernVipDone?'✓ 今日已領取':pxIcon('star')+' 領取 VIP 秘傳賞金')+'</button>'
+    +'<button type="button" class="tw-act" onclick="claimTavernVip(\''+vipGuest.id+'\')" '+(w.tavernVipDone?'disabled':'')+'>'+(w.tavernVipDone?pxIcon('check')+' 今日已領取':pxIcon('star')+' 領取 VIP 秘傳賞金')+'</button>'
     +'</div>':'';
    stageHtml='<div class="tavern-stage">'
     +'<div class="tavern-guest-row">'+chips+'</div>'
     +'<div class="tavern-dialogue-box"><b>'+activeG.name+' · '+activeG.role+'</b><p>'+(tavernLastDialogue||'「'+activeG.quotes[(w.regulars[activeG.id]||0)>=3?1:0]+'」')+'</p></div>'
-    +'<div class="tavern-action-row"><button type="button" class="tw-act" onclick="chatTavernRegular(\''+activeG.id+'\')" '+(chatted?'disabled':'')+'>'+(chatted?'✓ 今日已閒聊':'💬 閒聊打聽（免費）')+'</button></div>'
+    +'<div class="tavern-action-row"><button type="button" class="tw-act" onclick="chatTavernRegular(\''+activeG.id+'\')" '+(chatted?'disabled':'')+'>'+(chatted?pxIcon('check')+' 今日已閒聊':pxIcon('chat')+' 閒聊打聽（免費）')+'</button></div>'
     +'<div class="tavern-drink-row">'+drinksHtml+'</div>'
-    +'<div class="tavern-dice-box"><span>🎲 酒館擲骰乾杯（每日 1 次）</span><button type="button" class="tw-act" onclick="playTavernDice(\''+activeG.id+'\')" '+(w.tavernDiceDone?'disabled':'')+'>'+(w.tavernDiceDone?'今日已乾杯':'🎲 擲骰乾杯')+'</button></div>'
+    +'<div class="tavern-dice-box"><span>'+pxIcon('dice')+' 酒館擲骰乾杯（每日 1 次）</span><button type="button" class="tw-act" onclick="playTavernDice(\''+activeG.id+'\')" '+(w.tavernDiceDone?'disabled':'')+'>'+(w.tavernDiceDone?'今日已乾杯':pxIcon('dice')+' 擲骰乾杯')+'</button></div>'
     +vipCard
     +'</div>';
   }
@@ -9459,7 +9472,7 @@ syncHomeArt();
 // Background preparation never blocks navigation. Reuse the previous release's media cache.
 const gameAssetLoading={active:false,complete:false,running:null,entries:null,loaded:new Set(),failed:[],cache:null,networkFailures:0,objectURLs:new Map(),retryTimer:null};
 function collectGameAssets(){
- const groups={REVIEW_MONSTER_ART,SEASON_MUSIC_DATA,ULTIMATE_ART,EXPEDITION_ARENA_ART,WORKSHOP_FAMILIAR_ART,GEMINI_TOWN_ART,GEMINI_SANDBOX_TOWN_ART,TOWN_BUILDING_ART,TOWN_WING_ART,TOWN_WING_SANDBOX_ART,TOWN_WING_BUILDING_ART,WING_MODAL_ART,WING_MODAL_SANDBOX_ART,MUSEUM_REALISTIC_ART,WORKSHOP_ART,WORKSHOP_SANDBOX_ART,COZY_ITEM_ART,TOWN_GUEST_ART,GREENHOUSE_ART,GREENHOUSE_SANDBOX_ART,PET_SANDBOX_ART,PREP_BOARD_ART,HOME_ART};
+ const groups={REVIEW_MONSTER_ART,SEASON_MUSIC_DATA,ULTIMATE_ART,EXPEDITION_ARENA_ART,WORKSHOP_FAMILIAR_ART,GEMINI_TOWN_ART,GEMINI_SANDBOX_TOWN_ART,TOWN_BUILDING_ART,TOWN_BUILDING_SANDBOX_ART,TOWN_WING_ART,TOWN_WING_SANDBOX_ART,TOWN_WING_BUILDING_ART,WING_MODAL_ART,WING_MODAL_SANDBOX_ART,MUSEUM_REALISTIC_ART,WORKSHOP_ART,WORKSHOP_SANDBOX_ART,COZY_ITEM_ART,TOWN_GUEST_ART,GREENHOUSE_ART,GREENHOUSE_SANDBOX_ART,PET_SANDBOX_ART,PREP_BOARD_ART,HOME_ART};
  return Object.values(groups).flatMap(group=>Object.entries(group).map(([id,url])=>({group,id,url,audio:group===SEASON_MUSIC_DATA})));
 }
 function gameAssetPriority(entry){

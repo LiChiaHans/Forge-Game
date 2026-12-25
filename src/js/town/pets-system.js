@@ -278,7 +278,7 @@ function renderPetHouse(target){
  const sprite=id=>'<span class="pet-gait">'+(typeof petCozySVG==='function'?petCozySVG(id):petArt(id))+'</span>';
  const leadBanner='<div class="pet-lead-banner">'
   +'<div class="pet-avatar-box">'+sprite(leadDef.id)+'</div>'
-  +'<div class="pet-lead-copy"><div class="pet-lead-head"><span class="pet-lead-tag">⭐ 隨行夥伴 +25%</span><b>'+leadDef.name+'</b> <span class="pet-lv-pill">Lv '+leadSt.lv+'</span> <span class="pet-mood-pill">'+petMoodLabel(leadSt.mood)+'</span></div>'
+  +'<div class="pet-lead-copy"><div class="pet-lead-head"><span class="pet-lead-tag">'+pxIcon('star')+' 隨行夥伴 +25%</span><b>'+leadDef.name+'</b> <span class="pet-lv-pill">Lv '+leadSt.lv+'</span> <span class="pet-mood-pill">'+petMoodLabel(leadSt.mood)+'</span></div>'
   +'<small>'+petEffectSummary(leadDef,leadSt.lv)+'</small>'
   +'<div class="pet-xp-bar"><i style="width:'+leadPct+'%"></i><span>'+(leadSt.lv>=5?'MAX 滿級':'XP '+(leadSt.xp||0)+' / '+leadReq)+'</span></div></div>'
   +'</div>';
@@ -297,7 +297,7 @@ function renderPetHouse(target){
    return '<div class="pet-card is-locked">'
     +'<div class="pet-avatar-box">'+sprite(def.id)+'</div>'
     +'<div class="pet-card-info"><b>'+def.name+' <small>'+def.role+'</small></b><p class="pet-bonus-tag">'+def.desc+'</p><div class="pet-skill-box">'+def.skill+'</div></div>'
-    +'<div class="pet-actions"><button type="button" class="tw-act" onclick="adoptPet(\''+def.id+'\')" '+(!sandboxSession&&coins<def.cost?'disabled':'')+'>領養 💰'+def.cost+'</button></div>'
+    +'<div class="pet-actions"><button type="button" class="tw-act" onclick="adoptPet(\''+def.id+'\')" '+(!sandboxSession&&coins<def.cost?'disabled':'')+'>領養 '+pxIcon('coin')+def.cost+'</button></div>'
     +'</div>';
   }
   const req=petNextXp(st.lv),pct=st.lv>=5?100:Math.min(100,Math.round(st.xp/req*100));
@@ -311,13 +311,13 @@ function renderPetHouse(target){
    +'<div class="pet-xp-bar"><i style="width:'+pct+'%"></i><span>'+(st.lv>=5?'MAX 滿級':'XP '+st.xp+' / '+req)+'</span></div>'
    +'</div>'
    +'<div class="pet-actions"><div class="pet-care-grid">'
-   +'<button type="button" class="tw-act" onclick="petLove(\''+def.id+'\');renderPetHouse()" '+(petted?'disabled':'')+'>'+(petted?'✓ 已撫摸':'💕 撫摸')+'</button>'
-   +'<button type="button" class="tw-act" onclick="dispatchPetErrand(\''+def.id+'\')" '+(errandUsed?'disabled':'')+'>'+(errandUsed?'✓ 今日已尋寶':'🧭 派遣尋寶')+'</button>'
-   +'<button type="button" class="tw-act" onclick="setLeadPet(\''+def.id+'\')" '+(isLead?'disabled':'')+'>'+(isLead?'⭐ 隨行中':'設為隨行')+'</button>'
+   +'<button type="button" class="tw-act" onclick="petLove(\''+def.id+'\');renderPetHouse()" '+(petted?'disabled':'')+'>'+(petted?pxIcon('check')+' 已撫摸':pxIcon('heart')+' 撫摸')+'</button>'
+   +'<button type="button" class="tw-act" onclick="dispatchPetErrand(\''+def.id+'\')" '+(errandUsed?'disabled':'')+'>'+(errandUsed?pxIcon('check')+' 今日已尋寶':pxIcon('compass')+' 派遣尋寶')+'</button>'
+   +'<button type="button" class="tw-act" onclick="setLeadPet(\''+def.id+'\')" '+(isLead?'disabled':'')+'>'+(isLead?pxIcon('star')+' 隨行中':'設為隨行')+'</button>'
    +'</div>'
    +'<div class="pet-treat-row">'
-   +(st.lv>=5?'<button type="button" class="tw-act" disabled>已滿級</button>':'<button type="button" class="tw-act is-feed" onclick="feedPet(\''+def.id+'\',\'daily\')" '+(!sandboxSession&&coins<cost?'disabled':'')+'>🍖 日常點心 +50XP</button>')
-   +'<button type="button" class="tw-act is-feed" onclick="feedPet(\''+def.id+'\',\'special\')" '+(!sandboxSession&&coins<spCost?'disabled':'')+'>✨ 星露特調 +115XP</button>'
+   +(st.lv>=5?'<button type="button" class="tw-act" disabled>已滿級</button>':'<button type="button" class="tw-act is-feed" onclick="feedPet(\''+def.id+'\',\'daily\')" '+(!sandboxSession&&coins<cost?'disabled':'')+'>'+pxIcon('meat')+' 日常點心 +50XP</button>')
+   +'<button type="button" class="tw-act is-feed" onclick="feedPet(\''+def.id+'\',\'special\')" '+(!sandboxSession&&coins<spCost?'disabled':'')+'>'+pxIcon('sparkle')+' 星露特調 +115XP</button>'
    +'</div></div></div>';
  }).join('');
  body.innerHTML=leadBanner+summary+'<div class="pet-card-grid">'+cards+'</div>';

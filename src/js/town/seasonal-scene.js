@@ -13,7 +13,9 @@ const GEMINI_TOWN_BUILDINGS=[
  {id:'townTraining',kind:'training',name:'星盾訓練所',label:'星盾訓練所，提升技能',box:[.582,.69,.418,.226],sign:[.12,.64,.82,.17],angle:5}
 ];
 const GEMINI_FOUNTAIN_BOX=[.386,.390,.228,.124];
+const TOWN_BUILDING_SANDBOX_ART={"forge":"assets/town/b_forge_sb.7455f4c80f7e.webp","kitchen":"assets/town/b_kitchen_sb.8197722f57c0.webp","greenhouse":"assets/town/b_greenhouse_sb.72c036d3bd4d.webp","archive":"assets/town/b_archive_sb.085f2a01835b.webp","decor":"assets/town/b_decor_sb.4de1e973f02f.webp","training":"assets/town/b_training_sb.0f0656e2158b.webp","expedition":"assets/town/b_expedition_sb.8f702e0de99d.webp","fountain":"assets/town/b_fountain_sb.7b7819cf28e4.webp"};
 function townBuildingSpriteUrl(kind,tier=0){
+ if(sandboxSession&&TOWN_BUILDING_SANDBOX_ART[kind])return TOWN_BUILDING_SANDBOX_ART[kind];
  const lv=Math.max(0,Math.min(3,Math.floor(Number(tier)||0)));
  return TOWN_BUILDING_ART[kind+'_'+lv]||TOWN_BUILDING_ART[kind+'_0']||'';
 }
@@ -40,7 +42,7 @@ function geminiFountainFXHTML(tier){
  return spr+'<div class="gemini-fountain-water" data-fountain-tier="'+tier+'" aria-hidden="true">'+ripples+jets+'<i></i><i></i><i></i>'+(tier>=1?'<i></i><i></i>':'')+stars+'</div>';
 }
 function geminiTownEffects(){
- return '<div class="gemini-sea-shimmer" aria-hidden="true"></div><div class="gemini-fountain-stage" data-fountain-tier="0" aria-hidden="true">'+geminiFountainFXHTML(0)+'</div><div class="gemini-chimney-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-kitchen-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-town-banners" aria-hidden="true"><span class="tb b1"></span><span class="tb b2"></span></div><div class="gemini-sun-dapples" aria-hidden="true"><span></span><span></span></div><div class="gemini-cloud-shadow" aria-hidden="true"></div><div class="gemini-night-skyfx" aria-hidden="true"><span class="town-aurora"></span><i class="town-shooting-star"></i></div><i class="gemini-forge-fire" aria-hidden="true"></i>';
+ return '<div class="gemini-sea-shimmer" aria-hidden="true"></div><div class="gemini-fountain-stage" data-fountain-tier="0" aria-hidden="true">'+geminiFountainFXHTML(0)+'</div><div class="gemini-chimney-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-kitchen-smoke" aria-hidden="true"><i></i><i></i><i></i></div><div class="gemini-forge-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="gemini-day-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="gemini-town-banners" aria-hidden="true"><span class="tb b1"></span><span class="tb b2"></span></div><div class="gemini-sun-dapples" aria-hidden="true"><span></span><span></span></div><div class="gemini-cloud-shadow" aria-hidden="true"></div><div class="gemini-night-skyfx" aria-hidden="true"><span class="town-aurora"></span><i class="town-shooting-star"></i></div><i class="gemini-forge-fire" aria-hidden="true"></i>';
 }
 function renderGeminiTown(){
  if(!expandedGameEnabled())return;const si=townVisualSeason(),night=isSandboxNight(),p=$('townP'),image=$('geminiTownImage');p.dataset.geminiTown='true';
@@ -54,13 +56,14 @@ function renderGeminiTown(){
   if(night&&!frontLights.dataset.built){frontLights.innerHTML=geminiTownNightArt();frontLights.dataset.built='1';}
   frontLights.hidden=!night;
  }
- const fTier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier('fountain'):0,fStage=$('geminiTownEffects').querySelector?.('.gemini-fountain-stage');
- if(fStage&&fStage.dataset.fountainTier!==String(fTier)){fStage.dataset.fountainTier=String(fTier);fStage.innerHTML=geminiFountainFXHTML(fTier);}
+ const fTier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier('fountain'):0,fKey=(sandboxSession?'sb_':'')+fTier,fStage=$('geminiTownEffects').querySelector?.('.gemini-fountain-stage');
+ if(fStage&&fStage.dataset.fountainTier!==fKey){fStage.dataset.fountainTier=fKey;fStage.innerHTML=geminiFountainFXHTML(fTier);}
  GEMINI_TOWN_BUILDINGS.forEach(b=>{const el=$(b.id),[x,y,w,h]=b.box,tier=typeof buildingLandmarkTier==='function'?buildingLandmarkTier(b.kind):0,isPetShop=b.id==='townDecorShop'&&sandboxSession,bName=isPetShop?'裝飾寵物店':b.name,bLabel=isPetShop?'裝飾寵物店，購買裝飾與領養寵物':b.label,tierKey=tier+(isPetShop?'_pets':''),sprUrl=townBuildingSpriteUrl(b.kind,tier);
   el.style.left=x*100+'%';el.style.top=y*100+'%';el.style.width=w*100+'%';el.style.height=h*100+'%';el.setAttribute('aria-label',bLabel+(tier?'（建築階級 Lv '+tier+'）':''));el.title=bName+(tier?' · Lv '+tier:'');el.dataset.landmarkTier=String(tier);
   let sprEl=el.querySelector?.('.gemini-building-sprite');
   if(!sprEl&&typeof document.createElement==='function'){sprEl=document.createElement('img');sprEl.className='gemini-building-sprite';sprEl.alt='';sprEl.setAttribute('aria-hidden','true');sprEl.decoding='async';el.prepend?el.prepend(sprEl):el.appendChild(sprEl);}
-  if(sprEl&&sprEl.dataset.spriteKey!==b.kind+'_'+tier){sprEl.dataset.spriteKey=b.kind+'_'+tier;sprEl.src=sprUrl;}
+  const sprKey=(sandboxSession?'sb_':'')+b.kind+'_'+tier;
+  if(sprEl&&sprEl.dataset.spriteKey!==sprKey){sprEl.dataset.spriteKey=sprKey;sprEl.src=sprUrl;}
   const [sx,sy,sw,sh]=b.sign,signEl=el.querySelector?.('.gemini-building-sign');
   if(!signEl){el.innerHTML+='<span class="gemini-building-sign" data-gemini-sign="true" data-sign-tier="'+tierKey+'" style="left:'+sx*100+'%;top:'+sy*100+'%;width:'+sw*100+'%;height:'+sh*100+'%;--sign-angle:'+b.angle+'deg">'+geminiTownSignArt(b.kind,bName,tier)+'</span>';}
   else if(signEl.dataset.signTier!==tierKey){signEl.dataset.signTier=tierKey;signEl.innerHTML=geminiTownSignArt(b.kind,bName,tier);}

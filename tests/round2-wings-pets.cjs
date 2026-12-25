@@ -267,7 +267,16 @@ els.get('townPets').querySelector=sel=>{const r=origQuery(sel);if(r&&sel==='#tow
 c.petLove('cat');
 assert.ok(hopTriggered,'petLove triggers is-happy-hop in sandbox mode');
 
+// Round 8: Nano Banana town buildings, ambient sparks/motes, and pixel icons
+assert.equal(c.townBuildingSpriteUrl('forge',0),'assets/town/b_forge_sb.7455f4c80f7e.webp','Sandbox forge uses Nano Banana building');
+assert.equal(c.townBuildingSpriteUrl('fountain',0),'assets/town/b_fountain_sb.7b7819cf28e4.webp','Sandbox fountain uses Nano Banana fountain');
+const fxHtml=c.geminiTownEffects();
+assert.ok(fxHtml.includes('gemini-forge-sparks')&&fxHtml.includes('gemini-day-motes'),'Town effects include sparks and day motes');
+assert.ok(c.pxIcon('paw').includes('<svg')&&c.pxIcon('sparkle').includes('<svg'),'HUD pixel icons include paw and sparkle');
+assert.ok(els.get('decorPetShopBody').innerHTML.includes('px-ico-check')&&els.get('decorPetShopBody').innerHTML.includes('px-ico-sparkle'),'Pet shop uses pixel icons');
+
 run("sandboxSession=false;");
 assert.ok(c.petArt('cat').includes('<svg')&&!c.petArt('cat').includes('pet_cat_sb')&&!c.petArt('cat').includes('pet-ground-shadow'),'Formal mode keeps original SVG pet art');
+assert.ok(!c.townBuildingSpriteUrl('forge',0).includes('b_forge_sb'),'Formal mode keeps original town buildings');
 
-console.log('PASS: Round 5/6/7 sandbox isolation (art transitions, redesigned pets, Nano Banana sprites, pet gait & happy hop).');
+console.log('PASS: Round 5/6/7/8 sandbox isolation (art transitions, redesigned pets, Nano Banana sprites/buildings, pet gait & happy hop, pixel icons).');

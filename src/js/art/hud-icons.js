@@ -54,7 +54,16 @@ const HUD_PIXEL_ICONS={
  dish:'<path fill="#1e1510" d="M5 2h2v3H5zM9 2h2v3H9zM1 7h14v3h-1v2h-2v2H4v-2H2v-2H1z"/><path fill="#e8dfc8" d="M2 8h12v2h-1v2H3v-2H2z"/><path fill="#d97236" d="M4 8h8v2H4z"/><path fill="#f7c85c" d="M5 12h6v1H5z"/>',
  medal:'<path fill="#1e1510" d="M4 1h8v5h-1v1h1v4h-1v2H9v1H7v-1H5v-2H4V7h1V6H4z"/><path fill="#c93842" d="M5 2h6v4H5z"/><path fill="#f5c84c" d="M5 7h6v4h-1v2H6v-2H5z"/><path fill="#fff3b5" d="M6 8h2v2H6z"/>',
  palette:'<path fill="#1e1510" d="M5 2h6v1h2v2h1v5h-2v2h-2v1H5v-1H3v-2H2V5h1V3h2z"/><path fill="#d4a36a" d="M5 3h6v1h2v5h-2v2H5v-1H3V5h2z"/><path fill="#e84848" d="M5 4h2v2H5z"/><path fill="#4b94e8" d="M9 4h2v2H9z"/><path fill="#58b84e" d="M4 7h2v2H4z"/><path fill="#ffd84d" d="M7 8h2v2H7z"/>',
- bag:'<path fill="#1e1510" d="M5 2h6v2h2v2h1v7h-1v1H3v-1H2V6h1V4h2z"/><path fill="#8c542c" d="M5 3h6v2h2v8H3V5h2z"/><path fill="#b87642" d="M4 6h8v3H4z"/><path fill="#f0c451" d="M7 7h2v3H7z"/>'
+ bag:'<path fill="#1e1510" d="M5 2h6v2h2v2h1v7h-1v1H3v-1H2V6h1V4h2z"/><path fill="#8c542c" d="M5 3h6v2h2v8H3V5h2z"/><path fill="#b87642" d="M4 6h8v3H4z"/><path fill="#f0c451" d="M7 7h2v3H7z"/>',
+ paw:'<path fill="#1e1510" d="M3 3h3v3H3zM7 2h2v3H7zM10 3h3v3h-3zM2 7h3v3H2zM11 7h3v3h-3zM5 8h6v1h1v4h-1v1H5v-1H4V9h1z"/><path fill="#f2b89b" d="M4 4h1v1H4zM7 3h2v1H7zM11 4h1v1h-1zM3 8h1v1H3zM12 8h1v1h-1zM5 9h6v4H5z"/><path fill="#ffd8c4" d="M6 10h4v2H6z"/>',
+ compass:'<path fill="#1e1510" d="M5 1h6v1h2v2h1v8h-1v2h-2v1H5v-1H3v-2H2V4h1V2h2z"/><path fill="#d4a048" d="M5 2h6v1h2v10h-2v1H5v-1H3V3h2z"/><path fill="#1d2f40" d="M5 4h6v8H5zM4 5h8v6H4z"/><path fill="#e85848" d="M8 4h2v2H8zM7 6h2v2H7z"/><path fill="#fff3c4" d="M6 8h2v2H6zM5 10h2v2H5z"/>',
+ gift:'<path fill="#1e1510" d="M4 1h3v2h2V1h3v3h2v3h-1v7H3V7H2V4h2z"/><path fill="#f2c45a" d="M5 2h1v2H5zM10 2h1v2h-1zM7 4h2v9H7z"/><path fill="#d94848" d="M3 5h4v2H3zM9 5h4v2H9zM4 8h3v5H4zM9 8h3v5H9z"/><path fill="#ffe89c" d="M7 5h2v2H7z"/>',
+ meat:'<path fill="#1e1510" d="M2 5h6v1h2v2h4v2h-1v2h-3v-1H8v2H3v-1H2z"/><path fill="#b84232" d="M3 6h5v1h2v4H8v1H3z"/><path fill="#e87a68" d="M4 7h4v2H4z"/><path fill="#f5ead4" d="M10 9h3v2h-3zM5 8h2v2H5z"/>',
+ drink:'<path fill="#1e1510" d="M3 3h8v2h3v6h-3v3H3z"/><path fill="#f2b838" d="M4 6h6v7H4z"/><path fill="#fff8e0" d="M4 4h6v2H4zM5 3h4v1H5z"/><path fill="#d4963a" d="M11 6h2v4h-2z"/><path fill="#ffe885" d="M5 7h2v4H5z"/>',
+ chat:'<path fill="#1e1510" d="M2 2h12v9H7l-3 3v-3H2z"/><path fill="#f5ecd2" d="M3 3h10v7H6l-2 2v-2H3z"/><path fill="#5c6878" d="M5 5h2v2H5zM8 5h2v2H8z"/>',
+ dice:'<path fill="#1e1510" d="M2 2h12v12H2z"/><path fill="#f5eedc" d="M3 3h10v10H3z"/><path fill="#261c18" d="M4 4h2v2H4zM10 4h2v2h-2zM7 7h2v2H7zM4 10h2v2H4zM10 10h2v2h-2z"/>',
+ crown:'<path fill="#1e1510" d="M1 4h2v2h2V4h2v2h2V4h2v2h2V4h2v9H1z"/><path fill="#f2c444" d="M2 5h1v2h2V5h2v2h2V5h2v2h2V5h1v7H2z"/><path fill="#fff3ad" d="M4 8h8v2H4z"/><path fill="#d93848" d="M7 9h2v2H7z"/><path fill="#48b8e8" d="M3 9h2v2H3zM11 9h2v2h-2z"/>',
+ sparkle:'<path fill="#1e1510" d="M7 1h2v4h1v1h4v2h-4v1H9v4H7V9H6V8H2V6h4V5h1z"/><path fill="#ffd84d" d="M7 2h2v4h4v2H9v4H7V8H3V6h4z"/><path fill="#fffbe0" d="M7 5h2v3H7zM6 6h4v2H6z"/>'
 };
 
 function pxIcon(name,cls=''){
@@ -88,8 +97,9 @@ const HUD_EMOJI_TO_PX={
  '🎣':'fishing','⛏':'pickaxe','⚔':'sword','🛡':'shield','💎':'gem',
  '⚡':'bolt','🌿':'leaf','🧪':'test','▶':'play','🔒':'lock',
  '🧩':'puzzle','🍽':'dish','🍲':'dish','🏅':'medal','🎨':'palette',
- '🎒':'bag','🎲':'bolt','🏰':'landmark','🔔':'star','⛲':'landmark',
- '👑':'trophy','🌸':'spring','🎉':'star','🌶':'flame','🥣':'dish','⚒':'architect'
+ '🎒':'bag','🎲':'dice','🏰':'landmark','🔔':'star','⛲':'landmark',
+ '👑':'crown','🌸':'spring','🎉':'star','🌶':'flame','🥣':'dish','⚒':'architect',
+ '🐾':'paw','🧭':'compass','🎁':'gift','🍖':'meat','🍻':'drink','💬':'chat','✨':'sparkle'
 };
 
 function pxIconFor(emojiOrKey,cls=''){

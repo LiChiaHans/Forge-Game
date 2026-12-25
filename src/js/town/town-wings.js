@@ -1434,19 +1434,19 @@ function renderTownWingModal({perfectCatch=null,newCatch=false,digReveal=[],cros
     return '<button type="button" class="tavern-guest-chip'+(v.id===activeG.id?' is-active':'')+'" onclick="selectTavernGuest(\''+v.id+'\')">'+(pUrl?'<img src="'+pUrl+'" alt="'+v.name+'" decoding="async">':v.icon)+'<span>'+v.name+'</span></button>';
    }).join('');
    const chatted=w.tavernChatted?.includes(activeG.id),gifted=w.regularGifted.includes(activeG.id);
-   const drinksHtml=TAVERN_DRINKS.map(dr=>'<button type="button" class="tavern-drink-btn tw-act" onclick="treatTavernRegular(\''+activeG.id+'\',\''+dr.id+'\')" '+(gifted?'disabled':'')+'>'+dr.icon+' '+dr.name+'<small>💰'+dr.cost+'</small></button>').join('');
+   const drinksHtml=TAVERN_DRINKS.map(dr=>'<button type="button" class="tavern-drink-btn tw-act" onclick="treatTavernRegular(\''+activeG.id+'\',\''+dr.id+'\')" '+(gifted?'disabled':'')+'>'+pxIconFor(dr.icon)+' '+dr.name+'<small>'+pxIcon('coin')+dr.cost+'</small></button>').join('');
    const vipGuest=visitors.find(v=>(w.regulars[v.id]||0)>=5);
    const vipCard=vipGuest?'<div class="tavern-vip-card">'
     +'<div class="tavern-vip-card-head"><b>'+pxIcon('star')+' '+vipGuest.name+' · 5心秘傳委託</b><span>'+(w.tavernVipDone?'今日已領':'1.5倍 VIP 賞金')+'</span></div>'
     +'<p>滿心摯友專屬彩蛋！每日領取 '+pxIcon('coin')+'270＋'+pxIcon('chest')+' 稀有工坊物資！</p>'
-    +'<button type="button" class="tw-act" onclick="claimTavernVip(\''+vipGuest.id+'\')" '+(w.tavernVipDone?'disabled':'')+'>'+(w.tavernVipDone?'✓ 今日已領取':pxIcon('star')+' 領取 VIP 秘傳賞金')+'</button>'
+    +'<button type="button" class="tw-act" onclick="claimTavernVip(\''+vipGuest.id+'\')" '+(w.tavernVipDone?'disabled':'')+'>'+(w.tavernVipDone?pxIcon('check')+' 今日已領取':pxIcon('star')+' 領取 VIP 秘傳賞金')+'</button>'
     +'</div>':'';
    stageHtml='<div class="tavern-stage">'
     +'<div class="tavern-guest-row">'+chips+'</div>'
     +'<div class="tavern-dialogue-box"><b>'+activeG.name+' · '+activeG.role+'</b><p>'+(tavernLastDialogue||'「'+activeG.quotes[(w.regulars[activeG.id]||0)>=3?1:0]+'」')+'</p></div>'
-    +'<div class="tavern-action-row"><button type="button" class="tw-act" onclick="chatTavernRegular(\''+activeG.id+'\')" '+(chatted?'disabled':'')+'>'+(chatted?'✓ 今日已閒聊':'💬 閒聊打聽（免費）')+'</button></div>'
+    +'<div class="tavern-action-row"><button type="button" class="tw-act" onclick="chatTavernRegular(\''+activeG.id+'\')" '+(chatted?'disabled':'')+'>'+(chatted?pxIcon('check')+' 今日已閒聊':pxIcon('chat')+' 閒聊打聽（免費）')+'</button></div>'
     +'<div class="tavern-drink-row">'+drinksHtml+'</div>'
-    +'<div class="tavern-dice-box"><span>🎲 酒館擲骰乾杯（每日 1 次）</span><button type="button" class="tw-act" onclick="playTavernDice(\''+activeG.id+'\')" '+(w.tavernDiceDone?'disabled':'')+'>'+(w.tavernDiceDone?'今日已乾杯':'🎲 擲骰乾杯')+'</button></div>'
+    +'<div class="tavern-dice-box"><span>'+pxIcon('dice')+' 酒館擲骰乾杯（每日 1 次）</span><button type="button" class="tw-act" onclick="playTavernDice(\''+activeG.id+'\')" '+(w.tavernDiceDone?'disabled':'')+'>'+(w.tavernDiceDone?'今日已乾杯':pxIcon('dice')+' 擲骰乾杯')+'</button></div>'
     +vipCard
     +'</div>';
   }
