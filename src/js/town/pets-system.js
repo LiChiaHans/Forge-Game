@@ -275,7 +275,7 @@ function renderPetHouse(target){
  const body=target||$('decorPetShopBody');if(!body)return;
  const p=ensurePetsState(),pb=petBonuses(),leadDef=PET_DEFS.find(d=>d.id===p.leadPet)||PET_DEFS[0],leadSt=p.owned[leadDef.id]||{lv:1,xp:0,mood:80};
  const leadReq=petNextXp(leadSt.lv),leadPct=leadSt.lv>=5?100:Math.min(100,Math.round((leadSt.xp||0)/leadReq*100));
- const sprite=id=>typeof petCozySVG==='function'?petCozySVG(id):petArt(id);
+ const sprite=id=>'<span class="pet-gait">'+(typeof petCozySVG==='function'?petCozySVG(id):petArt(id))+'</span>';
  const leadBanner='<div class="pet-lead-banner">'
   +'<div class="pet-avatar-box">'+sprite(leadDef.id)+'</div>'
   +'<div class="pet-lead-copy"><div class="pet-lead-head"><span class="pet-lead-tag">⭐ 隨行夥伴 +25%</span><b>'+leadDef.name+'</b> <span class="pet-lv-pill">Lv '+leadSt.lv+'</span> <span class="pet-mood-pill">'+petMoodLabel(leadSt.mood)+'</span></div>'

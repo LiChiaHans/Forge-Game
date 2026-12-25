@@ -2709,5 +2709,19 @@
     "url": "assets/town/pet_rabbit_sb.f7ddb3ee2aa2.webp",
     "sha256": "f7ddb3ee2aa22a3fc527350a8afe272314f88f0298081c962513e9e962b84028",
     "bytes": 9468
+  },
+  {
+    "id": "sandbox_pet_owl",
+    "group": "PET_SANDBOX_ART",
+    "url": "assets/town/pet_owl_sb.9bea69b60f49.webp",
+    "sha256": "9bea69b60f49ce440088f47b0e05fe6ea7d2729a63d9bd6c9d64d5c9c480e3e4",
+    "bytes": 11424
+  },
+  {
+    "id": "sandbox_pet_fox",
+    "group": "PET_SANDBOX_ART",
+    "url": "assets/town/pet_fox_sb.13a1f2114188.webp",
+    "sha256": "13a1f21141886668c9be8812a91b31e316ee0ee9dcfdce922c0b1c2863ff060d",
+    "bytes": 12998
   }
 ]

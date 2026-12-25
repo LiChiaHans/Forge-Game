@@ -249,10 +249,25 @@ assert.equal(c.dispatchPetErrand('dog'),false,'Errand only once per day');
 assert.ok(c.petCozySVG('cat').includes('pet_cat_sb.b0af0502692b.webp')&&c.petCozySVG('cat').includes('<img'),'Sandbox cat uses transparent WebP');
 assert.ok(c.petCozySVG('dog').includes('pet_dog_sb.e0e8984e1c66.webp'),'Sandbox dog uses transparent WebP');
 assert.ok(c.petCozySVG('rabbit').includes('pet_rabbit_sb.f7ddb3ee2aa2.webp'),'Sandbox rabbit uses transparent WebP');
-assert.ok(c.petCozySVG('owl').includes('<svg')&&c.petCozySVG('fox').includes('<svg'),'Owl and fox retain petCozySVG');
+assert.ok(c.petCozySVG('owl').includes('pet_owl_sb.9bea69b60f49.webp')&&c.petCozySVG('fox').includes('pet_fox_sb.13a1f2114188.webp'),'Sandbox owl and fox use transparent WebP');
 c.renderPetHouse();
 assert.ok(els.get('decorPetShopBody').innerHTML.includes('pet-lead-banner')&&els.get('decorPetShopBody').innerHTML.includes('pet-xp-bar'),'Lead banner includes XP bar');
-run("sandboxSession=false;");
-assert.ok(c.petArt('cat').includes('<svg')&&!c.petArt('cat').includes('pet_cat_sb'),'Formal mode keeps SVG pet art');
 
-console.log('PASS: Round 5/6 sandbox isolation (no text-shadow, borderless stickers, art transitions, top-right UI, redesigned pets, Nano Banana sprites).');
+// Round 7: Pet locomotion structure (.pet-ground-shadow, .pet-gait, data-pet-kind, .is-happy-hop) & formal isolation
+c.syncTownPetRoster();
+const sbPetsHtml=els.get('townPets').innerHTML;
+assert.ok(sbPetsHtml.includes('data-pet-kind="cat"')&&sbPetsHtml.includes('pet-ground-shadow')&&sbPetsHtml.includes('pet-gait'),'Sandbox town pets have data-pet-kind, shadow, and gait wrapper');
+els.get('townPets').querySelector=sel=>{
+ if(sel==='#townPet-cat')return {classList:{_s:new Set(),add(x){this._s.add(x);},remove(x){this._s.delete(x);},contains(x){return this._s.has(x);}},querySelector(){return null;},appendChild(){},offsetWidth:48};
+ return null;
+};
+let hopTriggered=false;
+const origQuery=els.get('townPets').querySelector;
+els.get('townPets').querySelector=sel=>{const r=origQuery(sel);if(r&&sel==='#townPet-cat'){const origAdd=r.classList.add.bind(r.classList);r.classList.add=x=>{if(x==='is-happy-hop')hopTriggered=true;origAdd(x);};}return r;};
+c.petLove('cat');
+assert.ok(hopTriggered,'petLove triggers is-happy-hop in sandbox mode');
+
+run("sandboxSession=false;");
+assert.ok(c.petArt('cat').includes('<svg')&&!c.petArt('cat').includes('pet_cat_sb')&&!c.petArt('cat').includes('pet-ground-shadow'),'Formal mode keeps original SVG pet art');
+
+console.log('PASS: Round 5/6/7 sandbox isolation (art transitions, redesigned pets, Nano Banana sprites, pet gait & happy hop).');

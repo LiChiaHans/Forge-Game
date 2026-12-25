@@ -6679,3 +6679,108 @@ body.is-pixel-ui #architectPanel{
 #townP .night-firefly.is-gold{color:#ffe678;background:#fff7bd}
 #townP .night-firefly.is-cyan{color:#78f2e8;background:#dcfffb}
 #townP .night-firefly.is-big{width:4px!important;height:4px!important}
+
+/* 14. Lifelike Species-Specific Pet Gait, Hop, Glide, Shadow & Happy Hop (body.is-pixel-ui) */
+body.is-pixel-ui #townPets .town-pet{
+ width:48px!important;height:48px!important;
+ transform-origin:24px 48px!important;
+ border:0!important;background:transparent!important;box-shadow:none!important;
+ padding:0!important;overflow:visible!important
+}
+body.is-pixel-ui #townPets .town-pet .pet-ground-shadow{
+ position:absolute;left:50%;bottom:1px;width:26px;height:7px;
+ transform:translateX(-50%);border-radius:50%;pointer-events:none;
+ background:radial-gradient(ellipse,#050a0888 0%,#050a0800 72%)
+}
+body.is-pixel-ui #townPets .town-pet .town-pet-art{
+ display:block;width:100%;height:100%;transform-origin:50% 92%
+}
+body.is-pixel-ui #townPets .town-pet .pet-gait,
+body.is-pixel-ui .pet-avatar-box .pet-gait{
+ display:block;width:100%;height:100%;transform-origin:50% 92%
+}
+body.is-pixel-ui #townPets .town-pet:not(.pet-walking) .pet-gait,
+body.is-pixel-ui .pet-avatar-box .pet-gait{
+ animation:petIdleBreathe 2.4s ease-in-out infinite
+}
+@keyframes petIdleBreathe{
+ 0%,100%{transform:translateY(0) scale(1,1)}
+ 50%{transform:translateY(-1.5px) scale(1.03,.97)}
+}
+
+/* Cat & Fox: Agile Trot */
+body.is-pixel-ui #townPets .town-pet[data-pet-kind="cat"].pet-walking .pet-gait,
+body.is-pixel-ui #townPets .town-pet[data-pet-kind="fox"].pet-walking .pet-gait{
+ animation:petGaitTrot .44s ease-in-out infinite
+}
+@keyframes petGaitTrot{
+ 0%,100%{transform:translateY(0) rotate(0deg) scale(1.04,.96)}
+ 25%{transform:translateY(-5px) rotate(-4deg) scale(.97,1.03)}
+ 50%{transform:translateY(0) rotate(0deg) scale(1.05,.95)}
+ 75%{transform:translateY(-5px) rotate(4deg) scale(.97,1.03)}
+}
+
+/* Dog: Joyful Bound */
+body.is-pixel-ui #townPets .town-pet[data-pet-kind="dog"].pet-walking .pet-gait{
+ animation:petGaitBound .4s ease-in-out infinite
+}
+@keyframes petGaitBound{
+ 0%,100%{transform:translateY(0) rotate(-3deg) scale(1.07,.92)}
+ 45%{transform:translateY(-7px) rotate(6deg) scale(.95,1.06)}
+ 80%{transform:translateY(-2px) rotate(-5deg) scale(1,1)}
+}
+
+/* Rabbit: True Hop Arc + Synced Shadow */
+body.is-pixel-ui #townPets .town-pet[data-pet-kind="rabbit"].pet-walking .pet-gait{
+ animation:petGaitHop .6s cubic-bezier(.32,.68,.42,1) infinite
+}
+body.is-pixel-ui #townPets .town-pet[data-pet-kind="rabbit"].pet-walking .pet-ground-shadow{
+ animation:petHopShadow .6s ease-in-out infinite
+}
+@keyframes petGaitHop{
+ 0%,100%{transform:translateY(0) scale(1.12,.86)}
+ 20%{transform:translateY(-2px) scale(.96,1.05)}
+ 50%{transform:translateY(-13px) scale(.92,1.1)}
+ 82%{transform:translateY(-1px) scale(1.08,.9)}
+}
+@keyframes petHopShadow{
+ 0%,100%{transform:translateX(-50%) scaleX(1.05);opacity:.95}
+ 50%{transform:translateX(-50%) scaleX(.55);opacity:.42}
+}
+
+/* Owl: Wing-Flap Hover Glide + Synced Shadow */
+body.is-pixel-ui #townPets .town-pet[data-pet-kind="owl"].pet-walking .pet-gait{
+ animation:petGaitGlide .88s ease-in-out infinite
+}
+body.is-pixel-ui #townPets .town-pet[data-pet-kind="owl"].pet-walking .pet-ground-shadow{
+ animation:petGlideShadow .88s ease-in-out infinite
+}
+@keyframes petGaitGlide{
+ 0%,100%{transform:translateY(-5px) rotate(-5deg) scale(1,1)}
+ 50%{transform:translateY(-11px) rotate(5deg) scale(1.04,.97)}
+}
+@keyframes petGlideShadow{
+ 0%,100%{transform:translateX(-50%) scaleX(.72);opacity:.55}
+ 50%{transform:translateX(-50%) scaleX(.52);opacity:.35}
+}
+
+/* Click/Pet Happy Double-Hop */
+body.is-pixel-ui #townPets .town-pet.is-happy-hop .pet-gait{
+ animation:petHappyHop .56s cubic-bezier(.25,.8,.35,1)!important
+}
+@keyframes petHappyHop{
+ 0%{transform:translateY(0) scale(1.1,.88)}
+ 28%{transform:translateY(-14px) scale(.93,1.09)}
+ 52%{transform:translateY(0) scale(1.12,.87)}
+ 76%{transform:translateY(-7px) scale(.97,1.04)}
+ 100%{transform:translateY(0) scale(1,1)}
+}
+
+@media(prefers-reduced-motion:reduce){
+ body.is-pixel-ui #townPets .town-pet .pet-gait,
+ body.is-pixel-ui .pet-avatar-box .pet-gait,
+ body.is-pixel-ui #townPets .town-pet .pet-ground-shadow{animation:none!important}
+}
+.low-effects body.is-pixel-ui #townPets .town-pet .pet-gait,
+.low-effects body.is-pixel-ui .pet-avatar-box .pet-gait,
+.low-effects body.is-pixel-ui #townPets .town-pet .pet-ground-shadow{animation:none!important}
